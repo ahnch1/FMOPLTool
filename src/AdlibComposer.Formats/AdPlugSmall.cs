@@ -712,7 +712,7 @@ public sealed class KsmPlayer : OplPlayer
     }
 }
 
-/// <summary>AdPlug에서 옮긴 형식들 확장자 → 재생기 (ChipSongs가 쓰는 곳). 확장자가 겹치는 것 (.sng 셋)은 AdPlug처럼 표 순서대로 읽어 보고 처음 되는 것.</summary>
+/// <summary>AdPlug에서 옮긴 형식들 확장자 → 재생기 (ChipSongs가 쓰는 곳). 확장자가 겹치는 것 (.sng 셋 · .xad 여섯)은 AdPlug처럼 표 순서대로 읽어 보고 처음 되는 것.</summary>
 public static class AdPlugFormats
 {
     private static readonly (string ext, Func<OplPlayer> make, string name)[] table =
@@ -736,6 +736,13 @@ public static class AdPlugFormats
         (".rix", () => new RixPlayer(), "RIX"),
         (".cff", () => new CffPlayer(), "CFF"),
         (".dmo", () => new DmoPlayer(), "DMO"),
+        (".xad", () => new XadBmfPlayer(), "XAD"),
+        (".xad", () => new XadFlashPlayer(), "XAD"),
+        (".xad", () => new XadHybridPlayer(), "XAD"),
+        (".xad", () => new XadHypPlayer(), "XAD"),
+        (".xad", () => new XadPsiPlayer(), "XAD"),
+        (".xad", () => new XadRatPlayer(), "XAD"),
+        (".bmf", () => new XadBmfPlayer(), "BMF"),
     };
 
     public static readonly string[] Extensions = table.Select(t => t.ext).Distinct().ToArray();

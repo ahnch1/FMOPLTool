@@ -26,6 +26,7 @@ public static class ModizerFormatTests
         D00Test(check);
         AdPlugSmallTest(check);
         AdPlugM25Test(check);
+        AdPlugXadTest(check);
     }
 
     internal static string SampleDir()
@@ -854,5 +855,37 @@ public static class ModizerFormatTests
             catch (Exception e) { notes.Add(files[i] + " " + e.Message); }
         }
         check("AdPlug M2-5: test songs load via ChipSongs (.sng picks the right one of three) and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M2-6: XAD 묶음 (BMF · FLASH · HYBRID · HYP · PSI · RAT) + 머리말 없는 BMF
+    private static void AdPlugXadTest(Action<string, bool, string> check)
+    {
+        var cases = new (string file, Func<OplPlayer> make)[]
+        {
+            ("bmf1_1.bmf", () => new XadBmfPlayer()),
+            ("bmf1_2.xad", () => new XadBmfPlayer()),
+            ("flash.xad", () => new XadFlashPlayer()),
+            ("hybrid.xad", () => new XadHybridPlayer()),
+            ("hyp.xad", () => new XadHypPlayer()),
+            ("psi1.xad", () => new XadPsiPlayer()),
+            ("rat.xad", () => new XadRatPlayer()),
+        };
+        foreach (var (file, make) in cases) AdPlugRef(check, make, file);
+        check("XAD: ChipSongs knows .xad .bmf", ChipSongs.Extensions.Contains(".xad") && ChipSongs.Extensions.Contains(".bmf"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var want = new[] { "BMF (xad: BMF", "XAD (xad: BMF", "XAD (xad: flash", "XAD (xad: Domark", "XAD (xad: hypnosis", "XAD (xad: psi", "XAD (xad: rat" };
+        for (int i = 0; i < cases.Length; i++)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, cases[i].file));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith(want[i])) ok++;
+                else notes.Add(cases[i].file + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(cases[i].file + " " + e.Message); }
+        }
+        check("XAD: test songs load via ChipSongs (header fmt picks the player) and sound", ok == cases.Length, ok + "/" + cases.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
     }
 }

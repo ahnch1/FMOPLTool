@@ -744,6 +744,8 @@ public static class AdPlugFormats
         (".xad", () => new XadRatPlayer(), "XAD"),
         (".bmf", () => new XadBmfPlayer(), "BMF"),
         (".a2m", () => new A2mOldPlayer(), "A2M"),
+        (".a2m", () => new A2mV2Player(), "A2M"),
+        (".a2t", () => new A2mV2Player(), "A2T"),
     };
 
     public static readonly string[] Extensions = table.Select(t => t.ext).Distinct().ToArray();

@@ -923,10 +923,11 @@ public static class ModizerFormatTests
     private static void A2mTest(Action<string, bool, string> check)
     {
         AdPlugRef(check, () => new A2mOldPlayer(), "MARIO.A2M");
-        check("A2M: ChipSongs knows .a2m", ChipSongs.Extensions.Contains(".a2m"), "");
+        foreach (var f in new[] { "AB_JULIA.A2T", "fank5.a2m", "fm-troni.a2m" }) AdPlugRef(check, () => new A2mV2Player(), f);
+        check("A2M: ChipSongs knows .a2m .a2t", ChipSongs.Extensions.Contains(".a2m") && ChipSongs.Extensions.Contains(".a2t"), "");
         string mus = AdPlugTestDir("testmus");
         if (mus == null) return;
-        var files = new[] { "MARIO.A2M" };
+        var files = new[] { "MARIO.A2M", "AB_JULIA.A2T", "fank5.a2m", "fm-troni.a2m" };
         int ok = 0; var notes = new List<string>();
         foreach (var f in files)
         {
@@ -934,7 +935,7 @@ public static class ModizerFormatTests
             {
                 var v = ChipSongs.Load(Path.Combine(mus, f));
                 double r = Rms(Render(v, 2, 22050));
-                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith("A2M")) ok++;
+                if (v.LengthSeconds > 1 && r > 50 && (v.SourceFormat.StartsWith("A2M") || v.SourceFormat.StartsWith("A2T"))) ok++;
                 else notes.Add(f + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
             }
             catch (Exception e) { notes.Add(f + " " + e.Message); }

@@ -39,6 +39,7 @@ public static class ChipSongs
         (AdlibStreamFormats.RawExtensions, AdlibStreamFormats.LoadRaw),
         (RadPlayer.Extensions, RadPlayer.Load),
         (D00Player.Extensions, D00Player.Load),
+        (AdlPlayer.Extensions, AdlPlayer.Load),
         (AdPlugFormats.Extensions, AdPlugFormats.Load),
     };
 
@@ -51,6 +52,7 @@ public static class ChipSongs
         (Sap.Extensions, p => Sap.Tracks(p).Select(t => t.Title).ToList()),
         (Sgc.Extensions, p => Sgc.Tracks(p).Select(t => t.Title).ToList()),
         (D00Player.Extensions, D00Player.Tracks),
+        (AdlPlayer.Extensions, AdlPlayer.Tracks),
         (Hes.Extensions, p => Hes.Tracks(p).Select(t => t.Title).ToList()),
         (Gbs.Extensions, p => Gbs.Tracks(p).Select(t => t.Title).ToList()),
         (HootSongs.Extensions, p => HootSongs.Tracks(p).Select(t => t.Title).ToList()),

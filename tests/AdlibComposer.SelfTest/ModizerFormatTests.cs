@@ -27,6 +27,7 @@ public static class ModizerFormatTests
         AdPlugSmallTest(check);
         AdPlugM25Test(check);
         AdPlugXadTest(check);
+        AdlTest(check);
     }
 
     internal static string SampleDir()
@@ -887,5 +888,34 @@ public static class ModizerFormatTests
             catch (Exception e) { notes.Add(cases[i].file + " " + e.Message); }
         }
         check("XAD: test songs load via ChipSongs (header fmt picks the player) and sound", ok == cases.Length, ok + "/" + cases.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M2-7: ADL (Westwood v1 · v3 · v4, 부곡 여럿)
+    private static void AdlTest(Action<string, bool, string> check)
+    {
+        foreach (var f in new[] { "EOBSOUND.ADL", "DUNE19.ADL", "LOREINTR.ADL" }) AdPlugRef(check, () => new AdlPlayer(), f);
+        check("ADL: ChipSongs knows .adl (multi-track)", ChipSongs.Extensions.Contains(".adl"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var files = new[] { "EOBSOUND.ADL", "DUNE19.ADL", "LOREINTR.ADL" };
+        var vers = new[] { 1, 3, 4 };
+        for (int i = 0; i < files.Length; i++)
+        {
+            try
+            {
+                string path = Path.Combine(mus, files[i]);
+                var list = ChipSongs.Tracks(path);
+                var v = ChipSongs.Load(path);
+                double r = Rms(Render(v, 2, 22050));
+                if (list.Count >= 1 && r > 50 && v.SourceFormat.StartsWith("ADL (Westwood v" + vers[i])) ok++;
+                else notes.Add(files[i] + " " + list.Count + " tracks, " + v.SourceFormat + " rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(files[i] + " " + e.Message); }
+        }
+        check("ADL: v1 / v3 / v4 test files list tracks, load via ChipSongs and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+        bool rejected = false;
+        try { var p = new AdlPlayer(); AdPlugHost.Trace(p, File.ReadAllBytes(Path.Combine(mus, "well.adl")), 10); }
+        catch (InvalidDataException) { rejected = true; }
+        check("ADL: Coktel Vision well.adl is not taken as Westwood", rejected, "");
     }
 }

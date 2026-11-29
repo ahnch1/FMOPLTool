@@ -40,6 +40,7 @@ public static class ChipSongs
         (RadPlayer.Extensions, RadPlayer.Load),
         (D00Player.Extensions, D00Player.Load),
         (AdlPlayer.Extensions, AdlPlayer.Load),
+        (AdlibComposer.Formats.Fmp.FmpFormat.Extensions, AdlibComposer.Formats.Fmp.FmpFormat.Load),
         (AdPlugFormats.Extensions, AdPlugFormats.Load),
     };
 

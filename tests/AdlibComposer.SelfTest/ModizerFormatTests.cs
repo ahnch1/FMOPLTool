@@ -29,6 +29,7 @@ public static class ModizerFormatTests
         AdPlugXadTest(check);
         AdlTest(check);
         A2mTest(check);
+        FmpTest(check);
     }
 
     internal static string SampleDir()
@@ -941,5 +942,64 @@ public static class ModizerFormatTests
             catch (Exception e) { notes.Add(f + " " + e.Message); }
         }
         check("A2M: test songs load via ChipSongs and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M3-1: FMP (98fmplayer fmdriver_fmp.c 옮김) — hoot zip 안 실제 OPI · OVI
+    // 기준: 원본 fmdriver_fmp.c를 MSVC로 컴파일해 같은 타이머 흉내로 돌린 OPNA 쓰기 기록 (60초)의 SHA-256 앞 16자리.
+    // 2026-11-30 확인: 10개 zip의 FMP 곡 230개 모두 120초까지 기록이 줄마다 같음.
+    private static readonly (string zip, string song, string sha)[] FmpRefs =
+    {
+        ("annivers_98", "APPLE01.OPI", "bc13d6069b30abe2"),
+        ("f_crisis_98", "Fcrss_01.OPI", "a08b5725c5257543"),
+        ("ikochan_98", "IKO_01.OPI", "cd07825f6a9e2f5f"),
+        ("magjam_98", "JAM_01.OPI", "4c67e3d452a72ff4"),
+        ("pent_98", "ALLTHING.OPI", "a61621a538074647"),
+        ("qouji_98", "QOJI_01.OVI", "7b032f69b0425901"),
+        ("saintd_98", "WL_00.OPI", "2a1ef9f8ea811821"),
+        ("tiramisu_98", "Tir_01.OPI", "b2f348c92521d19f"),
+        ("yozakura_98", "Dm_01.OPI", "86a6ab2ec8e81d56"),
+        ("yuugiri_98", "DL_01.OVI", "d7ffcee06e3082cf"),
+    };
+
+    private static void FmpTest(Action<string, bool, string> check)
+    {
+        check("FMP: ChipSongs knows .opi .ovi .ozi", ChipSongs.Extensions.Contains(".opi") && ChipSongs.Extensions.Contains(".ovi") && ChipSongs.Extensions.Contains(".ozi"), "");
+        string inc = SopTests.FindDir("_incoming");
+        string dir = inc == null ? null : Path.Combine(inc, "Hootarchive", "pc98");
+        if (dir == null || !Directory.Exists(dir)) { Console.WriteLine("SKIP  FMP real files (_incoming/Hootarchive/pc98 not found)"); return; }
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, song, sha) in FmpRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip)).FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) continue;
+            tried++;
+            string trace = AdlibComposer.Formats.Fmp.FmpFormat.Trace(File.ReadAllBytes(f), null, 60);
+            string got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(trace))).ToLowerInvariant().Substring(0, 16);
+            if (got == sha) same++; else diffs.Add(zipName + "/" + song + " " + got);
+        }
+        check("FMP: OPNA writes identical to 98fmplayer fmdriver_fmp.c (60 s, " + tried + " songs)", tried > 0 && same == tried, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        int ok = 0, sounded = 0, rejected = 0; var notes = new List<string>();
+        foreach (var (zipName, _, _) in FmpRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            var songs = Directory.GetFiles(ZipFolder.Extract(zip)).Where(x => AdlibComposer.Formats.Fmp.FmpFormat.Extensions.Contains(Path.GetExtension(x).ToLowerInvariant())).OrderBy(x => x).Take(3).ToList();
+            foreach (var f in songs)
+            {
+                try
+                {
+                    var v = AdlibComposer.Formats.Fmp.FmpFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Fmp.FmpFormat.FindPcm(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
+                    sounded++;
+                    double r = Rms(Render(v, 10, 22050));
+                    if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
+                }
+                catch (InvalidDataException) { rejected++; }
+                catch (Exception e) { notes.Add(zipName + "/" + Path.GetFileName(f) + " " + e.GetType().Name + ": " + e.Message); }
+            }
+        }
+        check("FMP: real songs render to YM2608 VGM and sound (files without FMC/ELF mark rejected like 98fmplayer)", sounded > 0 && ok == sounded && notes.Count == 0,
+            ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
     }
 }

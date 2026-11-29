@@ -127,12 +127,13 @@
   - [x] M2-7 ADL (Westwood v1 · v3 · v4, ScummVM Kyra 드라이버) (v2.4.16, `AdPlugAdl`, testref 3곡 줄 단위 일치, 소리가 걸린 부곡만 곡 목록으로, Coktel ADL은 거름) — M2-4 묶음 끝
 - 실제 파일 확인: Modland AdLib 폴더 등으로 표본 모으기, AdPlug 결과와 귀로 비교
 
-### M3 — 일본 FM 드라이버 단독 파일
-- [ ] M3-1 PPZ8 · OPNA ADPCM 공용 (PMD · FMP 함께 씀)
-- [ ] M3-2 FMP (OPI · OVI · OZI) — 짧은 쪽부터
-- [ ] M3-3 PMD (M · M2 · MZ + P86 · PPZ) — `fmdriver_pmd.c`, 86 PCM은 hoot 86 PCM 무음 (todo 4장)과 같이
+### M3 — 일본 FM 드라이버 단독 파일 (98fmplayer = libfmpmini를 옮김, 원본 C를 컴파일한 기준 프로그램과 OPNA 쓰기 기록 대조 — `tests/refharness`)
+- [x] M3-1 OPNA 드라이버 틀 (`OpnaHost`: 타이머 A/B · 상태 · 레지스터 → VGM YM2608, ADPCM 메모리 쓰기 → 자료 덩어리 0x81) + FMP (OPI · OVI · OZI, PVI = ADPCM) (v2.4.19, `Fmp/*`, hoot zip 10개의 FMP 곡 230개 모두 120초까지 원본과 기록이 줄마다 같음. PPZ8 · PDZF 파트는 아직 소리 없음, PVI 실제 표본으로는 아직 확인 못 함)
+- [ ] M3-2 PMD (M · M2 · MZ, PPC = ADPCM) — `fmdriver_pmd.c` 6,100줄, 같은 기준 프로그램 방식
+- [ ] M3-3 PPZ8 · P86 소프트웨어 PCM (VGM 안 명령 · 칩 흉내 — PMD · FMP 함께) — hoot 86 PCM 무음 (todo 4장)에도
 - [ ] M3-4 EUP (FM Towns)
 - [ ] M3-5 MDX를 mdxplay와 대조 (PCM8 · 템포 차이 확인만)
+- 라이선스: modizer 안 libfmpmini에 라이선스 파일이 없음 → 원 저장소 (98fmplayer)의 라이선스 확인 필요 (아직 안 함)
 
 ### M4 — 소프트 신스 · 트래커 더
 - [ ] M4-1 AHX · HVL

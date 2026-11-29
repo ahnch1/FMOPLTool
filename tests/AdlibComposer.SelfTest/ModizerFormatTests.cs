@@ -25,6 +25,7 @@ public static class ModizerFormatTests
         RadTest(check);
         D00Test(check);
         AdPlugSmallTest(check);
+        AdPlugM25Test(check);
     }
 
     internal static string SampleDir()
@@ -818,5 +819,40 @@ public static class ModizerFormatTests
         var mp = new MtkPlayer();
         string trace = AdPlugHost.Trace(mp, mtk.ToArray(), 100);
         check("MTK (synthetic, uncompressed): title / author, plays a note", mp.Title == "Mtk Song" && mp.Author == "Mtk Author" && trace.Contains("b0 <- 2"), mp.Title + " / " + mp.Author);
+    }
+    // M2-5: LDS · LD0 · RIX · CFF · DMO (+ S3M 바탕) · SNG 둘 (Adlib Tracker · Faust Music Creator)
+    private static void AdPlugM25Test(Action<string, bool, string> check)
+    {
+        string mus = AdPlugTestDir("testmus");
+        byte[] songIns = mus != null && File.Exists(Path.Combine(mus, "SONG1.ins")) ? File.ReadAllBytes(Path.Combine(mus, "SONG1.ins")) : null;
+        var cases = new (string file, Func<OplPlayer> make)[]
+        {
+            ("loudness.lds", () => new LdsPlayer()),
+            ("GENORI.LD0", () => new LdsPlayer { NoMidi = true }),
+            ("RI051.RIX", () => new RixPlayer()),
+            ("SAILOR.CFF", () => new CffPlayer()),
+            ("adlibsp.s3m", () => new AdPlugS3mPlayer()),
+            ("fdance03.dmo", () => new DmoPlayer()),
+            ("REVELAT.SNG", () => new FmcPlayer()),
+            ("SONG1.sng", () => new AdtrackPlayer { Ins = songIns }),
+        };
+        foreach (var (file, make) in cases) AdPlugRef(check, make, file);
+        check("AdPlug M2-5 formats: ChipSongs knows .lds .ld0 .rix .cff .dmo", new[] { ".lds", ".ld0", ".rix", ".cff", ".dmo" }.All(e => ChipSongs.Extensions.Contains(e)), "");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var files = new[] { "loudness.lds", "GENORI.LD0", "RI051.RIX", "SAILOR.CFF", "fdance03.dmo", "REVELAT.SNG", "SONG1.sng", "PLAYMUS1.SNG" };
+        var want = new[] { "LDS", "LD0", "RIX", "CFF", "DMO", "SNG (Faust", "SNG (Adlib Tracker", "SNG (SNG File" };
+        for (int i = 0; i < files.Length; i++)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, files[i]));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith(want[i])) ok++;
+                else notes.Add(files[i] + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(files[i] + " " + e.Message); }
+        }
+        check("AdPlug M2-5: test songs load via ChipSongs (.sng picks the right one of three) and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
     }
 }

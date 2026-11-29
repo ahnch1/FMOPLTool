@@ -28,6 +28,7 @@ public static class ModizerFormatTests
         AdPlugM25Test(check);
         AdPlugXadTest(check);
         AdlTest(check);
+        A2mTest(check);
     }
 
     internal static string SampleDir()
@@ -917,5 +918,27 @@ public static class ModizerFormatTests
         try { var p = new AdlPlayer(); AdPlugHost.Trace(p, File.ReadAllBytes(Path.Combine(mus, "well.adl")), 10); }
         catch (InvalidDataException) { rejected = true; }
         check("ADL: Coktel Vision well.adl is not taken as Westwood", rejected, "");
+    }
+    // M2-3: A2M · A2T (AdLib Tracker 2)
+    private static void A2mTest(Action<string, bool, string> check)
+    {
+        AdPlugRef(check, () => new A2mOldPlayer(), "MARIO.A2M");
+        check("A2M: ChipSongs knows .a2m", ChipSongs.Extensions.Contains(".a2m"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        var files = new[] { "MARIO.A2M" };
+        int ok = 0; var notes = new List<string>();
+        foreach (var f in files)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, f));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith("A2M")) ok++;
+                else notes.Add(f + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(f + " " + e.Message); }
+        }
+        check("A2M: test songs load via ChipSongs and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
     }
 }

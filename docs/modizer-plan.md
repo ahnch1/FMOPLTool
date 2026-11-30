@@ -141,7 +141,8 @@
 - [x] M4-2a PT3 (v2.5.4, `Pt3Format` = libpt3 pt3player.c 옮김 → AY 레지스터 프레임 → VGM (AY ×1 · ×2). 기준 프로그램 `tests/refharness/pt3_harness.c` (zig cc) — _incoming의 실제 PT3 8개 (zxtune 견본 3 · modizer 견본 5, 02TS 터보사운드 4 · 곡 안 터보사운드 1) 모두 3000 프레임 (60초) 레지스터가 같음. 곡 안 터보사운드 (머리 98번째 ≠ 공백)의 둘째 칩은 libpt3가 복사만 하고 내지 않음 → 여기서는 func_restart_music으로 세워 냄 (기준 프로그램도 같게 돌려 대조). 원본의 연산자 우선순위 버그 (엔벨로프 미끄럼 `(b0>>1) | 0xF0 + 미끄럼`)도 그대로)
 - [x] M4-2b PT2 (v2.5.5, `Zx/ZxTracker` = zxtune 공통 틀 (TrackCursor = tracking.cpp: 줄 · 위치 · 템포 · 루프 자리 상태, TrackBuilder = aym_base_track.cpp: 프레임마다 쓴 레지스터 마스크, 음 표) + `Zx/Pt2` = protracker2.cpp 읽기 + pt2_supp.cpp 재생. 기준 프로그램 `tests/refharness/zxay_harness.cpp` = zxtune 소스 그대로 (형식마다 *_supp.cpp를 넣어 Factory → DataIterator), zig c++ · 따라온 boost. zxtune 견본 PT2 2곡 3000 프레임 (루프 넘어) 마스크 · 값 모두 같음)
 - [x] M4-2c STC (v2.5.6, `Zx/Stc` = soundtracker_compiled.cpp 읽기 (표에 적힌 차례로 쓰는 패턴 · 표본 · 꾸밈만, 원본 프로그램 이름 표의 쉼표 빠짐까지) + soundtracker.cpp 재생 (표본 32줄 · 되풀이 커서, 엔벨로프 한 번 쓰고 0). 견본 STC 2곡 3000 프레임 같음)
-- [ ] M4-2d ASC · SQT (같은 기준 프로그램으로)
+- [x] M4-2d ASC (v2.5.7, `Zx/Asc` = ascsoundmaster.cpp 읽기 (Ver1 = .asc) + asc_supp.cpp 재생 (미끄럼 · 음 미끄럼 · 음량 미끄럼 · 표본 끊기 · 이어가기, 엔벨로프 톤 더하기 uint32). 견본 ASC 2곡 3000 프레임 같음)
+- [ ] M4-2e SQT (같은 기준 프로그램으로)
 - [ ] M4-3 AY (ZXAYEMUL, Z80 + AY)
 - [ ] M4-4 모듈 로더: MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM (libxmp 로더 → `ExtModule`)
 - [ ] M4-5 ORG (Organya) · V2M

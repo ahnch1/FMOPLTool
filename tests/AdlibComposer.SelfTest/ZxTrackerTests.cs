@@ -23,6 +23,8 @@ public static class ZxTrackerTests
         { "PITON.pt2", "f67a4528bcdb90b3" },
         { "TOXIC2.stc", "f05283a8b63f1419" },
         { "stracker.stc", "5b9623a07bd5137f" },
+        { "BLUEBIRD.asc", "1ca18934d18baa8b" },
+        { "SANDRA.asc", "ed4c8c008b6eb2a2" },
     };
 
     public static void Run(Action<string, bool, string> check)

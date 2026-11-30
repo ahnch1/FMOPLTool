@@ -64,7 +64,7 @@ sound/impl/{render_params,parameters}.cpp formats/text/chiptune.cpp core/text/co
 
 - `zxayref 형식(pt2|stc|asc|sqt) 곡 출력.txt 프레임수`: 프레임마다 `f 마스크 r0 … r13` (16진, 마스크 = 그 프레임에 쓴 레지스터, 안 쓴 것은 00), `NextFrame(true)` (되돌아가며 이어서). 처음에 전체 프레임 수 · 루프 프레임을 찍음.
 - C# 쪽: `--zxtrace 곡 출력.txt [프레임]`.
-- 2026-11-30: PT2 · STC 견본 2곡씩 3000 프레임 같음 → SelfTest `ZxTrackerTests.Refs`.
+- 2026-11-30: PT2 · STC · ASC 견본 2곡씩 3000 프레임 같음 → SelfTest `ZxTrackerTests.Refs`.
 
 ## PT3 (libpt3, M4-2a)
 

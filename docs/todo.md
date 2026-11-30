@@ -1,7 +1,7 @@
 # FMOPLTool 할 일 (2026-11-21, v2.2.0 기준)
 
 - 이 파일 = **해야 할 일**과 **남겨 둔 일**(보류)을 체크박스로. 끝난 일의 자세한 내용 · 진단 명령 · 원인 분석은 [`hoot-status.md`](hoot-status.md), 사용법 · 구조는 [`../README.md`](../README.md).
-- hoot 원본 소스 대조 · 무음 정리 작업 노트 (v2.3.0~v2.3.28, 규칙 · 도구 · 남은 원인 · 다음 할 일): `docs/hoot-reconcile-notes.md`
+- hoot 재생 계획 (다음 단계 H1~ · 남은 무음 원인 · 규칙 · 진단 도구 · v2.3.0~v2.3.28 원본 소스 대조 기록): [`hoot-plan.md`](hoot-plan.md)
 - 옛 할 일 기록(v1.x ~ v2.0 진행 일지)은 `_incoming/Todo.md`(git에 안 들어감)에 그대로 둔다.
 - 두 PC에서 푸시한다 → 작업 시작 전에 `git fetch` 후 `main..origin/main` 확인.
 
@@ -117,7 +117,9 @@
 - [x] 타이토 volfied 1 · 12곡 — v2.3.26 `HootTaitoOpm` Volfied 배치
 - [x] 타이토 darius 1 · 19곡 — v2.3.27 `HootTaitoOpm` Darius 배치 (YM2203 둘), 18곡 (ADPCM Z80 아직)
 - [x] 타이토 mlanding 1 · 7곡 — v2.3.28 `HootTaitoOpm` Rastan 배치
-- [ ] 타이토 남은 형식: flstory 5 · nycaptor 3 · msisaac · lsasquad · buggychl (Z80 + AY + MSM5232 — 새 칩), tnzs 2 · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz · kicknrun · kikikai (YM2203 계열),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
+- [x] 타이토 Z80 + AY + MSM5232: flstory 5 · nycaptor 3 · msisaac · buggychl — v2.5.11 `HootTaitoMsm` + 새 칩 `Msm5232` (10 / 10, 426 / 449곡)
+- [x] 타이토 YM2203 래치 보드: lsasquad (YM2203 + AY) · kabukiz — v2.5.12 `HootTaitoOpn` (2 / 2, 20곡)
+- [ ] 타이토 남은 형식: tnzs 2 · kageki · chukatai · plumppop · insectx (옛 tnzs 보드 — 서브 CPU, 공유 RAM 요청) · kicknrun · kikikai (사운드 CPU, 공유 RAM 요청) (YM2203 계열), arkanoid (AY — 메인 CPU),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
 - [x] 코나미 K053260 11 · 616곡 — v2.1.43 `HootKonami53260` + K053260 칩, 606곡
 - [x] 코나미 K054539 Z80 판 (054539 4 · 054539x2 6) · 267곡 — v2.1.44 `HootKonami54539` + K054539 칩, 266곡
 - [ ] 아이렘 M92 (m92) 16 — V35 (x86 계열) + YM2151 + **GA20**

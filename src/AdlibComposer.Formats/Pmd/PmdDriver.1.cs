@@ -23,9 +23,12 @@ internal sealed partial class PmdDriver
     public bool WorkPlaying;
 
     // ---- driver_pmd
+    // 원본 구조체 그대로 옮긴 칸 가운데 일부는 원본에서 바깥 (상주 옵션 /M /V · 멈춤 · 효과음 끄기 · FM 효과음 등)이 정하거나 원본도 읽지 않는다
+    // → 여기서는 늘 기본값. 원본과 줄마다 맞추고 나중에 옵션을 열 자리로 남기므로 "쓰지 않음" 경고만 끈다.
+#pragma warning disable CS0649, CS0414
     private byte[] buf;              // buf[0] = data[-1] (OPM 깃발), data[i] = buf[i + 1]
     private ushort datalen;
-    private PmdSsgEffData ssgeff_ptr; private int ssgeff_ptr_idx; private PmdSsgEffData[] ssgeff_seq;
+    private int ssgeff_ptr_idx; private PmdSsgEffData[] ssgeff_seq;
     private ushort ssgeff_tonefreq;
     private short ssgeff_tonefreq_add;
     private byte ssgeff_wait, ssgeff_noisefreq;
@@ -50,7 +53,7 @@ internal sealed partial class PmdDriver
     private byte status1, status2, timerb, fadeout_speed, fadeout_vol, timerb_bak, meas_len, tick_cnt, timera_cnt;
     private bool ssgeff_disabled;
     private byte ssg_noise_freq, ssg_noise_freq_wrote;
-    private bool fmeff_playing, adpcmeff_playing;
+    private bool fmeff_playing;
     private ushort adpcm_start, adpcm_stop;
     private byte opnarhythm;
     private readonly byte[] opnarhythm_ilpan = new byte[6];
@@ -69,7 +72,8 @@ internal sealed partial class PmdDriver
     private readonly PmdPart[] parts = new PmdPart[PART_NUM];
     private readonly ushort[,] adpcm_addr = new ushort[256, 2];
     private bool ssgeff_tone_mix, ssgeff_noise_mix, ssgeff_on;
-    public string PpzFile = "", PpzFile2 = "", PpsFile = "", PpcFile = "";
+#pragma warning restore CS0649, CS0414
+    public string PpzFile = "", PpzFile2 = "", PpsFile = "", PpcFile = "", PcmExt = "", PpsExt = "";
 
     public PmdDriver(IOpnaBus opna, IPpz8 ppz8)
     {

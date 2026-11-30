@@ -2,7 +2,18 @@ using System;
 
 namespace AdlibComposer.Formats.Fmp;
 
-// 98fmplayer (modizer 안 libfmpmini — fmdriver_fmp.c)를 옮김. modizer 묶음에 라이선스 파일이 없음 → 원 저장소 (98fmplayer)의 라이선스를 확인할 것 (아직 안 함).
+// 98fmplayer (modizer 안 libfmpmini — fmdriver_fmp.c · ppz8.c)를 옮김 (Fmp/* · Chips/Ppz8Chip).
+// 98fmplayer — Copyright (c) 2016, Takamichi Horikawa. All rights reserved. BSD 2-Clause License (_incoming/98fmplayer-master/LICENSE):
+// Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+// * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+// * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+//   documentation and/or other materials provided with the distribution.
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+// THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+// BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+// GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+// STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+// OF SUCH DAMAGE.
 // 원본 C 구조체의 union (fm / ssg / adpcm)은 겹치지 않는 별도 칸으로, 비트필드는 bool 칸으로 옮겼다.
 
 /// <summary>드라이버가 쓰는 OPNA (레지스터 0x000~0x1FF · 상태 · 타이머).</summary>
@@ -43,6 +54,7 @@ internal sealed class FmpSsgEnv
 internal sealed class FmpPart
 {
     // lfo_f
+#pragma warning disable CS0649   // lf_mask · eff_chan: 원본에서 바깥 (파트 가리기 · 효과음)이 정함 — 여기서는 늘 기본값
     public bool lf_mask, lf_lfo, lf_e, lf_w, lf_a, lf_r, lf_q, lf_p;
     public byte default_len, current_vol, gate_cmp, tonelen_cnt, gate_cnt, actual_vol, keyon_delay, keyon_delay_cnt, prev_note;
     // status
@@ -63,6 +75,7 @@ internal sealed class FmpPart
     public bool ty_fm, ty_fm_3, ty_ssg, ty_rhythm, ty_adpcm;
     public ushort part_bit;
     public byte opna_keyon_out, eff_chan;
+#pragma warning restore CS0649
     // u.fm
     public readonly byte[] tone_tl = new byte[4];
     public byte alfo_delay, alfo_speed, alfo_delay_cnt, alfo_speed_cnt, alfo_depth, alfo_depth_cnt, alfo_rate, alfo_rate_orig;

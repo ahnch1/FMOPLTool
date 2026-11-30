@@ -404,7 +404,9 @@ public static class Hvl
         public uint RingSamplePos, RingDelta;
         public sbyte[] RingMixSource;
         public byte RingPlantPeriod;
+#pragma warning disable CS0649   // hvl_replay.cpp 구조체 그대로 (원본도 이 칸은 쓰지 않음)
         public short RingInstrPeriod, RingBasePeriod, RingAudioPeriod;
+#pragma warning restore CS0649
         public Ptr RingAudioSource;
         public byte RingNewWaveform, RingWaveform, RingFixedPeriod;
         public readonly sbyte[] RingVoiceBuffer = new sbyte[0x282 * 4];

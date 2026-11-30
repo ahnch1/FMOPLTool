@@ -87,9 +87,15 @@ public sealed class VgmSong
     public byte[] K007232Rom;
     /// <summary>Y8950 ADPCM (delta-T) — hoot SNK 렌더만: FM은 OPL로, ADPCM은 이 프로그램 안 명령 DCh rr vv 00 (ROM = <see cref="Y8950Rom"/>).</summary>
     public double Y8950AdpcmClock;
+    /// <summary>OKI MSM5232 (타이토 사운드 보드 — hoot 렌더만): 이 프로그램 안 명령 C9h rr vv 00.</summary>
+    public double Msm5232Clock;
     public byte[] Y8950Rom;
     /// <summary>PPZ8 (PC-98 소프트웨어 PCM 8채널, FMP · PMD) 음색 묶음 — VGM에 없음: FMP · PMD 렌더가 세우고, 이 프로그램 안 명령 DDh oo ll hh (<see cref="Fmp.Ppz8Recorder"/>).</summary>
     public Fmp.Ppz8Data Ppz8;
+    /// <summary>PMD86의 86 PCM (P86) 음색 묶음 — VGM에 없음: PMD 렌더가 세우고, 이 프로그램 안 명령 DAh ff ll hh (<see cref="Pmd.P86Recorder"/>).</summary>
+    public Pmd.P86Data P86;
+    /// <summary>PMD의 PPSDRV (SSG 드럼 4bit PCM) 묶음 — VGM에 없음: 명령 DAh의 함수 16~ (<see cref="Pmd.PpsRecorder"/>).</summary>
+    public Pmd.PpsData Pps;
     /// <summary>FM TOWNS EUP의 PCM 악기 묶음 (PMB) — VGM에 없음: EUP 렌더가 세우고, 이 프로그램 안 명령 DEh op lo hi (<see cref="Eup.EupPcm"/>).</summary>
     public Eup.EupPcmBank EupPcm;
     /// <summary>X68000 MDX의 PDX (풀어 둔 ADPCM 음색) — VGM에 없음: MDX 렌더가 세우고, 이 프로그램 안 명령 DFh op lo hi (PCM8 8채널, Audio Pcm8Chip).</summary>
@@ -132,7 +138,7 @@ public sealed class VgmSong
     public bool HasOpl { get { return Ym3812Clock > 0 || Ym3526Clock > 0 || Y8950Clock > 0 || Ymf262Clock > 0; } }
     public bool IsOpl3 { get { return Ymf262Clock > 0; } }
     /// <summary>PSG · SCC · OPL 말고 다른 칩 (공통 칩 경로로 내는 것).</summary>
-    public bool HasOther { get { return Sn76489Clock > 0 || Ym2413Clock > 0 || Ym2612Clock > 0 || Ym2151Clock > 0 || Ym2203Clock > 0 || Ym2608Clock > 0 || Okim6295Clock > 0 || NesApuClock > 0 || Huc6280Clock > 0 || Ym2610Clock > 0 || Okim6258Clock > 0 || Saa1099Clock > 0 || GbDmgClock > 0 || Upd7759Clock > 0 || QsoundClock > 0 || SegaPcmClock > 0 || PokeyClock > 0 || Cus30Clock > 0 || C140Clock > 0 || K053260Clock > 0 || K054539Clock > 0 || Rf5c68Clock > 0 || K007232Clock > 0 || Y8950AdpcmClock > 0 || Ppz8 != null || EupPcm != null || MdxPcm8 != null || SpcImage != null || SelfRunning != null; } }
+    public bool HasOther { get { return Sn76489Clock > 0 || Ym2413Clock > 0 || Ym2612Clock > 0 || Ym2151Clock > 0 || Ym2203Clock > 0 || Ym2608Clock > 0 || Okim6295Clock > 0 || NesApuClock > 0 || Huc6280Clock > 0 || Ym2610Clock > 0 || Okim6258Clock > 0 || Saa1099Clock > 0 || GbDmgClock > 0 || Upd7759Clock > 0 || QsoundClock > 0 || SegaPcmClock > 0 || PokeyClock > 0 || Cus30Clock > 0 || C140Clock > 0 || K053260Clock > 0 || K054539Clock > 0 || Rf5c68Clock > 0 || K007232Clock > 0 || Y8950AdpcmClock > 0 || Msm5232Clock > 0 || Ppz8 != null || P86 != null || Pps != null || EupPcm != null || MdxPcm8 != null || SpcImage != null || SelfRunning != null; } }
     /// <summary>소리 낼 수 있는 칩이 하나라도 있는가.</summary>
     public bool IsPlayable { get { return HasPsg || HasScc || HasOpl || HasOther; } }
     public bool AyIsYm { get { return AyType >= 0x10; } }
@@ -181,7 +187,10 @@ public sealed class VgmSong
             if (Rf5c68Clock > 0) l.Add("RF5C68");
             if (K007232Clock > 0) l.Add("K007232");
             if (Y8950AdpcmClock > 0) l.Add("Y8950 ADPCM");
+            if (Msm5232Clock > 0) l.Add("MSM5232");
             if (Ppz8 != null) l.Add("PPZ8");
+            if (P86 != null) l.Add("86 PCM");
+            if (Pps != null) l.Add("PPS");
             if (EupPcm != null) l.Add("TOWNS PCM");
             if (MdxPcm8 != null) l.Add("PCM8");
             if (K054539Clock > 0) l.Add(K054539Clock2 > 0 ? "K054539 ×2" : "K054539");

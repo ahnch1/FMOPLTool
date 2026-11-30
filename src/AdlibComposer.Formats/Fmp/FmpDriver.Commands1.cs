@@ -29,8 +29,7 @@ internal sealed partial class FmpDriver
     private ushort sync_cnt;
     private bool st_looped, st_stopped;
     private ushort total_clocks;
-    private byte clock_divider, fm_vol, loop_cnt, timerb_bak, ssg_mix, timer_ch3, ssg_noise_freq, ssg_mix_se;
-    private bool se_proc;
+    private byte clock_divider, fm_vol, loop_cnt, timerb_bak, ssg_mix, timer_ch3, ssg_noise_freq;
     private byte loop_dec, loop_times, data_version, bar_tickcnt, fm3_slot_keyon, fm3_alg;
     private ushort part_playing_bit, part_loop_bit;
     private readonly short[] ch3_se_freqdiff = new short[4];

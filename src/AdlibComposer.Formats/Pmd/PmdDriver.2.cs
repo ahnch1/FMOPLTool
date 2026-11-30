@@ -204,6 +204,7 @@ internal sealed partial class PmdDriver
 
     private void ssgeff_stop()
     {
+        if (ppsdrv_enabled) pps?.Stop();   // PMDWin effend
         Wr(0x0a, 0x00);
         byte ssgout = opna_read_ssgout();
         ssgout |= (1 << 2) | (1 << 5);
@@ -362,6 +363,7 @@ internal sealed partial class PmdDriver
         if (ssgeff_disabled) return;
         ssgeff_num = (byte)effnum;
         if (ssgeff_priority > PmdSsgEff.Priority[effnum]) return;
+        if (ppsdrv_enabled) pps?.Stop();   // PMDWin eff_main: 보통 효과음이 PPS를 끊음
         ssgeff_seq = PmdSsgEff.Data[effnum];
         ssgeff_ptr_idx = 0;
         parts[PART_SSG_3].mask_effect = true;

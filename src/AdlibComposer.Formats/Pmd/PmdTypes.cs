@@ -2,7 +2,18 @@ using System;
 
 namespace AdlibComposer.Formats.Pmd;
 
-// 98fmplayer (modizer 안 libfmpmini — fmdriver_pmd.c)를 옮김. modizer 묶음에 라이선스 파일이 없음 → 원 저장소의 라이선스 확인 필요 (아직 안 함).
+// 98fmplayer (modizer 안 libfmpmini — fmdriver_pmd.c)를 옮김 (PmdDriver.1~8). PmdDriver.9 · 10 · P86 · Pps는 PMDWin (pmdmini, C60, GPL 2)을 옮김.
+// 98fmplayer — Copyright (c) 2016, Takamichi Horikawa. All rights reserved. BSD 2-Clause License (_incoming/98fmplayer-master/LICENSE):
+// Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+// * Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+// * Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+//   documentation and/or other materials provided with the distribution.
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+// THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+// BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+// GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+// STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+// OF SUCH DAMAGE.
 // 원본 비트필드 구조체는 작은 클래스 / bool 칸으로 옮겼다.
 
 internal sealed class PmdLfo
@@ -52,7 +63,9 @@ internal sealed class PmdPart
     public readonly byte[] fm_tone_tl = new byte[4];
     public byte fm_slotmask, fm_tone_slotmask, lfo_waveform;
     // mask
+#pragma warning disable CS0649   // mask_ext · mask_ff: 원본에서 바깥 (파트 가리기 기능)이 정함 — 여기서는 늘 false
     public bool mask_ext, mask_effect, mask_disabled, mask_slot, mask_mml, mask_ff;
+#pragma warning restore CS0649
     // keystatus
     public bool ks_off, ks_off_mask;
     public byte vol_lfo_slotmask, gate_abs, gate_rel, hlfo_delay_set, hlfo_delay;
@@ -66,6 +79,7 @@ internal sealed class PmdPart
     public bool proc_masked;
     public byte len;
     public uint output_freq;
+    public uint p86_fnum;          // PMD86: PMDWin qq->fnum (p86_tune_data 값)
 
     public bool MaskAny { get { return mask_ext || mask_effect || mask_disabled || mask_slot || mask_mml || mask_ff; } }
 }

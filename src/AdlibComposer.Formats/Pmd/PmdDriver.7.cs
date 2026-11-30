@@ -201,7 +201,7 @@ internal sealed partial class PmdDriver
             N(1), N(1), cmdfd_vol, cmdfc_tempo, cmdfb_tie, cmdfa_det, cmdf9_repeat_reset, cmdf8_repeat,
             cmdf7_repeat_exit, cmdf6_set_loop, N(1), cmdf4_volinc_ssg, cmdf3_voldec_ssg, N(4), cmdf1_ppsdrv, N(4),
             cmdef_poke, N(1), N(1), N(1), cmdeb_opnarhythm, cmdea_opnarhythm_il, cmde9_opnarhythm_pan, cmde8_opnarhythm_tl,
-            N(1), cmde6_opnarhythm_tl_rel, cmde5_opnarhythm_il_rel, N(1), cmde3_vol_add_ssg, cmde2_vol_sub, N(1), N(1),
+            N(1), cmde6_opnarhythm_tl_rel, cmde5_opnarhythm_il_rel, N(1), cmde3_vol_add_rhythm, cmde2_vol_sub_rhythm, N(1), N(1),
             cmddf_meas_len, cmdde_echo_init_add_ssg, cmddd_echo_init_sub, cmddc_status1, cmddb_status1_add, N(1), N(1), N(1),
             N(1), N(2), cmdd5_detrel, cmdd4_ssgeff, cmdd3_fmeff, cmdd2_fadeout, N(1), N(1),
             N(1), N(6), N(5), N(1), N(1), N(1), N(1), N(3),
@@ -235,6 +235,7 @@ internal sealed partial class PmdDriver
             cmdbf_lfo2, cmdbe_lfo2_switch, cmdbd_lfo2_md, cmdbc_lfo2_waveform, cmdbb_lfo2_ext, cmdba_lfo2_slotmask, cmdb9_lfo2_delay, N(2),
             cmdb7_lfo_md_cnt, N(1), N(2), N(16), cmdb3_gate_min, cmdb2_transpose_master, cmdb1_gate_rand_range,
         };
+        BuildCmdTableP86();
         foreach (var t in new[] { cmd_table_fm, cmd_table_ssg, cmd_table_rhythm, cmd_table_adpcm, cmd_table_ppz8 })
             if (t.Length != CMD_CNT) throw new InvalidOperationException("PMD 명령 표 길이 " + t.Length);
     }

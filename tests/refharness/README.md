@@ -48,6 +48,19 @@ zig c++ -O2 -w -include eup_compat.h -I. -I$SRC/eupmini -I$SRC/mame -I$MZ eup_ha
 - 진짜 칩 판 (FM + PCM 섞인 출력, 크기 비교용): `eup_harness.cpp eup_stub_full.cpp` + 원본 `opn2.c` · `mame/fmopn.c` (`zig cc -include stdint.h -DSNDDEV_SELECT -DSNDDEV_YM2612 -Wno-implicit-function-declaration`). `--eupfm 곡 출력.raw 초` (이 프로그램 YM2612만)와 RMS를 견주어 `EupPcmChip.FmBalance` (0.735)를 정했다.
 - 2026-11-30: 시험 곡 5개 (실제 음색 glyph.FMB · albus.PMB) 모두 60초까지 기록 · PCM이 표본 하나까지 같음 → SelfTest `EupTests.Refs`에 SHA.
 
+## AHX · HVL (hvl_replay, M4-1)
+
+원본 = `_incoming/modizer-master/libs/AHX` (C++). 원본이 `../../../../src/ModizerVoicesData.h`를 가리키므로 MDX처럼 임시 폴더 `B/l1/l2/l3/AHX` + `B/src`:
+
+```
+zig c++ -O2 -w -include stdint.h -IB/l1/l2/l3/AHX -IB/src hvl_harness.cpp B/l1/l2/l3/AHX/hvl_replay.cpp -o hvlref.exe
+```
+
+- `hvlref.exe 곡 출력.pcm 초 [부곡] [AHX스테레오] [끌 채널 마스크]`: 원본 `hvl_DecodeFrame`을 초 × 50번 → 44,100Hz 스테레오 16bit (modizer처럼 `hvl_LoadTune(이름, 44100, 1)`).
+- C# 쪽: `--hvlmake 폴더` (시험 곡 test0~2.ahx · test3~5.hvl), `--hvlpcm 곡 출력.pcm 초 [부곡] [AHX스테레오] [끌 채널 마스크(16진)]`.
+- zig는 이 PC의 CPU를 대상으로 빌드해 clang이 `a += b × c`를 FMA로 묶는다 (modizer의 ARM64 빌드도 같음). `-ffp-contract=off`로 빌드하면 필터 표가 몇 값 다르다 — C#은 FMA 쪽 (`Math.FusedMultiplyAdd`)에 맞췄다.
+- 2026-11-30: 시험 곡 7가지 60초 모두 같음 → SelfTest `HvlTests.Refs`에 SHA.
+
 ## MDX (mdxplay, M3-5)
 
 원본 = `_incoming/modizer-master/libs/mdxplay` (C). 원본이 `#include "../../../../src/ModizerVoicesData.h"`로 modizer 폴더 밖을 가리키므로 소스를 임시 폴더 `B/l1/l2/l3/mdxplay`에 복사하고 `B/src`에 `ModizerVoicesData.h` · `ModizerConstants.h`를 둔다. `mdx_compat/`에 빈 `iconv.h` · `sys/ioctl.h`. pcm8.c는 PCM8 부름을 기록하려고 이름을 바꿔 따로 빌드:

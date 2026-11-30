@@ -48,6 +48,24 @@ zig c++ -O2 -w -include eup_compat.h -I. -I$SRC/eupmini -I$SRC/mame -I$MZ eup_ha
 - 진짜 칩 판 (FM + PCM 섞인 출력, 크기 비교용): `eup_harness.cpp eup_stub_full.cpp` + 원본 `opn2.c` · `mame/fmopn.c` (`zig cc -include stdint.h -DSNDDEV_SELECT -DSNDDEV_YM2612 -Wno-implicit-function-declaration`). `--eupfm 곡 출력.raw 초` (이 프로그램 YM2612만)와 RMS를 견주어 `EupPcmChip.FmBalance` (0.735)를 정했다.
 - 2026-11-30: 시험 곡 5개 (실제 음색 glyph.FMB · albus.PMB) 모두 60초까지 기록 · PCM이 표본 하나까지 같음 → SelfTest `EupTests.Refs`에 SHA.
 
+## PT2 · STC · ASC · SQT (zxtune, M4-2b~)
+
+원본 = `_incoming/modizer-master/libs/libzxtune/libzxtune` (C++, boost는 같이 들어 있음). 플러그인 등록 틀 없이 형식마다 `*_supp.cpp`를 하니스에 넣어 그 Factory → Chiptune → DataIterator로 프레임마다 레지스터를 꺼낸다 (`CreatePlayerPlugin`만 자리). 필요한 소스 (src 기준):
+
+```
+binary/src/container.cpp debug/src/log.cpp formats/chiptune/aym/{protracker2,ascsoundmaster,sqtracker_compiled,soundtracker_compiled,soundtracker}.cpp
+core/plugins/players/ay/{aym_base_track,aym_base_stream,aym_parameters,soundtracker,freq_tables}.cpp core/plugins/players/{tracking,iterator,module_properties,streaming}.cpp
+formats/chiptune/{builder_meta_stub,builder_pattern_stub,metainfo}.cpp binary/format/{matching,scanning,composite,expression,grammar,lexic_analysis,static_expression,syntax}.cpp
+tools/src/{crc,error,range_checker}.cpp tools/text/tools.cpp l10n/stub/stub.cpp parameters/src/container.cpp core/src/parameters.cpp
+sound/impl/{render_params,parameters}.cpp formats/text/chiptune.cpp core/text/core.cpp
+```
+
+플래그: `zig c++ -std=c++11 -O1 -w -DMODIZER -I<Z> -I<Z>/src -I<Z>/include` (`MODIZER` = types.h의 rint32_t 정의). 물체로 만들어 두고 하니스만 다시 빌드.
+
+- `zxayref 형식(pt2|stc|asc|sqt) 곡 출력.txt 프레임수`: 프레임마다 `f 마스크 r0 … r13` (16진, 마스크 = 그 프레임에 쓴 레지스터, 안 쓴 것은 00), `NextFrame(true)` (되돌아가며 이어서). 처음에 전체 프레임 수 · 루프 프레임을 찍음.
+- C# 쪽: `--zxtrace 곡 출력.txt [프레임]`.
+- 2026-11-30: PT2 견본 2곡 3000 프레임 같음 → SelfTest `ZxTrackerTests.Refs`.
+
 ## PT3 (libpt3, M4-2a)
 
 원본 = `_incoming/modizer-master/libs/libpt3/pt3player.c` (C, 그대로):

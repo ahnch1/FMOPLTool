@@ -225,6 +225,12 @@ public static class HootSongs
             v = HootNamcoSys2.Render(e, dir, code);
             what = "Namco System 2 사운드 보드 · 곡 0x" + code.ToString("X2");
         }
+        else if (HootTaitoOpn.Handles(driver, e.Type))
+        {
+            // hoot 타이토 Z80 + YM2203 (lsasquad · kabukiz …): 사운드 CPU에서 ROM을 돌려 미리 렌더
+            v = HootTaitoOpn.Render(e, dir, code);
+            what = "Taito YM2203 사운드 보드 (" + e.Type + ") · 명령 0x" + code.ToString("X2");
+        }
         else if (HootTaitoMsm.Handles(driver, e.Type))
         {
             // hoot 타이토 Z80 + AY + MSM5232 (flstory · nycaptor · msisaac · buggychl): 사운드 CPU에서 ROM을 돌려 미리 렌더

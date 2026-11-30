@@ -118,7 +118,8 @@
 - [x] 타이토 darius 1 · 19곡 — v2.3.27 `HootTaitoOpm` Darius 배치 (YM2203 둘), 18곡 (ADPCM Z80 아직)
 - [x] 타이토 mlanding 1 · 7곡 — v2.3.28 `HootTaitoOpm` Rastan 배치
 - [x] 타이토 Z80 + AY + MSM5232: flstory 5 · nycaptor 3 · msisaac · buggychl — v2.5.11 `HootTaitoMsm` + 새 칩 `Msm5232` (10 / 10, 426 / 449곡)
-- [ ] 타이토 남은 형식: lsasquad (YM2203 + AY — MSM5232 아님), tnzs 2 · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz · kicknrun · kikikai (YM2203 계열),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
+- [x] 타이토 YM2203 래치 보드: lsasquad (YM2203 + AY) · kabukiz — v2.5.12 `HootTaitoOpn` (2 / 2, 20곡)
+- [ ] 타이토 남은 형식: tnzs 2 · kageki · chukatai · plumppop · insectx (옛 tnzs 보드 — 서브 CPU, 공유 RAM 요청) · kicknrun · kikikai (사운드 CPU, 공유 RAM 요청) (YM2203 계열), arkanoid (AY — 메인 CPU),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
 - [x] 코나미 K053260 11 · 616곡 — v2.1.43 `HootKonami53260` + K053260 칩, 606곡
 - [x] 코나미 K054539 Z80 판 (054539 4 · 054539x2 6) · 267곡 — v2.1.44 `HootKonami54539` + K054539 칩, 266곡
 - [ ] 아이렘 M92 (m92) 16 — V35 (x86 계열) + YM2151 + **GA20**

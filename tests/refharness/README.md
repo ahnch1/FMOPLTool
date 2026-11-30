@@ -13,4 +13,10 @@ modizer 대조 M3 (일본 FM 드라이버를 C#으로 옮기기)에서, 옮긴 �
 2. `fmpref.exe 곡.OPI 출력.txt 120 [음색.PVI]` — 되풀이 2번 또는 초까지
 3. 2026-11-30: hoot zip 10개의 FMP 곡 230개 모두 120초까지 C#과 줄마다 같음. SelfTest에는 10곡 (60초)의 SHA-256만 넣었다 (`ModizerFormatTests.FmpRefs`).
 
+## PMD
+
+1. `build_pmd.bat` → `pmdref.exe` (MSVC 없으면 zig: `zig cc -O2 -std=c11 -I<SRC> pmd_harness.c <SRC>/fmdriver/fmdriver_pmd.c <SRC>/fmdriver/fmdriver_common.c -o pmdref.exe`, SRC = `_incoming/modizer-master/libs/libfmpmini/libfmpmini`)
+2. `pmdref.exe 곡.M 출력.txt 120 [음색.PPC]` · C# 쪽: `AdlibComposer.SelfTest --pmdtrace 곡 출력 [초] [ppc]`
+3. 2026-11-30: hoot zip 36개의 PMD 곡 811개 모두 120초까지 원본과 기록이 줄마다 같음 (PPC 있는 zip은 PPC 넣고, PMD 아닌 .M 225개는 원본처럼 거부). 예외 1곡 (mjgensk1_98 MF98N03.M)은 원본 C가 음표 없는 되풀이에서 영원히 멈춤 → C#은 되풀이 안전장치로 그 파트만 끝냄 (멈추기 전까지는 같음). SelfTest에는 10곡 (60초, PPC 없이)의 SHA-256만 (`ModizerFormatTests.PmdRefs`).
+
 이 폴더는 빌드에 들어가지 않는다 (참고용 소스).

@@ -129,7 +129,7 @@
 
 ### M3 — 일본 FM 드라이버 단독 파일 (98fmplayer = libfmpmini를 옮김, 원본 C를 컴파일한 기준 프로그램과 OPNA 쓰기 기록 대조 — `tests/refharness`)
 - [x] M3-1 OPNA 드라이버 틀 (`OpnaHost`: 타이머 A/B · 상태 · 레지스터 → VGM YM2608, ADPCM 메모리 쓰기 → 자료 덩어리 0x81) + FMP (OPI · OVI · OZI, PVI = ADPCM) (v2.4.19, `Fmp/*`, hoot zip 10개의 FMP 곡 230개 모두 120초까지 원본과 기록이 줄마다 같음. PPZ8 · PDZF 파트는 아직 소리 없음, PVI 실제 표본으로는 아직 확인 못 함)
-- [ ] M3-2 PMD (M · M2 · MZ, PPC = ADPCM) — `fmdriver_pmd.c` 6,100줄, 같은 기준 프로그램 방식
+- [x] M3-2 PMD (M · M2 · MZ, 곡 메모의 PPC = ADPCM) (v2.4.20, `Pmd/*`, 기준 프로그램 `tests/refharness/pmd_harness.c` (zig cc로도 빌드 — FMP 기준 SHA와 같음 확인). hoot zip 36개의 PMD 곡 811개 모두 120초까지 원본과 기록이 줄마다 같음 (PPC 있는 zip은 PPC 넣고, PMD 아닌 .M 225개는 원본처럼 거부). 예외 1곡 (mjgensk1_98 MF98N03.M)은 원본 C가 음표 없는 되풀이에서 영원히 멈춤 → C#은 되풀이 안전장치로 그 파트만 끝냄 (멈추기 전까지는 같음). PPZ8 · PPS · P86 · FM 효과음은 아직 소리 없음 — 원본도 PPS · FM 효과음 없음)
 - [ ] M3-3 PPZ8 · P86 소프트웨어 PCM (VGM 안 명령 · 칩 흉내 — PMD · FMP 함께) — hoot 86 PCM 무음 (todo 4장)에도
 - [ ] M3-4 EUP (FM Towns)
 - [ ] M3-5 MDX를 mdxplay와 대조 (PCM8 · 템포 차이 확인만)

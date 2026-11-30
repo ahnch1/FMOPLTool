@@ -30,6 +30,7 @@ public static class ModizerFormatTests
         AdlTest(check);
         A2mTest(check);
         FmpTest(check);
+        PmdTest(check);
     }
 
     internal static string SampleDir()
@@ -1000,6 +1001,66 @@ public static class ModizerFormatTests
             }
         }
         check("FMP: real songs render to YM2608 VGM and sound (files without FMC/ELF mark rejected like 98fmplayer)", sounded > 0 && ok == sounded && notes.Count == 0,
+            ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
+    }
+
+    // M3-2: PMD (98fmplayer fmdriver_pmd.c 옮김) — hoot zip 안 실제 .M · .M2
+    // 기준: 원본 fmdriver_pmd.c를 zig cc로 컴파일한 tests/refharness/pmd_harness.c 기록 (60초, PPC 없이)의 SHA-256 앞 16자리.
+    // 2026-11-30 확인: zip 36개의 PMD 곡 811개가 120초까지 (PPC 있는 zip은 PPC 넣고) 기록이 줄마다 같음 (원본이 멈추는 MF98N03.M 1곡만 예외 — 멈춘 곳까지 같음).
+    private static readonly (string zip, string song, string sha)[] PmdRefs =
+    {
+        ("5venus_98", "5_01.M", "ce7a86af85caca82"),
+        ("grnseed_98", "Gs_01.M", "299d06beece41fad"),
+        ("vangel_98", "VA_M01.M", "a00cf747d4487a42"),
+        ("goice_98", "GOICE_02.M", "378c099df744c2dc"),
+        ("filsnown_98", "FR_FM42.M", "8da9a3eb6db4b4f5"),
+        ("mjgensk1_98", "MF98N02.M", "ae55e0bf62544e34"),
+        ("imd_2_98", "ANI151.M", "f100d1d06ba1fec4"),
+        ("sa2_98", "BGM01.M", "dfd8079600808656"),
+        ("coco_98", "COCO_01.M", "885d36cf28c5aa30"),
+        ("kotohi_98", "M001.M", "8d4dc08e0b41b7c2"),
+    };
+
+    private static void PmdTest(Action<string, bool, string> check)
+    {
+        check("PMD: ChipSongs knows .m .m2 .mz", ChipSongs.Extensions.Contains(".m") && ChipSongs.Extensions.Contains(".m2") && ChipSongs.Extensions.Contains(".mz"), "");
+        string inc = SopTests.FindDir("_incoming");
+        string dir = inc == null ? null : Path.Combine(inc, "Hootarchive", "pc98");
+        if (dir == null || !Directory.Exists(dir)) { Console.WriteLine("SKIP  PMD real files (_incoming/Hootarchive/pc98 not found)"); return; }
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, song, sha) in PmdRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip), "*", SearchOption.AllDirectories).FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(zipName + "/" + song + " missing"); continue; }
+            tried++;
+            string trace = AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(f), null, 60);
+            string got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(trace))).ToLowerInvariant().Substring(0, 16);
+            if (got == sha) same++; else diffs.Add(zipName + "/" + song + " " + got);
+        }
+        check("PMD: OPNA writes identical to 98fmplayer fmdriver_pmd.c (60 s, " + tried + " songs)", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        int ok = 0, sounded = 0, rejected = 0; var notes = new List<string>();
+        foreach (var zipName in new[] { "grnseed_98", "vangel_98", "5venus_98" })
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            var songs = Directory.GetFiles(ZipFolder.Extract(zip)).Where(x => AdlibComposer.Formats.Pmd.PmdFormat.Extensions.Contains(Path.GetExtension(x).ToLowerInvariant())).OrderBy(x => x).Take(2).ToList();
+            foreach (var f in songs)
+            {
+                try
+                {
+                    var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Pmd.PmdFormat.FindPpc(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
+                    sounded++;
+                    double r = Rms(Render(v, 10, 22050));
+                    if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
+                }
+                catch (InvalidDataException) { rejected++; }
+                catch (Exception e) { notes.Add(zipName + "/" + Path.GetFileName(f) + " " + e.GetType().Name + ": " + e.Message); }
+            }
+        }
+        check("PMD: real songs render to YM2608 VGM and sound (PPC from song memo)", sounded > 0 && ok == sounded && notes.Count == 0,
             ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
     }
 }

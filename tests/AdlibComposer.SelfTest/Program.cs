@@ -156,6 +156,13 @@ public static class Program
             // 진단: --hoot88survey 폴더 [zip 수] [초]
             return HootPc88Tests.Survey(args[1], args.Length > 2 ? int.Parse(args[2]) : 50, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 8);
         }
+        if (args.Length > 2 && args[0] == "--pmdtrace")
+        {
+            // 98fmplayer 기준 프로그램과 비교용: --pmdtrace 곡 출력 [초] [ppc]
+            byte[] ppc = args.Length > 4 ? File.ReadAllBytes(args[4]) : null;
+            File.WriteAllText(args[2], AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(args[1]), ppc, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30));
+            return 0;
+        }
         if (args.Length > 2 && args[0] == "--fmptrace")
         {
             // 98fmplayer 기준 프로그램과 비교용: --fmptrace 곡 출력 [초] [pvi]

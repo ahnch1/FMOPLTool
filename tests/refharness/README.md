@@ -66,6 +66,20 @@ sound/impl/{render_params,parameters}.cpp formats/text/chiptune.cpp core/text/co
 - C# 쪽: `--zxtrace 곡 출력.txt [프레임]`.
 - 2026-11-30: PT2 · STC · ASC · SQT 견본 2곡씩 3000 프레임 같음 → SelfTest `ZxTrackerTests.Refs`.
 
+## AY (ZXAYEMUL, zxtune + z80ex, M4-3)
+
+`zxay_emul_harness.cpp` = `ay_supp.cpp`를 넣고 그 ModuleData · PortsPlexer로 Z80 (`devices/z80/z80.cpp` + `3rdparty/z80ex/z80ex.c`)을 돌리며 포트 쓰기를 가로챈다. 위 zxtune 목록에 더해 `devices/z80/z80.cpp formats/chiptune/aym/ay.cpp`, z80ex는 C로 따로:
+
+```
+zig cc -O1 -w -DZ80EX_API_REVISION=1 -DZ80EX_VERSION_MAJOR=1 -DZ80EX_VERSION_MINOR=19 -DZ80EX_RELEASE_TYPE='""' -I<stub> -I<Z>/3rdparty/z80ex -I<Z>/3rdparty/z80ex/include -c z80ex.c
+```
+
+(`<stub>/boost/detail/endian.hpp` = 빈 파일 — 새 boost에 없음, 작은 끝 그대로). 하니스는 `-I<modizer>/src`도 (ay_supp.cpp가 modizer 전역을 씀; 소리 칩 · 분석기 · 전역은 하니스에 자리).
+
+- `zxayemul 곡.ay 출력.txt 프레임수 [곡]`: 프레임마다 `f 번호`, 포트 쓰기 `틱 포트 값` (Z80 3.5MHz 틱, 명령 시작 시각). `ZXAY_DEBUG=1`이면 프레임마다 인터럽트 창 뒤 `i 틱` · 끝 `e 틱`.
+- C# 쪽: `--aytrace 곡.ay 출력.txt 프레임 [곡]` (같은 `ZXAY_DEBUG`).
+- 2026-11-30: 견본 5개 · 8곡 3000 프레임 같음 → SelfTest `ZxTrackerTests.AyRefs`.
+
 ## PT3 (libpt3, M4-2a)
 
 원본 = `_incoming/modizer-master/libs/libpt3/pt3player.c` (C, 그대로):

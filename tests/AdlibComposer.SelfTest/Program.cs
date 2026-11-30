@@ -174,6 +174,7 @@ public static class Program
         if (args.Length > 3 && args[0] == "--hvlpcm") return HvlTests.PcmCli(args);
         if (args.Length > 2 && args[0] == "--pt3trace") return Pt3Tests.TraceCli(args);
         if (args.Length > 2 && args[0] == "--zxtrace") return ZxTrackerTests.TraceCli(args);
+        if (args.Length > 3 && args[0] == "--aytrace") return ZxTrackerTests.AyTraceCli(args);
         if (args.Length > 2 && args[0] == "--ppz8mix")
         {
             // ppz8_mixtest.c와 비교용: --ppz8mix 묶음.pzi|pvi 출력

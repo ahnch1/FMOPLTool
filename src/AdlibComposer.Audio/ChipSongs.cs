@@ -32,6 +32,7 @@ public static class ChipSongs
         (Mdx.Extensions, Mdx.Load),
         (Hvl.Extensions, Hvl.Load),
         (Pt3Format.Extensions, Pt3Format.Load),
+        (AyEmul.Extensions, AyEmul.Load),
         (AdlibComposer.Formats.Zx.ZxTrackers.Extensions, AdlibComposer.Formats.Zx.ZxTrackers.Load),
         (Spc.Extensions, Spc.Load),
         (HootSongs.Extensions, HootSongs.Load),
@@ -62,6 +63,7 @@ public static class ChipSongs
         (Hes.Extensions, p => Hes.Tracks(p).Select(t => t.Title).ToList()),
         (Gbs.Extensions, p => Gbs.Tracks(p).Select(t => t.Title).ToList()),
         (Hvl.Extensions, Hvl.Tracks),
+        (AyEmul.Extensions, AyEmul.Tracks),
         (HootSongs.Extensions, p => HootSongs.Tracks(p).Select(t => t.Title).ToList()),
         // XMI는 MIDI로 재생하지만 곡이 여럿 든 파일이라 목록만 같이 쓴다
         (new[] { ".xmi" }, p => Enumerable.Range(1, MidiFiles.SequenceCount(p)).Select(i => Path.GetFileNameWithoutExtension(p) + " #" + i).ToList()),
@@ -82,6 +84,7 @@ public static class ChipSongs
         if (string.Equals(Path.GetExtension(FilePart(path)), ".xmi", StringComparison.OrdinalIgnoreCase)) return MidiFiles.SequenceCount(FilePart(path)) > 1;
         // AHX · HVL은 부곡이 있을 때만
         if (Hvl.Extensions.Any(x => string.Equals(x, Path.GetExtension(FilePart(path)), StringComparison.OrdinalIgnoreCase))) return Hvl.HasSubsongs(FilePart(path));
+        if (AyEmul.Extensions.Any(x => string.Equals(x, Path.GetExtension(FilePart(path)), StringComparison.OrdinalIgnoreCase))) return AyEmul.HasSubsongs(FilePart(path));
         return true;
     }
 

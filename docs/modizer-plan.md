@@ -138,7 +138,8 @@
 
 ### M4 — 소프트 신스 · 트래커 더
 - [x] M4-1 AHX · HVL (v2.5.3, `Hvl` = hvl_replay.cpp 옮김 (읽기 · 파형 표 · play_irq · mixchunk, 셈 자리 넘침 그대로) + 스스로 도는 칩 `Hvl.Chip`, 확장자 .ahx · .hvl · .thx, 부곡 = "경로::번호". 기준 프로그램 `tests/refharness/hvl_harness.cpp` (zig c++) — 시험 곡 6개 (AHX 판 0 · 1, HVL 판 0 · 1, 4 · 6 · 8채널, 속도 배수 2 · 3, 부곡, 위치 뛰기 · 패턴 끊기 · F00 끝, 링 변조 · 팬 · EF1 · 하드 컷 · 음 늦춤 · 자르기 · 필터 · 사각 변조 · 잡음) 7가지가 60초까지 표본 하나까지 같음. 필터 표 만들기의 `mid += high × fre` · `low += mid × fre`는 FMA로 (modizer = clang ARM64, 기준 = zig 네이티브 모두 묶어 셈; 안 묶으면 몇 값이 1 다름). 원본 버그: 하드 컷 놓기 악기를 싣는 줄의 ECx는 0으로 나눠 멈춤 → C#은 0 (시험 곡은 피함). 실제 AHX · HVL 곡으로는 아직 못 들어 봄)
-- [ ] M4-2 PT3 → PT2 · STC · ASC · SQT (ZX AY 트래커)
+- [x] M4-2a PT3 (v2.5.4, `Pt3Format` = libpt3 pt3player.c 옮김 → AY 레지스터 프레임 → VGM (AY ×1 · ×2). 기준 프로그램 `tests/refharness/pt3_harness.c` (zig cc) — _incoming의 실제 PT3 8개 (zxtune 견본 3 · modizer 견본 5, 02TS 터보사운드 4 · 곡 안 터보사운드 1) 모두 3000 프레임 (60초) 레지스터가 같음. 곡 안 터보사운드 (머리 98번째 ≠ 공백)의 둘째 칩은 libpt3가 복사만 하고 내지 않음 → 여기서는 func_restart_music으로 세워 냄 (기준 프로그램도 같게 돌려 대조). 원본의 연산자 우선순위 버그 (엔벨로프 미끄럼 `(b0>>1) | 0xF0 + 미끄럼`)도 그대로)
+- [ ] M4-2b PT2 · STC · ASC · SQT (zxtune 재생기 — boost 등 틀이 커서 기준 프로그램 만들기부터)
 - [ ] M4-3 AY (ZXAYEMUL, Z80 + AY)
 - [ ] M4-4 모듈 로더: MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM (libxmp 로더 → `ExtModule`)
 - [ ] M4-5 ORG (Organya) · V2M

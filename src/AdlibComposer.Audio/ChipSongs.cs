@@ -31,6 +31,7 @@ public static class ChipSongs
         (Gbs.Extensions, Gbs.Load),
         (Mdx.Extensions, Mdx.Load),
         (Hvl.Extensions, Hvl.Load),
+        (Pt3Format.Extensions, Pt3Format.Load),
         (Spc.Extensions, Spc.Load),
         (HootSongs.Extensions, HootSongs.Load),
         (AdlibStreamFormats.ImfExtensions, LoadImf),

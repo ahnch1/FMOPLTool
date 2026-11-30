@@ -48,6 +48,19 @@ zig c++ -O2 -w -include eup_compat.h -I. -I$SRC/eupmini -I$SRC/mame -I$MZ eup_ha
 - 진짜 칩 판 (FM + PCM 섞인 출력, 크기 비교용): `eup_harness.cpp eup_stub_full.cpp` + 원본 `opn2.c` · `mame/fmopn.c` (`zig cc -include stdint.h -DSNDDEV_SELECT -DSNDDEV_YM2612 -Wno-implicit-function-declaration`). `--eupfm 곡 출력.raw 초` (이 프로그램 YM2612만)와 RMS를 견주어 `EupPcmChip.FmBalance` (0.735)를 정했다.
 - 2026-11-30: 시험 곡 5개 (실제 음색 glyph.FMB · albus.PMB) 모두 60초까지 기록 · PCM이 표본 하나까지 같음 → SelfTest `EupTests.Refs`에 SHA.
 
+## PT3 (libpt3, M4-2a)
+
+원본 = `_incoming/modizer-master/libs/libpt3/pt3player.c` (C, 그대로):
+
+```
+L=../../_incoming/modizer-master/libs/libpt3
+zig cc -O2 -w -I$L pt3_harness.c $L/pt3player.c -o pt3ref.exe
+```
+
+- `pt3ref.exe 곡.pt3 출력.txt 프레임수`: 프레임마다 칩마다 `f 칩 [*] r0 … r13` (16진, `*` = 되돌아감). 칩 수 = func_setup_music 값, 곡 안 터보사운드면 func_restart_music(1)로 둘째 칩도.
+- C# 쪽: `--pt3trace 곡 출력.txt [프레임]`.
+- 2026-11-30: _incoming의 PT3 8개 3000 프레임 모두 같음 → SelfTest `Pt3Tests.Refs`에 SHA.
+
 ## AHX · HVL (hvl_replay, M4-1)
 
 원본 = `_incoming/modizer-master/libs/AHX` (C++). 원본이 `../../../../src/ModizerVoicesData.h`를 가리키므로 MDX처럼 임시 폴더 `B/l1/l2/l3/AHX` + `B/src`:

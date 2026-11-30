@@ -79,8 +79,17 @@ internal sealed partial class PmdDriver
 
     private void cmdce_ppz8_loop(PmdPart part)
     {
-        cmdload(part); cmdload(part); cmdload(part); cmdload(part);
-        // PPZ8은 M3-3 전까지 없음 (원본: voice_length로 음수 오프셋을 풀어 channel_loopoffset)
+        uint startoff = cmdload(part);
+        startoff |= (uint)cmdload(part) << 8;
+        uint endoff = cmdload(part);
+        endoff |= (uint)cmdload(part) << 8;
+        if (ppz8 != null)
+        {
+            uint len = ppz8.VoiceLength(part.tonenum);
+            if ((startoff & 0x8000) != 0) startoff = (uint)(len + U16s16((int)startoff));
+            if ((endoff & 0x8000) != 0) endoff = (uint)(len + U16s16((int)endoff));
+            ppz8.ChannelLoopOffset(proc_ch, startoff, endoff);
+        }
         cmdload(part); cmdload(part);
     }
 

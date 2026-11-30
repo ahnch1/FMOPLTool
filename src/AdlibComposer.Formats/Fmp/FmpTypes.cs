@@ -24,6 +24,7 @@ public interface IPpz8
     void ChannelLoopOffset(int ch, uint start, uint end);
     void ChannelPan(int ch, int pan);
     void TotalVolume(int vol);
+    uint VoiceLength(int voice);
 }
 
 internal sealed class FmpLfo

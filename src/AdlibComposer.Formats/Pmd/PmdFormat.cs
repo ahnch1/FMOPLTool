@@ -1,14 +1,14 @@
 using System;
 using System.IO;
-using System.Linq;
 using AdlibComposer.Formats.Fmp;
 
 namespace AdlibComposer.Formats.Pmd;
 
 /// <summary>
-/// PMD (PC-98 FM 음원 드라이버 PMD의 곡: .M · .M2 · .MZ, 메모에 적힌 .PPC = ADPCM 음색)를 VGM (YM2608)으로.
+/// PMD (PC-98 FM 음원 드라이버 PMD의 곡: .M · .M2 · .MZ)를 VGM (YM2608 + PPZ8)으로.
 /// 98fmplayer의 fmdriver_pmd.c를 옮긴 <see cref="PmdDriver"/>를 <see cref="OpnaHost"/> 위에서 돌린다. 되풀이를 두 번 돌면 끝 (페이드).
-/// PPZ8 (PCM) 파트 · PPS · FM 효과음은 소리 없음 (원본 98fmplayer도 PPS · FM 효과음 없음, PPZ8은 M3-3에서).
+/// 곡 메모에 적힌 같은 폴더 파일: PPC = OPNA ADPCM 음색, PPZ (둘까지) = PPZ8 음색 (.PVI 먼저, 없으면 .PZI — 98fmplayer와 같은 순서).
+/// PPS · P86 · FM 효과음은 소리 없음 (98fmplayer에도 없음).
 /// </summary>
 public static class PmdFormat
 {
@@ -17,39 +17,37 @@ public static class PmdFormat
 
     public static VgmSong Load(string path)
     {
-        var v = Render(File.ReadAllBytes(path), FindPpc(path), Path.GetFileNameWithoutExtension(path), out _);
+        var v = Render(File.ReadAllBytes(path), PcFiles.Finder(path), Path.GetFileNameWithoutExtension(path), out _);
         v.FilePath = path;
         return v;
     }
 
-    /// <summary>곡 메모의 PPC 이름 → 같은 폴더의 .PPC (대소문자 무시). 없으면 null.</summary>
-    public static byte[] FindPpc(string path)
+    /// <summary>loadpmdppz: 이름.PVI 또는 이름.PZI를 PPZ8 묶음 bnum에. 읽었으면 true.</summary>
+    private static bool LoadPpz(Ppz8Data ppz, int bnum, string name, Func<string, byte[]> files)
     {
-        try
-        {
-            var drv = new PmdDriver(new NullBus(), null);
-            if (!drv.Load(File.ReadAllBytes(path))) return null;
-            drv.Init();
-            if (drv.PpcFile.Length == 0) return null;
-            string dir = Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
-            string want = drv.PpcFile + ".PPC";
-            var f = Directory.Exists(dir) ? Directory.GetFiles(dir).FirstOrDefault(x => string.Equals(Path.GetFileName(x), want, StringComparison.OrdinalIgnoreCase)) : null;
-            return f != null ? File.ReadAllBytes(f) : null;
-        }
-        catch (IOException) { return null; }
+        if (name.Length == 0 || files == null) return false;
+        var pvi = files(name + ".PVI");
+        if (pvi != null && ppz.PviLoad(bnum, pvi)) { ppz.Names[bnum] = name + ".PVI"; return true; }
+        var pzi = files(name + ".PZI");
+        if (pzi != null && ppz.PziLoad(bnum, pzi)) { ppz.Names[bnum] = name + ".PZI"; return true; }
+        return false;
     }
 
-    /// <summary>곡 자료 → VGM. info = 드라이버 정보 (PPC 이름 · 되풀이 수 · OPNA 쓰기 수).</summary>
-    public static VgmSong Render(byte[] data, byte[] ppc, string name, out string info, double maxSeconds = MaxSeconds)
+    /// <summary>곡 자료 → VGM. files = 같은 폴더 파일 찾기 (이름.확장자 → 내용, 없으면 null). info = 드라이버 정보.</summary>
+    public static VgmSong Render(byte[] data, Func<string, byte[]> files, string name, out string info, double maxSeconds = MaxSeconds)
     {
         var w = new VgmWriter { System = "PC-9801", Notes = "PMD" };
         w.SetClock(VgmWriter.ClockYm2608, OpnaHost.OpnaClock);
         var host = new OpnaHost(w);
-        var drv = new PmdDriver(host, null);
+        var ppz = new Ppz8Data();
+        var rec = new Ppz8Recorder(w, ppz);
+        var drv = new PmdDriver(host, rec);
         if (!drv.Load(data)) throw new InvalidDataException("PMD 곡이 아닙니다.");
         host.Interrupt = drv.Interrupt;
         drv.Init();
-        bool ppcOk = ppc != null && drv.PpcFile.Length > 0 && drv.PpcLoad(ppc);
+        byte[] ppc = drv.PpcFile.Length > 0 && files != null ? files(drv.PpcFile + ".PPC") : null;
+        bool ppcOk = ppc != null && drv.PpcLoad(ppc);
+        bool ppz1 = LoadPpz(ppz, 0, drv.PpzFile, files), ppz2 = LoadPpz(ppz, 1, drv.PpzFile2, files);
         const int step = 512;
         while (drv.Playing && drv.WorkLoopCnt < 2 && host.Seconds < maxSeconds) host.Advance(step);
         bool looped = (drv.WorkLoopCnt >= 2 && drv.WorkLoopCnt != 0xff) || host.Seconds >= maxSeconds;
@@ -59,31 +57,54 @@ public static class PmdFormat
         v.TitleEn = w.Title;
         string composer = (drv.Comment(1) ?? "").Trim();
         if (composer.Length > 0) v.AuthorEn = composer;
-        v.SourceFormat = "PMD (PC-98" + (drv.PpcFile.Length > 0 ? ", PPC " + drv.PpcFile + (ppcOk ? "" : " 없음") : "") + (drv.PpzFile.Length > 0 ? ", PPZ " + drv.PpzFile + " 없음" : "") + ")";
+        if (ppz.Loaded) v.Ppz8 = ppz;
+        string Pcm(string kind, string file, bool ok) { return file.Length > 0 ? ", " + kind + " " + file + (ok ? "" : " 없음") : ""; }
+        v.SourceFormat = "PMD (PC-98" + Pcm("PPC", drv.PpcFile, ppcOk) + Pcm("PPZ", drv.PpzFile, ppz1) + Pcm("PPZ", drv.PpzFile2, ppz2) + ")";
         if (looped) v.FadeSeconds = 5;
-        info = "ppc=" + drv.PpcFile + (ppcOk ? "" : "(missing)") + " ppz=" + drv.PpzFile + " loops=" + drv.WorkLoopCnt + " writes=" + host.WriteCount + " sec=" + host.Seconds.ToString("0.0");
+        info = "ppc=" + drv.PpcFile + (ppcOk ? "" : "(missing)") + " ppz=" + drv.PpzFile + (ppz1 || drv.PpzFile.Length == 0 ? "" : "(missing)")
+            + " ppzcalls=" + rec.CallCount + " loops=" + drv.WorkLoopCnt + " writes=" + host.WriteCount + " sec=" + host.Seconds.ToString("0.0");
         return v;
     }
 
-    /// <summary>시험용: OPNA 쓰기 기록 (98fmplayer fmdriver_pmd.c 기준 프로그램과 같은 형식, 되풀이 2번 또는 seconds까지).</summary>
-    public static string Trace(byte[] data, byte[] ppc, double seconds)
+    /// <summary>
+    /// 시험용: OPNA 쓰기 · PPZ8 호출 기록 (98fmplayer fmdriver_pmd.c 기준 프로그램 pmd_harness.c와 같은 형식, 되풀이 2번 또는 seconds까지).
+    /// ppz = PPZ8 묶음 0 (.PVI 또는 .PZI 내용, 없으면 null).
+    /// </summary>
+    public static string Trace(byte[] data, byte[] ppc, double seconds, byte[] ppz = null)
     {
         var w = new VgmWriter();
         var host = new OpnaHost(w) { Trace = new System.Text.StringBuilder() };
-        var drv = new PmdDriver(host, null);
+        var pz = new Ppz8Data();
+        var rec = new Ppz8Recorder(null, pz) { Trace = host.Trace };
+        var drv = new PmdDriver(host, rec);
         if (!drv.Load(data)) return "load failed\n";
         host.Interrupt = drv.Interrupt;
         drv.Init();
         if (ppc != null) drv.PpcLoad(ppc);
+        if (ppz != null) { if (ppz.Length >= 3 && ppz[0] == 'P' && ppz[1] == 'Z' && ppz[2] == 'I') pz.PziLoad(0, ppz); else pz.PviLoad(0, ppz); }
         long total = 0, limit = (long)(seconds * OpnaHost.SRate);
         while (drv.Playing && drv.WorkLoopCnt < 2 && total < limit) { host.Advance(512); total += 512; }
         return host.Trace.ToString();
     }
+}
 
-    private sealed class NullBus : IOpnaBus
+/// <summary>PC-98 드라이버 곡 곁 파일 찾기 (같은 폴더, 대소문자 무시).</summary>
+public static class PcFiles
+{
+    public static Func<string, byte[]> Finder(string songPath)
     {
-        public void Write(int addr, int data) { }
-        public int Read(int addr) { return 0; }
-        public int Status(bool a1) { return 0; }
+        string dir = Path.GetDirectoryName(Path.GetFullPath(songPath)) ?? "";
+        string[] all = null;
+        return file =>
+        {
+            try
+            {
+                all ??= Directory.Exists(dir) ? Directory.GetFiles(dir) : new string[0];
+                foreach (var f in all) if (string.Equals(Path.GetFileName(f), file, StringComparison.OrdinalIgnoreCase)) return File.ReadAllBytes(f);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return null;
+        };
     }
 }

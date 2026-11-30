@@ -3,7 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-static FILE *out;
+FILE *out;
+#include "ppz8_log.h"
 static unsigned regs[0x200];
 static unsigned timera, timerb, timerb_cnt, status;
 static int ta_load, ta_en, tb_load, tb_en;
@@ -27,6 +28,7 @@ static uint8_t st(struct fmdriver_work *w, bool a1) { (void)w; uint8_t s = statu
 
 static struct fmdriver_work work;
 static struct driver_pmd pmd;
+static struct ppz8 ppz;
 
 static void advance(unsigned samples) {
   while (samples) {
@@ -52,15 +54,18 @@ static unsigned char *readall(const char *p, long *n) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 4) { fprintf(stderr, "harness song out seconds [ppc]\n"); return 1; }
+  if (argc < 4) { fprintf(stderr, "harness song out seconds [ppc|-] [ppz (PVI or PZI)]\n"); return 1; }
   long n; unsigned char *data = readall(argv[1], &n);
   if (!data) return 2;
   out = fopen(argv[2], "w");
   double secs = atof(argv[3]);
-  work.opna_writereg = wr; work.opna_readreg = rd; work.opna_status = st; work.ppz8_functbl = 0;
+  work.opna_writereg = wr; work.opna_readreg = rd; work.opna_status = st;
+  // 98fmplayer처럼 PPZ8은 늘 있음 (호출은 "z…" 줄로 기록)
+  ppz8_stub_init(); ppz8_init(&ppz, 55467, 0xa000); work.ppz8 = &ppz; work.ppz8_functbl = &ppz8_logtbl;
   if (n > 0xffff || !pmd_load(&pmd, data, (uint16_t)n)) { fprintf(out, "load failed\n"); return 3; }
   fmpmd_init(&work, &pmd);
-  if (argc > 4) { long pn; unsigned char *ppc = readall(argv[4], &pn); if (ppc) pmd_ppc_load(&work, ppc, pn); }
+  if (argc > 4 && strcmp(argv[4], "-")) { long pn; unsigned char *ppc = readall(argv[4], &pn); if (ppc) pmd_ppc_load(&work, ppc, pn); }
+  if (argc > 5) { long zn; unsigned char *z = readall(argv[5], &zn); if (z) ppz8_load_any(&ppz, 0, z, zn); }
   long long total = 0, limit = (long long)(secs * 55467);
   while (work.playing && work.loop_cnt < 2 && total < limit) { advance(512); total += 512; }
   fclose(out);

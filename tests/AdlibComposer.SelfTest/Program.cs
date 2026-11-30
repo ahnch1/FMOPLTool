@@ -158,16 +158,24 @@ public static class Program
         }
         if (args.Length > 2 && args[0] == "--pmdtrace")
         {
-            // 98fmplayer 기준 프로그램과 비교용: --pmdtrace 곡 출력 [초] [ppc]
-            byte[] ppc = args.Length > 4 ? File.ReadAllBytes(args[4]) : null;
-            File.WriteAllText(args[2], AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(args[1]), ppc, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30));
+            // 98fmplayer 기준 프로그램과 비교용: --pmdtrace 곡 출력 [초] [ppc|-] [ppz (PVI 또는 PZI)]
+            byte[] ppc = args.Length > 4 && args[4] != "-" ? File.ReadAllBytes(args[4]) : null;
+            byte[] ppz = args.Length > 5 ? File.ReadAllBytes(args[5]) : null;
+            File.WriteAllText(args[2], AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(args[1]), ppc, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30, ppz));
+            return 0;
+        }
+        if (args.Length > 2 && args[0] == "--ppz8mix")
+        {
+            // ppz8_mixtest.c와 비교용: --ppz8mix 묶음.pzi|pvi 출력
+            File.WriteAllText(args[2], Ppz8Tests.MixScript(File.ReadAllBytes(args[1])));
             return 0;
         }
         if (args.Length > 2 && args[0] == "--fmptrace")
         {
-            // 98fmplayer 기준 프로그램과 비교용: --fmptrace 곡 출력 [초] [pvi]
-            byte[] pvi = args.Length > 4 ? File.ReadAllBytes(args[4]) : null;
-            File.WriteAllText(args[2], AdlibComposer.Formats.Fmp.FmpFormat.Trace(File.ReadAllBytes(args[1]), pvi, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30));
+            // 98fmplayer 기준 프로그램과 비교용: --fmptrace 곡 출력 [초] [pvi|-] [ppz-pvi|+]
+            byte[] pvi = args.Length > 4 && args[4] != "-" ? File.ReadAllBytes(args[4]) : null;
+            byte[] ppz = args.Length > 5 && args[5] != "+" ? File.ReadAllBytes(args[5]) : null;
+            File.WriteAllText(args[2], AdlibComposer.Formats.Fmp.FmpFormat.Trace(File.ReadAllBytes(args[1]), pvi, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30, args.Length > 5, ppz));
             return 0;
         }
         if (args.Length > 1 && args[0] == "--kssurvey") return KssSurvey.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 1000, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 6);

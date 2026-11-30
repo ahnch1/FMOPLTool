@@ -991,7 +991,7 @@ public static class ModizerFormatTests
             {
                 try
                 {
-                    var v = AdlibComposer.Formats.Fmp.FmpFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Fmp.FmpFormat.FindPcm(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
+                    var v = AdlibComposer.Formats.Fmp.FmpFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Fmp.FmpFormat.FindPcm(f), Path.GetFileNameWithoutExtension(f), out string info, 30, AdlibComposer.Formats.Pmd.PcFiles.Finder(f));
                     sounded++;
                     double r = Rms(Render(v, 10, 22050));
                     if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
@@ -1005,21 +1005,31 @@ public static class ModizerFormatTests
     }
 
     // M3-2: PMD (98fmplayer fmdriver_pmd.c 옮김) — hoot zip 안 실제 .M · .M2
-    // 기준: 원본 fmdriver_pmd.c를 zig cc로 컴파일한 tests/refharness/pmd_harness.c 기록 (60초, PPC 없이)의 SHA-256 앞 16자리.
+    // 기준: 원본 fmdriver_pmd.c + ppz8.c를 zig cc로 컴파일한 tests/refharness/pmd_harness.c 기록 (OPNA 쓰기 + PPZ8 호출, 60초, PPC 없이)의 SHA-256 앞 16자리.
     // 2026-11-30 확인: zip 36개의 PMD 곡 811개가 120초까지 (PPC 있는 zip은 PPC 넣고) 기록이 줄마다 같음 (원본이 멈추는 MF98N03.M 1곡만 예외 — 멈춘 곳까지 같음).
     private static readonly (string zip, string song, string sha)[] PmdRefs =
     {
-        ("5venus_98", "5_01.M", "ce7a86af85caca82"),
-        ("grnseed_98", "Gs_01.M", "299d06beece41fad"),
-        ("vangel_98", "VA_M01.M", "a00cf747d4487a42"),
-        ("goice_98", "GOICE_02.M", "378c099df744c2dc"),
-        ("filsnown_98", "FR_FM42.M", "8da9a3eb6db4b4f5"),
-        ("mjgensk1_98", "MF98N02.M", "ae55e0bf62544e34"),
-        ("imd_2_98", "ANI151.M", "f100d1d06ba1fec4"),
-        ("sa2_98", "BGM01.M", "dfd8079600808656"),
-        ("coco_98", "COCO_01.M", "885d36cf28c5aa30"),
-        ("kotohi_98", "M001.M", "8d4dc08e0b41b7c2"),
+        ("5venus_98", "5_01.M", "05aab30ba0ecbbbd"),
+        ("grnseed_98", "Gs_01.M", "d87c8ede5e473b8d"),
+        ("vangel_98", "VA_M01.M", "d0b1a7ff8f9277bb"),
+        ("goice_98", "GOICE_02.M", "6b786c94e9560d8f"),
+        ("filsnown_98", "FR_FM42.M", "7efc278b6db7a117"),
+        ("mjgensk1_98", "MF98N02.M", "14b204e02ab29ffe"),
+        ("imd_2_98", "ANI151.M", "fbe708bac8816108"),
+        ("sa2_98", "BGM01.M", "7216d15c7cf82d80"),
+        ("coco_98", "COCO_01.M", "38cb1a23efae6c68"),
+        ("kotohi_98", "M001.M", "e8ee1d0760f6f00a"),
     };
+
+    // M3-3: PMDPPZ 곡 (PPZ8 파트) — 같은 기준 프로그램에 EVE.PZI를 넣은 기록. 2026-11-30: eveppz8_98의 65곡 모두 120초까지 줄마다 같음.
+    private static readonly (string song, string sha)[] PpzRefs = { ("EVE_01.M", "5b2f4746615bbc07"), ("EVE_20.M", "66bdde84c482da64") };
+    // ppz8.c 섞기 대조 (tests/refharness/ppz8_mixtest.c, 44,100Hz 3초, 출력 줄의 SHA-256 앞 16자리) — PZI · PVI 묶음 하나씩.
+    private static readonly (string zip, string bank, string sha)[] Ppz8MixRefs = { ("eveppz8_98", "EVE.PZI", "fc1e6fe7ae3c0ec8"), ("mforce98", "MF.PVI", "909a43ead0ea8fd7") };
+
+    private static string Sha16(string text)
+    {
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(text))).ToLowerInvariant().Substring(0, 16);
+    }
 
     private static void PmdTest(Action<string, bool, string> check)
     {
@@ -1051,7 +1061,7 @@ public static class ModizerFormatTests
             {
                 try
                 {
-                    var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Pmd.PmdFormat.FindPpc(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
+                    var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Pmd.PcFiles.Finder(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
                     sounded++;
                     double r = Rms(Render(v, 10, 22050));
                     if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
@@ -1062,5 +1072,48 @@ public static class ModizerFormatTests
         }
         check("PMD: real songs render to YM2608 VGM and sound (PPC from song memo)", sounded > 0 && ok == sounded && notes.Count == 0,
             ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
+        Ppz8Test(check, dir);
+    }
+
+    private static void Ppz8Test(Action<string, bool, string> check, string dir)
+    {
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, bank, sha) in Ppz8MixRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip)).FirstOrDefault(x => string.Equals(Path.GetFileName(x), bank, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(bank + " missing"); continue; }
+            tried++;
+            string got = Sha16(Ppz8Tests.MixScript(File.ReadAllBytes(f)));
+            if (got == sha) same++; else diffs.Add(bank + " " + got);
+        }
+        check("PPZ8: mixer output identical to 98fmplayer ppz8.c (sinc, PZI + PVI banks, " + tried + ")", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        string eve = Path.Combine(dir, "eveppz8_98.zip");
+        if (!File.Exists(eve)) { Console.WriteLine("SKIP  PPZ8 PMDPPZ songs (eveppz8_98.zip not found)"); return; }
+        var files = Directory.GetFiles(ZipFolder.Extract(eve));
+        byte[] pzi = File.ReadAllBytes(files.First(x => string.Equals(Path.GetFileName(x), "EVE.PZI", StringComparison.OrdinalIgnoreCase)));
+        same = 0; tried = 0; diffs.Clear();
+        foreach (var (song, sha) in PpzRefs)
+        {
+            string f = files.FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(song + " missing"); continue; }
+            tried++;
+            string got = Sha16(AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(f), null, 60, pzi));
+            if (got == sha) same++; else diffs.Add(song + " " + got);
+        }
+        check("PPZ8: PMDPPZ OPNA writes + PPZ8 calls identical to 98fmplayer (60 s, EVE.PZI, " + tried + " songs)", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        string s1 = files.First(x => string.Equals(Path.GetFileName(x), "EVE_01.M", StringComparison.OrdinalIgnoreCase));
+        var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(s1), AdlibComposer.Formats.Pmd.PcFiles.Finder(s1), "EVE_01", out string info, 20);
+        double withPpz = Rms(Render(v, 10, 22050));
+        // 칩 수가 같아야 섞기 몫이 같다 → 빈 묶음 (PPZ8 칩은 있지만 소리 없음)과 비교
+        var ppz = v.Ppz8;
+        v.Ppz8 = new AdlibComposer.Formats.Fmp.Ppz8Data();
+        double without = Rms(Render(v, 10, 22050));
+        v.Ppz8 = ppz;
+        check("PPZ8: PMD song finds EVE.PZI from its memo and the PPZ8 parts are audible in the VGM", ppz != null && v.SourceFormat.Contains("PPZ EVE") && !v.SourceFormat.Contains("없음") && withPpz > without * 1.05,
+            v.SourceFormat + " rms " + withPpz.ToString("0") + " vs " + without.ToString("0") + " with an empty PPZ8 bank — " + info);
     }
 }

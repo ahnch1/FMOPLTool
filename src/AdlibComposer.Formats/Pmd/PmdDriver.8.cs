@@ -526,7 +526,7 @@ internal sealed partial class PmdDriver
         if (!opm_flag)
         {
             part_proc_opnarhythm(parts[PART_RHYTHM]);
-            part_proc_adpcm(parts[PART_ADPCM]);
+            if (UseP86) part_proc_p86(parts[PART_ADPCM]); else part_proc_adpcm(parts[PART_ADPCM]);
             for (int c = 0; c < 8; c++) { proc_ch = (byte)c; part_proc_ppz8(parts[PART_PPZ_1 + c]); }
         }
         if (!loop.looped && !loop.ended && !loop.env) return;
@@ -603,6 +603,7 @@ internal sealed partial class PmdDriver
         if ((status & 1) != 0) timera_proc();
         if ((status & 2) != 0)
         {
+            TickTrace?.Append("i\n");
             timerb_proc();
             if (WorkPlaying) { TimerbCnt++; TimerbCntLoop++; }
         }
@@ -696,6 +697,16 @@ internal sealed partial class PmdDriver
         return "";
     }
 
+    /// <summary>메모 파일 이름의 확장자 ('.' 뒤, ',' 또는 끝까지 · 대문자). 없으면 "".</summary>
+    private string MemoExt(int at)
+    {
+        string s = MemoBytes(at);
+        int c = s.IndexOf(',');
+        if (c >= 0) s = s.Substring(0, c);
+        int d = s.LastIndexOf('.');
+        return d >= 0 ? s.Substring(d + 1).Trim().ToUpperInvariant() : "";
+    }
+
     /// <summary>곡 메모 줄 (pmd_get_comment). 없으면 null.</summary>
     public string Comment(int line)
     {
@@ -723,7 +734,8 @@ internal sealed partial class PmdDriver
         pcm = get_memo(-1);
         if (pcm >= 0) PpsFile = filenamecopy(pcm);
         pcm = get_memo(0);
-        if (pcm >= 0) PpcFile = filenamecopy(pcm);
+        if (pcm >= 0) { PpcFile = filenamecopy(pcm); PcmExt = MemoExt(pcm); }
+        p86?.Stop();   // PMDWin silence (곡 시작)
         WorkPlaying = true;
     }
 

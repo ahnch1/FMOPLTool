@@ -235,6 +235,7 @@ internal sealed partial class PmdDriver
             cmdbf_lfo2, cmdbe_lfo2_switch, cmdbd_lfo2_md, cmdbc_lfo2_waveform, cmdbb_lfo2_ext, cmdba_lfo2_slotmask, cmdb9_lfo2_delay, N(2),
             cmdb7_lfo_md_cnt, N(1), N(2), N(16), cmdb3_gate_min, cmdb2_transpose_master, cmdb1_gate_rand_range,
         };
+        BuildCmdTableP86();
         foreach (var t in new[] { cmd_table_fm, cmd_table_ssg, cmd_table_rhythm, cmd_table_adpcm, cmd_table_ppz8 })
             if (t.Length != CMD_CNT) throw new InvalidOperationException("PMD 명령 표 길이 " + t.Length);
     }

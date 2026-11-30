@@ -66,6 +66,7 @@ internal sealed class PmdPart
     public bool proc_masked;
     public byte len;
     public uint output_freq;
+    public uint p86_fnum;          // PMD86: PMDWin qq->fnum (p86_tune_data 값)
 
     public bool MaskAny { get { return mask_ext || mask_effect || mask_disabled || mask_slot || mask_mml || mask_ff; } }
 }

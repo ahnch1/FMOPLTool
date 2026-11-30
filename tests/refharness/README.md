@@ -25,6 +25,18 @@ modizer 대조 M3 (일본 FM 드라이버를 C#으로 옮기기)에서, 옮긴 �
 - 섞기: `ppz8mix.exe 묶음.PZI|PVI 출력.txt` (정한 순서의 호출 → 44,100Hz 3초 표본) · C#: `--ppz8mix 묶음 출력` (`Ppz8Chip`). EVE.PZI · MF.PVI 둘 다 표본 하나까지 같음.
 - `ppz8.c`는 modizer 판이라 화면용 전역을 쓴다 → `ppz8_stub.c`가 자리만 만든다 (`_incoming/modizer-master/src/ModizerVoicesData.h` 필요).
 
+## PMD86 (P86) · PPS — PMDWin (pmdmini, M3-3b~)
+
+98fmplayer에는 PMD86 · PPSDRV 경로가 없어 PMDWin (C60, `_incoming/pmdmini-master`, GPL 2)을 기준으로 쓴다. 원본 소스는 그대로 두고:
+
+- `build_pmdwin.bat` (MSVC, x64) → `pmdwinref.exe`. fmgen은 WINDOWS 없이 (stdio 파일 쪽) + `fmgen_nox86.h` (32bit 인라인 asm을 끄려고 `_MSC_VER`를 가림), pmdwin은 WINDOWS (P86 · PPS 머리 구조체 pack). 둘 다 `/Dprivate=public` (하니스가 타이머 처리를 직접 부름), `_int64` 이름 충돌은 `/D_int64=pmd_int64`.
+- `pmdwin_log.h`를 pmdwin.cpp에만 `/FI`로 먼저 넣는다: 원본 `P86DRV` · `PPSDRV` 클래스를 물려받은 감싸개 (`P86LOG` · `PPSLOG`)가 호출을 적고 원래 함수를 부른 뒤 `#define P86DRV P86LOG`.
+- `pmdwinref.exe 곡.M 출력.txt 초 [pps] [P86 파일]`: 첫 줄 `use_p86 n pps n`, 타이머 B 처리마다 `i`, P86 호출 `pn 음색` · `pp 깃발 값` · `pv 음량` · `po 속도번호 음정` · `pl 시작 끝 릴리스 adpcm` · `pk` (Play) · `pf` (Keyoff) · `ps` (Stop), PPS 호출 `sp 번호 음정 음량` · `ss` · `sa`. getpcmdata와 같은 차례로 타이머를 돌림 (소리는 안 만듦). 곡 경로는 `./이름`으로 넘긴다 (이름만 주면 PMDWin이 PCM 파일을 뿌리에서 찾음).
+- C#: `AdlibComposer.SelfTest --p86trace 곡 출력 [초]` (`PmdFormat.TraceP86`). 비교는 `use_p86` · `i` · `p…` 줄만 (끝의 `i`는 뺌).
+- 섞기: `pmdwinref.exe --mix86 묶음.P86 출력.txt` (정한 차례의 호출 → 44,100Hz 3초) · C#: `--p86mix 묶음 출력 [new]` (`P86Chip`, 기본은 pmdmini 판 지수 음량표로 대조). CMLPCM9.P86 · GS_PCM.P86 둘 다 표본 하나까지 같음.
+- 크기: `pmdwinref.exe --render 곡.M 출력.raw 초` (fmgen 전체 출력) · C#: `--pmdopna 곡 출력.raw 초` (이 프로그램 YM2608만). PCM 없는 곡 4개 RMS 비 0.741~0.754 → `P86Chip.FmBalance` = 0.75.
+- 2026-12-01: hoot zip 7개 PMD 곡 531개의 PPC/P86 고르기가 모두 같고, P86를 쓰는 119곡 (avg2 23 · fc98v12 96) 모두 120초까지 P86 호출이 줄마다 같음. SelfTest에는 avg2 5곡 (60초)의 SHA만 (`P86Tests.Refs`).
+
 ## MSVC가 없으면 (zig)
 
 `zig cc -O2 -std=c11 -I<SRC> -I<MZ> pmd_harness.c ppz8_stub.c <SRC>/fmdriver/fmdriver_pmd.c <SRC>/fmdriver/fmdriver_common.c <SRC>/fmdriver/ppz8.c -o pmdref.exe`

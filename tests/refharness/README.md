@@ -25,7 +25,7 @@ modizer 대조 M3 (일본 FM 드라이버를 C#으로 옮기기)에서, 옮긴 �
 - 섞기: `ppz8mix.exe 묶음.PZI|PVI 출력.txt` (정한 순서의 호출 → 44,100Hz 3초 표본) · C#: `--ppz8mix 묶음 출력` (`Ppz8Chip`). EVE.PZI · MF.PVI 둘 다 표본 하나까지 같음.
 - `ppz8.c`는 modizer 판이라 화면용 전역을 쓴다 → `ppz8_stub.c`가 자리만 만든다 (`_incoming/modizer-master/src/ModizerVoicesData.h` 필요).
 
-## PMD86 (P86) · PPS — PMDWin (pmdmini, M3-3b~)
+## PMD86 (P86) · PPS — PMDWin (pmdmini, M3-3b · M3-3c)
 
 98fmplayer에는 PMD86 · PPSDRV 경로가 없어 PMDWin (C60, `_incoming/pmdmini-master`, GPL 2)을 기준으로 쓴다. 원본 소스는 그대로 두고:
 
@@ -35,6 +35,7 @@ modizer 대조 M3 (일본 FM 드라이버를 C#으로 옮기기)에서, 옮긴 �
 - C#: `AdlibComposer.SelfTest --p86trace 곡 출력 [초]` (`PmdFormat.TraceP86`). 비교는 `use_p86` · `i` · `p…` 줄만 (끝의 `i`는 뺌).
 - 섞기: `pmdwinref.exe --mix86 묶음.P86 출력.txt` (정한 차례의 호출 → 44,100Hz 3초) · C#: `--p86mix 묶음 출력 [new]` (`P86Chip`, 기본은 pmdmini 판 지수 음량표로 대조). CMLPCM9.P86 · GS_PCM.P86 둘 다 표본 하나까지 같음.
 - 크기: `pmdwinref.exe --render 곡.M 출력.raw 초` (fmgen 전체 출력) · C#: `--pmdopna 곡 출력.raw 초` (이 프로그램 YM2608만). PCM 없는 곡 4개 RMS 비 0.741~0.754 → `P86Chip.FmBalance` = 0.75.
+- PPS: `pmdwinref.exe 곡.M 출력.txt 초 pps` (C#은 메모의 PPS 파일을 읽었을 때만 켬 → 그런 곡만 `pps`로), 섞기 `--mixpps 묶음.PPS 출력.txt` · C# `--ppsmix`. 2026-12-01: PPS zip 7개 PMD 곡 343개 모두 120초까지 P86 · PPS 호출이 같음 (PPS 켜진 곡 46), 섞기는 VA_PPS · MINE01 · CMLPPS1 · DRUMS 표본 하나까지 같음.
 - 2026-12-01: hoot zip 7개 PMD 곡 531개의 PPC/P86 고르기가 모두 같고, P86를 쓰는 119곡 (avg2 23 · fc98v12 96) 모두 120초까지 P86 호출이 줄마다 같음. SelfTest에는 avg2 5곡 (60초)의 SHA만 (`P86Tests.Refs`).
 
 ## MSVC가 없으면 (zig)

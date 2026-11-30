@@ -274,6 +274,7 @@ internal sealed partial class PmdDriver
 
     private void part_proc_ssg(PmdPart part)
     {
+        pps_ssg3_keyoff(part);
         if (!part_proc_head(part, part_off_ssg, true, part_proc_ssg_lfoenv)) return;
         part.lfof.portamento = false;
         for (int guard = 0; ; guard++)
@@ -375,10 +376,13 @@ internal sealed partial class PmdDriver
                         if (ssgrhythm_opna)
                             for (int i = 0; i < 11; i++) if ((ssgrhythm & (1 << i)) != 0) ssgrhythm_opna_out(i);
                         if (fadeout_vol != 0 && ssgrhythm_opna) opnarhythm_tl_write(opnarhythm_tl);
-                        // PPSDRV 없음 (원본도 TODO)
-                        int eff = 0;
-                        while ((ssgrhythm & (1 << eff)) == 0) eff++;
-                        ssg_effect(eff);
+                        if (ppsdrv_enabled) pps_rhythm(part);   // PPSDRV (PMDWin을 옮김, PmdDriver.10.cs)
+                        else
+                        {
+                            int eff = 0;
+                            while ((ssgrhythm & (1 << eff)) == 0) eff++;
+                            ssg_effect(eff);
+                        }
                     }
                 }
                 else ssgrhythm = 0;
@@ -732,10 +736,12 @@ internal sealed partial class PmdDriver
             if (D(c) == ',') PpzFile2 = filenamecopy(c + 1);
         }
         pcm = get_memo(-1);
-        if (pcm >= 0) PpsFile = filenamecopy(pcm);
+        if (pcm >= 0) { PpsFile = filenamecopy(pcm); PpsExt = MemoExt(pcm); }
         pcm = get_memo(0);
         if (pcm >= 0) { PpcFile = filenamecopy(pcm); PcmExt = MemoExt(pcm); }
-        p86?.Stop();   // PMDWin silence (곡 시작)
+        pps_last_shot = 0;
+        pps?.Stop();   // PMDWin silence (곡 시작)
+        p86?.Stop();
         WorkPlaying = true;
     }
 

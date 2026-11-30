@@ -2,6 +2,7 @@
 // pmdwin.cpp의 getpcmdata와 같은 차례로 타이머를 돌리되 소리는 만들지 않고, 타이머 B 처리마다 "i", P86 · PPS 호출을 글로 (pmdwin_log.h).
 // pmdwinref.exe 곡.M 출력.txt 초 [pps]   — pps를 주면 setppsuse(true)
 // pmdwinref.exe --mix86 묶음.P86 출력.txt  — 정한 차례의 P86 호출 → 44,100Hz 3초 (p86drv.cpp Mix)
+// pmdwinref.exe --mixpps 묶음.PPS 출력.txt  — 정한 차례의 PPS 호출 → 44,100Hz 2초 (ppsdrv.cpp Mix)
 // pmdwinref.exe --render 곡.M 출력.raw 초 [mask]  — getpcmdata 전체 출력 (44,100Hz 스테레오 16bit). mask=1이면 PCM 파트(J) 가림
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,8 +44,33 @@ static int mix86(const char *bank, const char *out)
 	return 0;
 }
 
+// 정한 차례의 PPS 호출 → 44,100Hz 2초 (ppsdrv.cpp Mix). 둘째 소리 겹침 · 음정 · 음량 · 멈춤 · 반 속도.
+static int mixpps(const char *bank, const char *out)
+{
+	static PPSDRV p;
+	p.Init(44100, false);
+	p.SetVolume(0);
+	if (p.Load((char *)bank) != _PPSDRV_OK) { fprintf(stderr, "load failed\n"); return 1; }
+	FILE *f = fopen(out, "w");
+	static Sample buf[44100 * 2 * 2];
+	memset(buf, 0, sizeof(buf));
+	int pos = 0;
+	auto run = [&](int n) { p.Mix(buf + pos * 2, n); pos += n; };
+	p.Play(0, 0, 0); run(8000);
+	p.Play(1, 10, 3); run(3000);
+	p.Play(2, -20, 0); run(9000);
+	p.Stop(); run(2000);
+	p.Play(3, 40, 6); run(6000);
+	p.SetParam(1, true); p.Play(0, -5, 2); run(8000);
+	p.SetParam(1, false); p.Play(1, 0, 0); p.Play(1, 0, 0); run(44100 * 2 - pos);
+	for (int i = 0; i < 44100 * 2; i++) fprintf(f, "%d %d\n", buf[i * 2], buf[i * 2 + 1]);
+	fclose(f);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
+	if (argc >= 4 && strcmp(argv[1], "--mixpps") == 0) return mixpps(argv[2], argv[3]);
 	if (argc >= 4 && strcmp(argv[1], "--mix86") == 0) return mix86(argv[2], argv[3]);
 	bool render = argc >= 5 && strcmp(argv[1], "--render") == 0;
 	if (render) { argv++; argc--; }

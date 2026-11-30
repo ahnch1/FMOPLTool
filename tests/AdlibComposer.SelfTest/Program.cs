@@ -166,6 +166,7 @@ public static class Program
         }
         if (args.Length > 2 && args[0] == "--p86trace") return P86Tests.TraceCli(args);
         if (args.Length > 2 && args[0] == "--p86mix") return P86Tests.MixCli(args);
+        if (args.Length > 2 && args[0] == "--ppsmix") return P86Tests.PpsMixCli(args);
         if (args.Length > 3 && args[0] == "--pmdopna") return P86Tests.OpnaCli(args);
         if (args.Length > 1 && args[0] == "--eupmake") return EupTests.Make(args[1]);
         if (args.Length > 2 && args[0] == "--euptrace") return EupTests.TraceCli(args);

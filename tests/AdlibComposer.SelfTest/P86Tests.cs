@@ -10,7 +10,7 @@ using AdlibComposer.Formats.Pmd;
 namespace AdlibComposer.SelfTest;
 
 /// <summary>
-/// M3-3b: PMD86 (P86) — PMDWin (pmdmini-master)의 pcm86 경로 · p86drv.cpp를 옮긴 것을 원본 기준 프로그램 (tests/refharness/pmdwin_harness.cpp) 기록과 대조.
+/// M3-3b · M3-3c: PMD86 (P86) · PPSDRV — PMDWin (pmdmini-master)의 pcm86 · PPS 경로 · p86drv.cpp · ppsdrv.cpp를 옮긴 것을 원본 기준 프로그램 (tests/refharness/pmdwin_harness.cpp) 기록과 대조.
 /// </summary>
 public static class P86Tests
 {
@@ -22,6 +22,72 @@ public static class P86Tests
     };
     // pmdwin_harness.cpp --mix86 CMLPCM9.P86 (pmdmini 판 음량표, 44,100Hz 3초) 출력 줄의 SHA.
     private const string MixRef = "a30103641fe44d06";
+
+    // M3-3c PPS: 기준 프로그램 (pps 켬) 기록 (60초, 머리 줄 · "i" · "p…" · "s…", 끝의 "i" 뺌)의 SHA. 2026-12-01: PPS를 켜는 46곡
+    // (vangel_98 16 · fc98v13 21 · mp_box_98 9) 모두 120초까지 같음.
+    private static readonly (string zip, string song, string sha)[] PpsRefs =
+    {
+        ("vangel_98", "VA_M01.M", "54fee42fb0bcee73"), ("vangel_98", "VA_M05.M", "390bd6ee555e0cf7"), ("mp_box_98", "SMAP01.M", "f81e1194ceacb14f"),
+    };
+    // pmdwin_harness.cpp --mixpps VA_PPS.PPS (44,100Hz 2초) 출력 줄의 SHA.
+    private const string PpsMixRef = "655d240a5badd76a";
+
+    private static string NormalizePps(string trace)
+    {
+        var lines = trace.Replace("\r", "").Split('\n').Where(l => l.Length > 0 && (l.StartsWith("use_p86") || l == "i" || l[0] == 'p' || l[0] == 's')).ToList();
+        while (lines.Count > 0 && lines[^1] == "i") lines.RemoveAt(lines.Count - 1);
+        return string.Join("\n", lines) + "\n";
+    }
+
+    private static void PpsRun(Action<string, bool, string> check, string dir)
+    {
+        // PPS 머리 · 4bit 펼치기
+        var f = new byte[PpsData.HeaderSize + 4];
+        f[0] = PpsData.HeaderSize; f[2] = 2; f[4] = 3; f[5] = 1;   // 0번: 위치 84 (자료 처음), 길이 2바이트, 음정 +3, 음량 −1
+        f[PpsData.HeaderSize] = 0xa5; f[PpsData.HeaderSize + 1] = 0x3c;
+        var d = new PpsData();
+        check("PPS: header and 4-bit unpack (high nibble first)", d.Load(f) && d.Address[0] == 84 && d.Length[0] == 2 && d.ToneOfs[0] == 3 && d.Data.Length == 8,
+            string.Join(",", d.Data));
+
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, song, sha) in PpsRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string p = Directory.GetFiles(ZipFolder.Extract(zip), "*", SearchOption.AllDirectories).FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (p == null) { diffs.Add(zipName + "/" + song + " missing"); continue; }
+            tried++;
+            string got = Sha16(NormalizePps(PmdFormat.TraceP86(File.ReadAllBytes(p), PcFiles.Finder(p), 60)));
+            if (got == sha) same++; else diffs.Add(song + " " + got);
+        }
+        if (tried == 0) { Console.WriteLine("SKIP  PPS real files (vangel_98 · mp_box_98 zip not found)"); return; }
+        check("PPS: PPSDRV calls identical to PMDWin (rhythm part / effgo, 60 s, " + tried + " songs)", same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        string vz = Path.Combine(dir, "vangel_98.zip");
+        if (!File.Exists(vz)) return;
+        string vf = ZipFolder.Extract(vz);
+        string bank = Directory.GetFiles(vf, "VA_PPS.PPS", SearchOption.AllDirectories).FirstOrDefault();
+        string mix = bank == null ? "" : Sha16(MixPps(File.ReadAllBytes(bank)));
+        check("PPS: mixing identical to PMDWin ppsdrv.cpp Mix (2 voices, low-cpu, stop, 2 s)", mix == PpsMixRef, mix);
+
+        string s1 = Directory.GetFiles(vf, "VA_M01.M", SearchOption.AllDirectories).FirstOrDefault();
+        if (s1 == null) return;
+        var v = PmdFormat.Render(File.ReadAllBytes(s1), PcFiles.Finder(s1), "VA_M01", out string info, 20);
+        check("PPS: render loads memo PPS and records PPSDRV calls", v.Pps != null && info.Contains("pps calls="), v.SourceFormat + " | " + info);
+        var w = PmdFormat.Render(File.ReadAllBytes(s1), PcFiles.Finder(s1), "VA_M01", out _, 20);
+        w.Pps = null;
+        var a = new AdlibComposer.Audio.VgmPlayer(); a.Start(v, 0, null);
+        var b = new AdlibComposer.Audio.VgmPlayer(); b.Start(w, 0, null);
+        double sum = 0;
+        for (int i = 0; i < 44100 * 10; i++)
+        {
+            a.Step(); a.Generate(out double l1, out _);
+            b.Step(); b.Generate(out double l2, out _);
+            sum += (l1 - l2) * (l1 - l2);
+        }
+        double diff = Math.Sqrt(sum / (44100 * 10));
+        check("PPS: VgmPlayer plays PPS drums (DAh functions 16~)", diff > 0.001, diff.ToString("0.0000"));
+    }
 
     private static string Sha16(string s) { return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.ASCII.GetBytes(s))).ToLowerInvariant().Substring(0, 16); }
 
@@ -55,6 +121,7 @@ public static class P86Tests
 
         string inc = SopTests.FindDir("_incoming");
         string dir = inc == null ? null : Path.Combine(inc, "Hootarchive", "pc98");
+        if (dir != null && Directory.Exists(dir)) PpsRun(check, dir);
         string zip = dir == null ? null : Path.Combine(dir, "avg2.zip");
         if (zip == null || !File.Exists(zip)) { Console.WriteLine("SKIP  P86 real files (_incoming/Hootarchive/pc98/avg2.zip not found)"); return; }
         string folder = ZipFolder.Extract(zip);
@@ -169,6 +236,31 @@ public static class P86Tests
                 p += len;
             }
         }
+        return 0;
+    }
+
+    /// <summary>pmdwin_harness.cpp --mixpps와 같은 차례의 PPS 호출 → 44,100Hz 2초 "왼 오른" 줄.</summary>
+    public static string MixPps(byte[] bank)
+    {
+        var data = new PpsData();
+        if (!data.Load(bank)) return "load failed\n";
+        var chip = new PpsChip(data, 44100);
+        var sb = new StringBuilder();
+        int pos = 0;
+        void Run(int n) { for (int i = 0; i < n; i++) { chip.Generate(out int l, out int r); sb.Append(l).Append(' ').Append(r).Append('\n'); } pos += n; }
+        chip.Play(0, 0, 0); Run(8000);
+        chip.Play(1, 10, 3); Run(3000);
+        chip.Play(2, -20, 0); Run(9000);
+        chip.Write(0, PpsRecorder.FnStop, 0); Run(2000);
+        chip.Play(3, 40, 6); Run(6000);
+        chip.SetParam(1, true); chip.Play(0, -5, 2); Run(8000);
+        chip.SetParam(1, false); chip.Play(1, 0, 0); chip.Play(1, 0, 0); Run(44100 * 2 - pos);
+        return sb.ToString();
+    }
+
+    public static int PpsMixCli(string[] args)
+    {
+        File.WriteAllText(args[2], MixPps(File.ReadAllBytes(args[1])));
         return 0;
     }
 

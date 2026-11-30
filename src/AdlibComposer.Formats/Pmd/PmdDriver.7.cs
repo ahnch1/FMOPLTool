@@ -201,7 +201,7 @@ internal sealed partial class PmdDriver
             N(1), N(1), cmdfd_vol, cmdfc_tempo, cmdfb_tie, cmdfa_det, cmdf9_repeat_reset, cmdf8_repeat,
             cmdf7_repeat_exit, cmdf6_set_loop, N(1), cmdf4_volinc_ssg, cmdf3_voldec_ssg, N(4), cmdf1_ppsdrv, N(4),
             cmdef_poke, N(1), N(1), N(1), cmdeb_opnarhythm, cmdea_opnarhythm_il, cmde9_opnarhythm_pan, cmde8_opnarhythm_tl,
-            N(1), cmde6_opnarhythm_tl_rel, cmde5_opnarhythm_il_rel, N(1), cmde3_vol_add_ssg, cmde2_vol_sub, N(1), N(1),
+            N(1), cmde6_opnarhythm_tl_rel, cmde5_opnarhythm_il_rel, N(1), cmde3_vol_add_rhythm, cmde2_vol_sub_rhythm, N(1), N(1),
             cmddf_meas_len, cmdde_echo_init_add_ssg, cmddd_echo_init_sub, cmddc_status1, cmddb_status1_add, N(1), N(1), N(1),
             N(1), N(2), cmdd5_detrel, cmdd4_ssgeff, cmdd3_fmeff, cmdd2_fadeout, N(1), N(1),
             N(1), N(6), N(5), N(1), N(1), N(1), N(1), N(3),

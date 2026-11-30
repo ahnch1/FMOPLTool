@@ -368,7 +368,9 @@ internal sealed partial class PmdDriver
     {
         byte cmd = cmdload(part);
         if (part_masked(part)) return;
-        if (cmd != 0) ssg_effect(cmd); else ssgeff_stop();
+        if (cmd == 0) ssgeff_stop();
+        else if (ppsdrv_enabled && (cmd & 0x80) != 0) pps_eff_main(part, cmd, 1);   // PMDWin eff_on2 → PPS
+        else ssg_effect(cmd);
     }
 
     private void cmdd3_fmeff(PmdPart part)

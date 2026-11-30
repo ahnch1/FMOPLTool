@@ -69,7 +69,7 @@ internal sealed partial class PmdDriver
     private readonly PmdPart[] parts = new PmdPart[PART_NUM];
     private readonly ushort[,] adpcm_addr = new ushort[256, 2];
     private bool ssgeff_tone_mix, ssgeff_noise_mix, ssgeff_on;
-    public string PpzFile = "", PpzFile2 = "", PpsFile = "", PpcFile = "", PcmExt = "";
+    public string PpzFile = "", PpzFile2 = "", PpsFile = "", PpcFile = "", PcmExt = "", PpsExt = "";
 
     public PmdDriver(IOpnaBus opna, IPpz8 ppz8)
     {

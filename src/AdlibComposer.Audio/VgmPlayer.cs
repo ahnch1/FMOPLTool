@@ -45,7 +45,7 @@ public sealed class VgmPlayer
     }
 
     private readonly List<ExtraChip> extras = new List<ExtraChip>();
-    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xPpz, xP86, xPps, xEup, xPcm8;
+    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xPpz, xP86, xPps, xEup, xPcm8, xMsm52;
     private ExtraChip xSn, xOpll, xOpn2, xOpm, xOpn, xOpna, xOpnb, xOki, xNes, xPce, xNsfx, xMsm, xSaa, xGb;
     /// <summary>YM2612 PCM 데이터 뱅크 (블록 0x00) · 읽는 위치.</summary>
     private byte[] pcmBank = new byte[0];
@@ -98,6 +98,7 @@ public sealed class VgmPlayer
         if (s.Ppz8 != null) l.Add(new Ppz8Chip(s.Ppz8, Rate));
         if (s.P86 != null) l.Add(new P86Chip(s.P86, Rate));
         if (s.Pps != null) l.Add(new PpsChip(s.Pps, Rate));
+        if (s.Msm5232Clock > 0) l.Add(new Msm5232(s.Msm5232Clock, Rate));
         if (s.EupPcm != null) l.Add(new EupPcmChip(s.EupPcm));
         if (s.MdxPcm8 != null) l.Add(new Pcm8Chip(s.MdxPcm8));
         if (s.Ym2151Clock > 0) l.Add(new Ym2151(s.Ym2151Clock));
@@ -267,7 +268,7 @@ public sealed class VgmPlayer
         }
 
         extras.Clear();
-        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xPpz = null; xP86 = null; xPps = null; xEup = null; xPcm8 = null;
+        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xPpz = null; xP86 = null; xPps = null; xEup = null; xMsm52 = null; xPcm8 = null;
         xSn = xOpll = xOpn2 = xOpm = xOpn = xOpna = xOpnb = xOki = xNes = xPce = xNsfx = xMsm = xSaa = xGb = null;
         foreach (var chip in CreateOtherChips(s))
         {
@@ -299,6 +300,7 @@ public sealed class VgmPlayer
             else if (chip is Ppz8Chip) xPpz = x;
             else if (chip is P86Chip) xP86 = x;
             else if (chip is PpsChip) xPps = x;
+            else if (chip is Msm5232) xMsm52 = x;
             else if (chip is EupPcmChip) xEup = x;
             else if (chip is Pcm8Chip) xPcm8 = x;
             else if (chip is OpnChip o) { if (o.Type == OpnChip.Variant.Ym2612) { if (xOpn2 == null) xOpn2 = x; else xOpn2b = x; } else if (o.Type == OpnChip.Variant.Ym2203) { if (xOpn == null) xOpn = x; else xOpn2203b = x; } else if (o.Type == OpnChip.Variant.Ym2608) xOpna = x; else xOpnb = x; }
@@ -469,6 +471,7 @@ public sealed class VgmPlayer
             case 0x59: Other(xOpnb, 1, d[pos + 1], d[pos + 2]); break;
             case 0xB6: Other(xUpd, 0, d[pos + 1] & 0x7F, d[pos + 2]); break;   // uPD7759
             case 0xC0: Other(xSpcm, 0, d[pos + 1] | (d[pos + 2] << 8), d[pos + 3]); break;   // SegaPCM aaaa dd
+            case 0xC9: if (song.Msm5232Clock > 0) Other(xMsm52, 0, d[pos + 1], d[pos + 2]); break;   // MSM5232 rr vv (이 프로그램 안에서만, hoot 타이토)
             case 0xC4: Other(xQs, 0, d[pos + 3], (d[pos + 1] << 8) | d[pos + 2]); break;   // QSound mm ll rr
             case 0xB8: if ((d[pos + 1] & 0x80) == 0) Other(xOki, 0, d[pos + 1], d[pos + 2]); else Other(xOki2, 0, d[pos + 1] & 0x7F, d[pos + 2]); break;
             case 0xB4: if ((d[pos + 1] & 0x80) == 0) Other(xNes, 0, d[pos + 1], d[pos + 2]); break;

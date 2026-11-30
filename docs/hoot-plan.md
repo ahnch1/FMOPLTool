@@ -24,8 +24,8 @@
 
 ## 3. 다음 단계 (추천 순)
 
-- [ ] **H1. MSM5232 칩** → 타이토 flstory 5 · nycaptor 3 · msisaac · lsasquad · buggychl (Z80 + AY + MSM5232). 한 번에 10항목 남짓.
-- [ ] **H2. 타이토 래치식 보드**: tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
+- [x] **H1. MSM5232 칩** — v2.5.11: `Chips/Msm5232` + `HootTaitoMsm` (flstory 5 · nycaptor 3 · msisaac · buggychl, 10 / 10 · 426 / 449곡). 배치는 MAME sound_map (flstory · 40love · nycaptor · wyvernf0 · msisaac · buggychl.cpp), 드라이버는 "소리 켬" 명령 (EFh, buggychl FFh) 전에는 곡을 안 틂. lsasquad는 MSM5232가 아니라 YM2203 + AY → H2로.
+- [ ] **H2. 타이토 래치식 보드** (YM2203 계열 먼저 — 사용자가 들어 보고 싶어 함): lsasquad (Z80 + YM2203 + AY, IRQ = YM2203), tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
 - [ ] **H3. 68000 사운드 보드**: bshark (Z 시스템, 68000 + YM2610), cybertnk (68000 + Y8950 둘).
 - [ ] **H4. PC-88 남은 13** (4절) · Lizard 추적, **OPNA ADPCM RAM** (mazekun · hardrank 효과음 · PMD88).
 - [ ] **H5. PC-98 86 PCM 소리** (지금 포트 A466h~A46Ch 흉내만 · 무음): 86 PCM FIFO를 칩으로. PMD86의 P86DRV 동작은 modizer M3-3b (`Chips/P86Chip`, PMDWin p86drv.cpp)에서 알아 둔 것을 참고하되, hoot는 원래 드라이버가 포트를 직접 쓰므로 하드웨어 (FIFO · 속도 · 음량 · 팬 레지스터) 쪽으로 만든다. 함께: fm_mix / ssg_mix · pcm_mix 옵션 반영.

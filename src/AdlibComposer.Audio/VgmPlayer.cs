@@ -45,7 +45,7 @@ public sealed class VgmPlayer
     }
 
     private readonly List<ExtraChip> extras = new List<ExtraChip>();
-    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xPpz, xEup;
+    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xPpz, xEup, xPcm8;
     private ExtraChip xSn, xOpll, xOpn2, xOpm, xOpn, xOpna, xOpnb, xOki, xNes, xPce, xNsfx, xMsm, xSaa, xGb;
     /// <summary>YM2612 PCM 데이터 뱅크 (블록 0x00) · 읽는 위치.</summary>
     private byte[] pcmBank = new byte[0];
@@ -97,6 +97,7 @@ public sealed class VgmPlayer
         if (s.Y8950AdpcmClock > 0) { var y = new Y8950Adpcm(s.Y8950AdpcmClock, Rate); y.LoadRom(s.Y8950Rom); l.Add(y); }
         if (s.Ppz8 != null) l.Add(new Ppz8Chip(s.Ppz8, Rate));
         if (s.EupPcm != null) l.Add(new EupPcmChip(s.EupPcm));
+        if (s.MdxPcm8 != null) l.Add(new Pcm8Chip(s.MdxPcm8));
         if (s.Ym2151Clock > 0) l.Add(new Ym2151(s.Ym2151Clock));
         if (s.Ym2203Clock > 0) l.Add(new OpnChip(OpnChip.Variant.Ym2203, s.Ym2203Clock));
         if (s.Ym2203Clock > 0 && s.Ym2203Clock2 > 0) l.Add(new OpnChip(OpnChip.Variant.Ym2203, s.Ym2203Clock2));   // 둘째 YM2203 (명령 A5h)
@@ -264,7 +265,7 @@ public sealed class VgmPlayer
         }
 
         extras.Clear();
-        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xPpz = null; xEup = null;
+        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xPpz = null; xEup = null; xPcm8 = null;
         xSn = xOpll = xOpn2 = xOpm = xOpn = xOpna = xOpnb = xOki = xNes = xPce = xNsfx = xMsm = xSaa = xGb = null;
         foreach (var chip in CreateOtherChips(s))
         {
@@ -295,6 +296,7 @@ public sealed class VgmPlayer
             else if (chip is Y8950Adpcm) xY89 = x;
             else if (chip is Ppz8Chip) xPpz = x;
             else if (chip is EupPcmChip) xEup = x;
+            else if (chip is Pcm8Chip) xPcm8 = x;
             else if (chip is OpnChip o) { if (o.Type == OpnChip.Variant.Ym2612) { if (xOpn2 == null) xOpn2 = x; else xOpn2b = x; } else if (o.Type == OpnChip.Variant.Ym2203) { if (xOpn == null) xOpn = x; else xOpn2203b = x; } else if (o.Type == OpnChip.Variant.Ym2608) xOpna = x; else xOpnb = x; }
         }
         pcmLen = 0; pcmPos = 0;
@@ -304,6 +306,7 @@ public sealed class VgmPlayer
         int chips = (psg != null ? 1 : 0) + (scc != null ? 1 : 0) + (opl != null ? 1 : 0) + extras.Count;
         double share = chips <= 1 ? 1.0 : chips == 2 ? 0.7 : chips == 3 ? 0.58 : 0.5;
         foreach (var x in extras) x.Gain = share;
+        if (xPcm8 != null) xPcm8.Gain *= Pcm8Chip.FmBalance;   // MDX: 원본 (MAME YM2151 × 750/1024 + PCM8) 크기 비를 이 프로그램 YM2151에 맞춤
         if (xEup != null) xEup.Gain *= EupPcmChip.FmBalance;   // EUP: 원본 (MAME YM2612 + PCM) 크기 비를 이 프로그램 YM2612에 맞춤
         psgGain = 0.75 * share;
         sccGain = 0.75 * share;
@@ -474,6 +477,7 @@ public sealed class VgmPlayer
             case 0xD4: Other(xC140, 0, (d[pos + 1] << 8) | d[pos + 2], d[pos + 3]); break;   // C140 pp aa dd
             case 0xDB: if (song.K007232Clock > 0) Other(xK7232, 0, d[pos + 1], d[pos + 2]); break;   // K007232 (이 프로그램 안에서만)
             case 0xDC: if (song.Y8950AdpcmClock > 0) Other(xY89, 0, d[pos + 1], d[pos + 2]); break;   // Y8950 ADPCM (이 프로그램 안에서만)
+            case 0xDF: if (song.MdxPcm8 != null) Other(xPcm8, 0, d[pos + 1], d[pos + 2] | d[pos + 3] << 8); break;   // X68000 PCM8 (이 프로그램 안에서만, MDX)
             case 0xDE: if (song.EupPcm != null) Other(xEup, 0, d[pos + 1], d[pos + 2] | d[pos + 3] << 8); break;   // FM TOWNS EUP PCM (이 프로그램 안에서만)
             case 0xDD: if (song.Ppz8 != null) Other(xPpz, 0, d[pos + 1], d[pos + 2] | d[pos + 3] << 8); break;   // PPZ8 (이 프로그램 안에서만, FMP · PMD)
             case 0xD9: if (song.AyClock3 > 0) Other(xAy3, 0, d[pos + 1] & 0x0F, d[pos + 2]); break;   // 셋째 AY (이 프로그램 안에서만)

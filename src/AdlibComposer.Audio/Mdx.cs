@@ -1,33 +1,26 @@
+// MDX 재생: mdxplay (Daisuke Nagano, GPL 2.0 — modizer libs/mdxplay) mdxmml_ym2151.c (명령 · 트랙) + mdx2151.c (OPM 쓰기 · 소프트 LFO) + pcm8.c (→ Pcm8Chip)를 옮김.
+// 셈은 원본 그대로 (int · long long, C 나눗셈). 다른 것 하나: 틱 시간 = 타이머 B 그대로 (원본은 1ms 격자에 44표본 — 0.2% 빠르고 들쭉날쭉).
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.Text;
 using AdlibComposer.Formats;
 
 namespace AdlibComposer.Audio;
 
 /// <summary>
-/// MDX (X68000 MXDRV 곡) + PDX (ADPCM 샘플): MXDRV처럼 트랙을 돌려 YM2151(OPM, 4MHz) · MSM6258(ADPCM) 쓰기를 VGM(<see cref="VgmSong"/>)으로 바꾼다.
-/// <para>파일: 제목 (Shift_JIS, 0x0D 0x0A 0x1A로 끝) → PDX 이름 (0으로 끝) → 여기가 기준: 음색 위치(2바이트 BE) · 트랙 위치들 (FM 8 + ADPCM 1, PCM8이면 16).
-/// 음색 27바이트: 번호 · FL/CON · 슬롯 마스크 · DT1/MUL · TL · KS/AR · AME/D1R · DT2/D2R · D1L/RR (연산자 넷씩, 레지스터 순서 M1 M2 C1 C2).</para>
-/// <para>명령: 0x00~0x7F 쉼 (n+1 클럭), 0x80~0xDF 음 (다음 바이트 + 1 = 길이, 0x80 = KC 0), 0xFF 템포 (타이머 B), 0xFE OPM 쓰기, 0xFD 음색, 0xFC 팬, 0xFB 음량 (0~15 / 0x80+ = TL),
-/// 0xFA · 0xF9 음량 내림 · 올림, 0xF8 q (1~8 / 0x80+ = 끝에서 몇 클럭 앞), 0xF7 다음 음 키오프 없음 (이음), 0xF6 · 0xF5 · 0xF4 되풀이 시작 · 끝 · 빠져나감,
-/// 0xF3 디튠 (1/64 반음), 0xF2 포르타멘토 (1/16384 반음 / 클럭, 다음 음에), 0xF1 끝 · 되돌아감, 0xF0 키온 늦춤, 0xEF · 0xEE 동기 보냄 · 기다림,
-/// 0xED ADPCM 속도 (0~4 = 3.9 · 5.2 · 7.8 · 10.4 · 15.6kHz) · 노이즈 (FM 8), 0xEC 음높이 LFO, 0xEB 음량 LFO, 0xEA OPM LFO, 0xE9 LFO 늦춤, 0xE8 PCM8.
-/// 점프 거리는 명령(3바이트) 끝에서 잰다.</para>
-/// <para>소프트웨어 LFO 모양(톱니 · 사각 · 세모)은 MXDRV를 대략 따른다 (음높이 1/16384 반음 · 음량 1/256 TL 단위, 세모 = 주기의 4배가 한 바퀴).
-/// ADPCM: 음 번호 = PDX 샘플 (뱅크 = 음색 번호 × 96, 없으면 0), 음량 없음, 끝까지 울림. PCM8(여러 ADPCM 트랙)은 MSM6258 하나로 마지막 음만.</para>
-/// <para>길이: 모든 트랙이 끝나거나 두 번 되돌아갈 때까지 (최대 10분), 되돌아가는 곡은 마지막 4초를 줄인다.</para>
+/// MDX (X68000 MXDRV 곡) + PDX (ADPCM 음색) → VGM: YM2151 (OPM, 4MHz) 쓰기 + PCM8 (이 프로그램 안 명령 DFh, <see cref="Pcm8Chip"/>).
+/// <para>파일: 제목 (Shift_JIS, 0x0D 0x0A 0x1A로 끝) → PDX 이름 (0으로 끝) → 여기가 기준: 음색 위치 (2바이트 BE) · 트랙 위치들.
+/// 트랙 = 9 (FM 8 + PCM 1), 첫 트랙이 E8로 시작하면 16 (PCM8: PCM 8). 음색 27바이트: 번호 · FL/CON · 슬롯 마스크 · DT1/MUL · TL · KS/AR · AME/D1R · DT2/D2R · D1L/RR.</para>
+/// <para>원본 그대로: 음량 = 캐리어 TL을 (127 − 음색 TL) × 음량 (v0~15 = 85~125, @v = 255 − 값) ÷ 127로 매 틱 씀, 소프트 음높이 LFO (톱니 · 사각 · 세모),
+/// 음량 LFO (EB)와 키온 늦춤 (F0)은 원본도 무시. 끝: 모든 트랙이 끝나거나, 가장 덜 돈 트랙이 <see cref="Loops"/>번 되돌아가면 원본 페이드 (5틱마다 주 음량 −1).</para>
 /// </summary>
 public static class Mdx
 {
     public static readonly string[] Extensions = { ".mdx" };
-    public const double OpmClock = 4000000, MaxSeconds = 600, FadeSeconds = 4;
-    private static readonly int[] VolTable = { 0x2A, 0x28, 0x25, 0x22, 0x20, 0x1D, 0x1A, 0x18, 0x15, 0x12, 0x10, 0x0D, 0x0A, 0x08, 0x05, 0x02 };
-    private static readonly int[] NoteCode = { 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14 };
-    /// <summary>ADPCM 속도 0~4: (MSM6258 클럭, 분주 번호).</summary>
-    private static readonly (int clock, int div)[] AdpcmRates = { (4000000, 0), (4000000, 1), (4000000, 2), (8000000, 1), (8000000, 2) };
-    private static readonly int[] Dividers = { 1024, 768, 512, 512 };
+    public const double OpmClock = 4000000, MaxSeconds = 600;
+    /// <summary>재생: 이만큼 되돌아가면 원본 페이드 (modizer 최대 되풀이 설정과 같은 뜻).</summary>
+    public const int Loops = 2;
 
     public sealed class Header
     {
@@ -38,6 +31,7 @@ public static class Mdx
         public byte[] Data;
     }
 
+    /// <summary>원본 mdx_open_mdx · mdx_get_voice_parameter와 같은 자리 (제목 끝이 1024바이트 안에 없으면 MDX 아님).</summary>
     public static Header ReadHeader(byte[] d)
     {
         int t = -1;
@@ -49,11 +43,11 @@ public static class Mdx
         h.Title = KoreanText.ShiftJis.GetString(d, 0, t).Trim();
         h.PdxName = KoreanText.ShiftJis.GetString(d, t + 3, z - t - 3).Trim();
         h.VoiceOffset = U16(d, h.Base);
-        int first = U16(d, h.Base + 2);
-        int n = Math.Max(1, Math.Min(16, (first - 2) / 2));
+        int first = h.Base + U16(d, h.Base + 2);
+        int n = first < d.Length && d[first] == 0xE8 ? 16 : 9;
         h.Tracks = new int[n];
         for (int i = 0; i < n; i++) h.Tracks[i] = h.Base + U16(d, h.Base + 2 + 2 * i);
-        for (int p = h.Base + h.VoiceOffset; p + 27 <= d.Length; p += 27)
+        for (int p = h.Base + h.VoiceOffset; d.Length - p >= 27; p += 27)
         {
             var v = new byte[27];
             Array.Copy(d, p, v, 0, 27);
@@ -88,411 +82,658 @@ public static class Mdx
         return v;
     }
 
-    // ------------------------------------------------------------ 돌리기
-
-    private sealed class Lfo
-    {
-        public int Wave, Period, Change;
-        public bool On;
-        public int T;
-        public int Value()
-        {
-            int p = Math.Max(1, Period);
-            switch (Wave & 3)
-            {
-                case 0: return Change * (T % p);                                       // 톱니: 0 → 바뀜량 × 주기, 되풀이
-                case 1: return (T / p) % 2 == 0 ? 0 : Change;                          // 사각: 0 · 바뀜량 번갈아
-                default:
-                    {
-                        int t = T % (4 * p);                                            // 세모: 0 → +A → −A → 0
-                        return t < p ? Change * t : t < 3 * p ? Change * (2 * p - t) : Change * (t - 4 * p);
-                    }
-            }
-        }
-    }
-
-    private sealed class Track
-    {
-        public int Index, Ch, P, Start;
-        public bool Adpcm, Ended, Waiting;
-        public int Wait, Gate = -1, KeyDelay, KeyDelayLeft = -1;
-        public int Voice = -1, Vol = 8, Pan = 3, Q = 8, Detune, Note = -1, AdpcmRate = 4;
-        public bool VolDirect, TieNext, Tied, Keyed;
-        public int Porta, PortaAcc, PortaNext;
-        public int Loops;
-        public bool SyncPending;
-        public int LfoDelay, LfoTick;
-        public readonly Lfo PitchLfo = new Lfo(), AmpLfo = new Lfo();
-        public int OpmPmsAms; public bool OpmLfoSync;
-        public int LastKc = -1, LastKf = -1, LastAmp = int.MinValue;
-        public readonly Dictionary<int, int> Repeat = new Dictionary<int, int>();
-    }
-
-    private sealed class Writer
-    {
-        public readonly List<(double t, byte[] cmd)> Log = new List<(double, byte[])>();
-        public double Time;
-        public bool UsedAdpcm, UsedOpm;
-        public void Opm(int r, int v) { Log.Add((Time, new byte[] { 0x54, (byte)r, (byte)v })); UsedOpm = true; }
-        public void Msm(int r, int v) { Log.Add((Time, new byte[] { 0xB7, (byte)r, (byte)v })); }
-        public void Raw(params byte[] c) { Log.Add((Time, c)); }
-    }
+    /// <summary>타이머 B 한 번 = 1024 × (256 − TB) / 4MHz (표본).</summary>
+    private static double TickSamples(int tb) { return 1024.0 * (256 - tb) / OpmClock * VgmSong.Rate; }
 
     /// <summary>MDX (+ PDX)를 VGM으로.</summary>
     public static VgmSong Render(byte[] mdx, byte[] pdx, double maxSeconds = MaxSeconds)
     {
         var h = ReadHeader(mdx);
-        var d = h.Data;
-        var w = new Writer();
-        var tracks = new List<Track>();
-        for (int i = 0; i < h.Tracks.Length; i++)
-            tracks.Add(new Track { Index = i, Ch = i < 8 ? i : -1, Adpcm = i >= 8, P = h.Tracks[i], Start = h.Tracks[i] });
-        bool pdxOk = pdx != null && pdx.Length > 0x300;
-        int pdxBanks = pdxOk ? Math.Max(1, PdxFirstOffset(pdx) / 0x300) : 0;
-
-        // OPM 처음 상태
-        w.Opm(0x01, 0x02); w.Opm(0x01, 0x00); w.Opm(0x0F, 0x00); w.Opm(0x18, 0x00); w.Opm(0x19, 0x00); w.Opm(0x19, 0x80); w.Opm(0x1B, 0x00);
-        for (int ch = 0; ch < 8; ch++) { w.Opm(0x08, ch); w.Opm(0x38 + ch, 0); for (int o = 0; o < 4; o++) { w.Opm(0x60 + o * 8 + ch, 0x7F); w.Opm(0xE0 + o * 8 + ch, 0xFF); } }
-
-        int tempo = 200;
-        double tickSamples = TickSamples(tempo);
-        double limit = maxSeconds * VgmSong.Rate;
-        bool anyLoop = false;
-        int ticks = 0;
-        while (w.Time < limit)
-        {
-            bool done = true;
-            foreach (var t in tracks) if (!t.Ended && t.Loops < 2) { done = false; break; }
-            if (done) break;
-            foreach (var t in tracks)
-            {
-                if (t.Ended || t.Loops >= 2) continue;
-                int newTempo = Tick(t, h, w, tracks, pdx, pdxBanks);
-                if (newTempo >= 0) { tempo = newTempo; tickSamples = TickSamples(tempo); }
-                if (t.Loops > 0) anyLoop = true;
-            }
-            // 이 클럭에 마지막 트랙이 멈췄으면 시간을 더하지 않는다 (곡 길이 = 마지막 소리까지)
-            bool stopped = true;
-            foreach (var t in tracks) if (!t.Ended && t.Loops < 2) { stopped = false; break; }
-            if (stopped) break;
-            w.Time += tickSamples;
-            ticks++;
-        }
-        double total = Math.Min(w.Time, limit);
-
-        var vw = new VgmWriter { System = "X68000 (MDX)", Notes = "MXDRV MDX → VGM", Title = h.Title };
+        var bank = pdx != null && h.PdxName.Length > 0 ? new MdxPdx(pdx) : null;
+        var vw = new VgmWriter { System = "X68000 (MDX)", Notes = "MDX (mdxplay) → VGM", Title = h.Title };
         vw.SetClock(VgmWriter.ClockYm2151, OpmClock);
-        if (w.UsedAdpcm && pdxOk)
-        {
-            vw.SetClock(VgmWriter.ClockOkim6258, 8000000);
-            vw.SetHeaderByte(0x94, 0x02);
-            var blk = new byte[7 + pdx.Length];
-            blk[0] = 0x67; blk[1] = 0x66; blk[2] = 0x04;
-            BitConverter.GetBytes(pdx.Length).CopyTo(blk, 3);
-            Array.Copy(pdx, 0, blk, 7, pdx.Length);
-            vw.Write(blk);
-            vw.Write(0x90, 0x00, 0x17, 0x00, 0x01);   // 스트림 0 → OKIM6258 데이터
-            vw.Write(0x91, 0x00, 0x04, 0x01, 0x00);
-        }
+        var o = new VgmOut(vw, bank != null);
+        var drv = new Driver(h, bank, o, Loops);
+        double time = 0, limit = maxSeconds * VgmSong.Rate;
         long at = 0;
-        foreach (var (time, cmd) in w.Log.OrderBy(e => e.t))   // 정렬은 안정 (같은 시간은 쓴 순서)
+        while (time < limit && drv.Tick())
         {
-            if (cmd[0] == 0xB7 || cmd[0] == 0x92 || cmd[0] == 0x93 || cmd[0] == 0x94) { if (!(w.UsedAdpcm && pdxOk)) continue; }
-            long ts = (long)Math.Min(total, Math.Max(0, time));
-            if (ts > at) { vw.Wait(ts - at); at = ts; }
-            vw.Write(cmd);
+            time += TickSamples(drv.Tempo);
+            long t = (long)time;
+            if (t > at) { vw.Wait(t - at); at = t; }
         }
-        if ((long)total > at) vw.Wait((long)total - at);
         var v = VgmFormat.Read(vw.ToArray());
         v.TitleJp = h.Title;
         v.TitleEn = "";
-        if (anyLoop) v.FadeSeconds = Math.Min(FadeSeconds, total / VgmSong.Rate / 2);
-        if (w.UsedAdpcm && !pdxOk && h.PdxName.Length == 0) v.UnsupportedChips.Add("(ADPCM 트랙이 있지만 PDX 이름이 없음)");
+        if (o.UsedPcm) v.MdxPcm8 = bank;
+        if (time >= limit) v.FadeSeconds = 4;   // 끝 전에 잘림
+        if (drv.PcmTracksUsed && bank == null && h.PdxName.Length == 0) v.UnsupportedChips.Add("(ADPCM 트랙이 있지만 PDX 이름이 없음)");
         return v;
     }
 
-    /// <summary>타이머 B 한 번 = 1024 × (256 − TB) / 4MHz.</summary>
-    private static double TickSamples(int tb) { return 1024.0 * (256 - (tb & 0xFF)) / OpmClock * VgmSong.Rate; }
-
-    private static int PdxFirstOffset(byte[] pdx)
+    /// <summary>
+    /// 시험용: 기준 프로그램 (tests/refharness/mdx_harness.c)과 같은 기록 — OPM 쓰기 "w 레지스터 값" (16진), PCM8 부름 "pn 채널 음색" (음색 없음 = −1) · "pf" · "pv" · "pp" · "pr",
+    /// 주 음량 바뀜 "pm", 틱마다 "t 템포". 되풀이 페이드 없음 (원본 max_infinite_loops = 0과 같음).
+    /// pcmOut이 있으면 원본 시간 격자 (1ms = 44표본)로 PCM8만 섞은 44,100Hz 스테레오 16bit (기준 프로그램 출력과 같은 값).
+    /// </summary>
+    public static string Trace(byte[] mdx, byte[] pdx, double seconds, Stream pcmOut = null)
     {
-        int min = int.MaxValue;
-        for (int i = 0; i + 8 <= Math.Min(pdx.Length, 0x300 * 16); i += 8)
+        var h = ReadHeader(mdx);
+        var bank = pdx != null ? new MdxPdx(pdx) : null;
+        var o = new TraceOut(bank, pcmOut != null && bank != null && h.PdxName.Length > 0 ? new Pcm8Chip(bank) : null);
+        var buf = new byte[44 * 4];
+        var drv = new Driver(h, bank, o, 0);
+        // 멈춤 시점만 원본 격자로 (틱마다 µs 정수 누적, 1ms = 44표본)
+        long st = 0, et = 0, samples = 0, limit = (long)(seconds * 44100);
+        while (samples < limit && drv.Tick())
         {
-            int o = (int)U32(pdx, i), l = (int)U32(pdx, i + 4);
-            if (l > 0 && o > 0 && o < min) min = o;
-            if (i + 8 >= min) break;
-        }
-        return min == int.MaxValue ? 0x300 : min;
-    }
-
-    /// <summary>트랙 한 클럭. 템포가 바뀌면 그 값, 아니면 −1.</summary>
-    private static int Tick(Track t, Header h, Writer w, List<Track> all, byte[] pdx, int pdxBanks)
-    {
-        int tempo = -1;
-        var d = h.Data;
-        // 키온 늦춤
-        if (t.KeyDelayLeft > 0 && --t.KeyDelayLeft == 0) KeyOn(t, h, w, pdx, pdxBanks);
-        if (t.Wait <= 0 && !t.Waiting)
-        {
-            int guard = 0;
-            while (!t.Ended && t.Wait <= 0 && guard++ < 10000)
+            o.Text.Append("t ").Append(drv.Tempo).Append('\n');
+            st += 1000 * 1024 * (256 - drv.Tempo) / 4000;
+            while (st > et)
             {
-                if (t.P < 0 || t.P >= d.Length) { t.Ended = true; break; }
-                int c = d[t.P];
-                if (c < 0x80) { t.Wait = c + 1; t.P++; Rest(t, w); break; }
-                if (c < 0xE0)
+                if (pcmOut != null)
                 {
-                    if (t.P + 1 >= d.Length) { t.Ended = true; break; }
-                    int len = d[t.P + 1] + 1;
-                    t.P += 2;
-                    NoteStart(t, c - 0x80, len, h, w, pdx, pdxBanks);
-                    break;
+                    for (int i = 0; i < 44; i++)
+                    {
+                        int l = 0, r = 0;
+                        o.Chip?.Generate(out l, out r);
+                        short sl = SoundChips.Clip(l), sr = SoundChips.Clip(r);
+                        buf[i * 4] = (byte)sl; buf[i * 4 + 1] = (byte)(sl >> 8); buf[i * 4 + 2] = (byte)sr; buf[i * 4 + 3] = (byte)(sr >> 8);
+                    }
+                    pcmOut.Write(buf, 0, buf.Length);
                 }
-                if (!Command(t, c, h, w, all, ref tempo)) break;
+                samples += 44; et += 1000;
             }
         }
-        else if (t.Waiting) return tempo;
-        // 효과 (포르타멘토 · LFO)
-        if (!t.Adpcm && t.Ch >= 0 && t.Note >= 0 && t.Keyed)
+        return o.Text.ToString();
+    }
+
+    // ------------------------------------------------------------ 출력
+
+    private interface IOut
+    {
+        void Opm(int reg, int value);
+        /// <summary>PCM8 부름: kind = <see cref="Pcm8Chip.Op"/>.</summary>
+        void Pcm(int kind, int ch, int value);
+    }
+
+    private sealed class VgmOut : IOut
+    {
+        private readonly VgmWriter w;
+        private readonly bool pcm;
+        public bool UsedPcm;
+        public VgmOut(VgmWriter w, bool pcm) { this.w = w; this.pcm = pcm; }
+        public void Opm(int reg, int value) { w.Write(0x54, (byte)reg, (byte)value); }
+        public void Pcm(int kind, int ch, int value)
         {
-            t.PortaAcc += t.Porta;
-            t.LfoTick++;
-            if (t.LfoTick > t.LfoDelay) { if (t.PitchLfo.On) t.PitchLfo.T++; if (t.AmpLfo.On) t.AmpLfo.T++; }
-            WritePitch(t, w, false);
-            WriteVolume(t, h, w, false);
-        }
-        // 길이 · 게이트
-        if (t.Wait > 0) t.Wait--;
-        if (t.Gate > 0 && --t.Gate == 0 && !t.Tied) KeyOff(t, w);
-        return tempo;
-    }
-
-    private static void Rest(Track t, Writer w)
-    {
-        if (t.Keyed) KeyOff(t, w);   // 이음 뒤의 쉼도 끊는다
-        t.Gate = -1;
-        t.Tied = false; t.TieNext = false;
-    }
-
-    private static void NoteStart(Track t, int n, int len, Header h, Writer w, byte[] pdx, int banks)
-    {
-        bool legato = t.Tied && t.Keyed && !t.Adpcm;
-        t.Tied = t.TieNext; t.TieNext = false;
-        t.Wait = len;
-        t.Gate = t.Q <= 8 ? Math.Max(1, len * t.Q / 8) : Math.Max(1, len - (256 - t.Q));
-        t.Note = n;
-        t.Porta = t.PortaNext; t.PortaNext = 0; t.PortaAcc = 0;
-        if (legato) { WritePitch(t, w, true); return; }
-        t.LfoTick = 0; t.PitchLfo.T = 0; t.AmpLfo.T = 0;
-        if (t.KeyDelay > 0) { t.KeyDelayLeft = t.KeyDelay; if (t.Keyed) KeyOff(t, w); return; }
-        KeyOn(t, h, w, pdx, banks);
-    }
-
-    private static void KeyOn(Track t, Header h, Writer w, byte[] pdx, int banks)
-    {
-        t.KeyDelayLeft = -1;
-        if (t.Adpcm) { AdpcmNote(t, w, pdx, banks); return; }
-        if (t.Ch < 0) return;
-        if (t.Keyed) w.Opm(0x08, t.Ch);
-        WritePitch(t, w, true);
-        WriteVolume(t, h, w, true);
-        if (t.OpmLfoSync) { w.Opm(0x01, 0x02); w.Opm(0x01, 0x00); }
-        int mask = t.Voice >= 0 && h.Voices.TryGetValue(t.Voice, out var vo) ? vo[2] & 15 : 15;
-        w.Opm(0x08, (mask << 3) | t.Ch);
-        t.Keyed = true;
-    }
-
-    private static void KeyOff(Track t, Writer w)
-    {
-        if (!t.Adpcm && t.Ch >= 0 && t.Keyed) w.Opm(0x08, t.Ch);
-        t.Keyed = false;
-    }
-
-    private static void AdpcmNote(Track t, Writer w, byte[] pdx, int banks)
-    {
-        if (pdx == null || pdx.Length < 0x300) { w.UsedAdpcm = true; return; }
-        int bank = t.Voice > 0 && t.Voice < banks ? t.Voice : 0;
-        int idx = bank * 96 + t.Note;
-        if ((idx + 1) * 8 > pdx.Length) return;
-        int ofs = (int)U32(pdx, idx * 8), len = (int)U32(pdx, idx * 8 + 4);
-        if (len <= 0 || ofs < 0 || ofs >= pdx.Length) return;
-        len = Math.Min(len, pdx.Length - ofs);
-        w.UsedAdpcm = true;
-        var (clock, div) = AdpcmRates[Math.Max(0, Math.Min(4, t.AdpcmRate))];
-        w.Raw(0x94, 0x00);
-        w.Msm(0x00, 0x01);
-        for (int i = 0; i < 4; i++) w.Msm(0x08 + i, (clock >> (8 * i)) & 0xFF);
-        w.Msm(0x0C, div);
-        w.Msm(0x02, t.Pan == 1 ? 1 : t.Pan == 2 ? 2 : t.Pan == 0 ? 3 : 0);
-        int bytesPerSec = clock / Dividers[div] / 2;
-        w.Raw(0x92, 0x00, (byte)bytesPerSec, (byte)(bytesPerSec >> 8), (byte)(bytesPerSec >> 16), 0);
-        w.Msm(0x00, 0x02);
-        w.Raw(0x93, 0x00, (byte)ofs, (byte)(ofs >> 8), (byte)(ofs >> 16), (byte)(ofs >> 24), 0x01, (byte)len, (byte)(len >> 8), (byte)(len >> 16), (byte)(len >> 24));
-    }
-
-    /// <summary>KC · KF (음 + 디튠 + 포르타멘토 + 음높이 LFO). force가 아니면 바뀐 것만.</summary>
-    private static void WritePitch(Track t, Writer w, bool force)
-    {
-        if (t.Adpcm || t.Ch < 0 || t.Note < 0) return;
-        int lfo = t.PitchLfo.On && t.LfoTick > t.LfoDelay ? t.PitchLfo.Value() : 0;
-        int p = t.Note * 64 + t.Detune + ((t.PortaAcc + lfo) >> 8);
-        p = Math.Max(0, Math.Min(8 * 12 * 64 - 1, p));
-        int s = p >> 6;
-        int kc = ((s / 12) << 4) | NoteCode[s % 12], kf = (p & 63) << 2;
-        if (force || kc != t.LastKc) { w.Opm(0x28 + t.Ch, kc); t.LastKc = kc; }
-        if (force || kf != t.LastKf) { w.Opm(0x30 + t.Ch, kf); t.LastKf = kf; }
-    }
-
-    /// <summary>캐리어 TL = 음색 TL + 음량 + 음량 LFO.</summary>
-    private static void WriteVolume(Track t, Header h, Writer w, bool force)
-    {
-        if (t.Adpcm || t.Ch < 0 || t.Voice < 0 || !h.Voices.TryGetValue(t.Voice, out var vo)) return;
-        int att = t.VolDirect ? t.Vol & 0x7F : VolTable[Math.Max(0, Math.Min(15, t.Vol))];
-        if (t.AmpLfo.On && t.LfoTick > t.LfoDelay) att += t.AmpLfo.Value() >> 8;
-        if (!force && att == t.LastAmp) return;
-        t.LastAmp = att;
-        int con = vo[1] & 7;
-        for (int o = 0; o < 4; o++)
-        {
-            if (!IsCarrier(con, o)) continue;
-            w.Opm(0x60 + o * 8 + t.Ch, Math.Max(0, Math.Min(127, (vo[7 + o] & 0x7F) + att)));
+            if (!pcm) return;
+            if (kind == Pcm8Chip.Op.NoteOn) UsedPcm = true;
+            w.Write(0xDF, (byte)(kind << 3 | (ch & 7)), (byte)value, (byte)(value >> 8));
         }
     }
 
-    /// <summary>연산자 o (레지스터 순서 M1 M2 C1 C2)가 캐리어인가.</summary>
-    private static bool IsCarrier(int con, int o)
+    private sealed class TraceOut : IOut
     {
-        if (o == 3) return true;
-        if (con == 7) return true;
-        if (o == 2) return con >= 4;
-        if (o == 1) return con >= 5;
-        return false;
-    }
-
-    private static void SetVoice(Track t, Header h, Writer w, int n)
-    {
-        t.Voice = n;
-        if (t.Adpcm || t.Ch < 0 || !h.Voices.TryGetValue(n, out var vo)) return;
-        int ch = t.Ch;
-        w.Opm(0x20 + ch, PanBits(t.Pan) | (vo[1] & 0x3F));
-        for (int o = 0; o < 4; o++)
+        public readonly StringBuilder Text = new StringBuilder();
+        private readonly MdxPdx bank;
+        public readonly Pcm8Chip Chip;
+        public TraceOut(MdxPdx bank, Pcm8Chip chip) { this.bank = bank; Chip = chip; }
+        public void Opm(int reg, int value) { Text.Append("w ").Append((reg & 0xff).ToString("x")).Append(' ').Append((value & 0xff).ToString("x")).Append('\n'); }
+        public void Pcm(int kind, int ch, int value)
         {
-            w.Opm(0x40 + o * 8 + ch, vo[3 + o]);
-            w.Opm(0x80 + o * 8 + ch, vo[11 + o]);
-            w.Opm(0xA0 + o * 8 + ch, vo[15 + o]);
-            w.Opm(0xC0 + o * 8 + ch, vo[19 + o]);
-            w.Opm(0xE0 + o * 8 + ch, vo[23 + o]);
+            Chip?.Write(0, kind << 3 | ch, value);
+            switch (kind)
+            {
+                case Pcm8Chip.Op.NoteOn: Text.Append("pn ").Append(ch).Append(' ').Append(bank != null && bank.Data[value] != null ? value : -1).Append('\n'); break;
+                case Pcm8Chip.Op.NoteOff: Text.Append("pf ").Append(ch).Append('\n'); break;
+                case Pcm8Chip.Op.Volume: Text.Append("pv ").Append(ch).Append(' ').Append(value).Append('\n'); break;
+                case Pcm8Chip.Op.Pan: Text.Append("pp ").Append(value).Append('\n'); break;
+                case Pcm8Chip.Op.Freq: Text.Append("pr ").Append(ch).Append(' ').Append(value).Append('\n'); break;
+                case Pcm8Chip.Op.Master: Text.Append("pm ").Append(value).Append('\n'); break;
+            }
         }
-        for (int o = 0; o < 4; o++) w.Opm(0x60 + o * 8 + ch, vo[7 + o] & 0x7F);
-        t.LastAmp = int.MinValue;
-        WriteVolume(t, h, w, true);
     }
 
-    private static int PanBits(int pan) { return ((pan & 1) << 6) | ((pan & 2) << 6); }
+    // ------------------------------------------------------------ 드라이버 (원본 옮김)
 
-    /// <summary>명령 하나 (음 · 쉼 말고). 트랙이 멈추면 false.</summary>
-    private static bool Command(Track t, int c, Header h, Writer w, List<Track> all, ref int tempo)
+    private sealed class TrackWork
     {
-        var d = h.Data;
-        int p = t.P;
-        int B(int i) { return p + i < d.Length ? d[p + i] : 0; }
-        int S16(int i) { return (short)((B(i) << 8) | B(i + 1)); }
-        switch (c)
+        public int Ptr;
+        public long Counter, Gate;
+        public int Voice, Volume, VolumeNormal, Note, Phase, Q1, Q2, Detune, Portament;
+        public int LoopDepth;
+        public readonly int[] LoopCounter = new int[1025];
+        public int InfiniteLoops;
+        public bool PLfo, ALfo, HLfo;
+        public int PForm, PClock, PDepth, AForm, AClock, ADepth, LfoDelay;
+        public bool WaitingSync, KeyoffDisable, LastVolumeNormal;
+
+        /// <summary>원본 loop_counter[i] — i = −1은 구조체에서 바로 앞인 loop_depth (깊이 0에서 F5가 오면 원본이 그 자리를 읽고 씀).</summary>
+        public int Lc(int i) { return i == -1 ? LoopDepth : i >= 0 && i < LoopCounter.Length ? LoopCounter[i] : 0; }
+        public void SetLc(int i, int v) { if (i == -1) LoopDepth = v; else if (i >= 0 && i < LoopCounter.Length) LoopCounter[i] = v; }
+    }
+
+    private sealed class Lfo { public bool Flag; public int Form, Clock, Depth, Depth2; }
+
+    private sealed class OpmWork
+    {
+        public bool HlfoFlag;
+        public int HlfoVal, LfoDelay;
+        public readonly Lfo Plfo = new Lfo(), Alfo = new Lfo();
+        public long Portament;
+        public int DetOct, DetScale, DetDetune;
+        public int Note, NoteOn, Volume, Pan;
+        public readonly int[] TotalLevel = new int[4];
+        public int Step, LfoStep;
+        public readonly int[] FreqReg = new int[3];
+        public int Algorithm, SlotMask;
+    }
+
+    private static readonly int[] VolConv = { 85, 87, 90, 93, 95, 98, 101, 103, 106, 109, 111, 114, 117, 119, 122, 125 };
+    private static readonly int[] NoteCode = { 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14 };
+    private static readonly int[,] IsVolSet = { { 0, 0, 0, 1 }, { 0, 0, 0, 1 }, { 0, 0, 0, 1 }, { 0, 0, 0, 1 }, { 0, 0, 1, 1 }, { 0, 1, 1, 1 }, { 0, 1, 1, 1 }, { 1, 1, 1, 1 } };
+    private static readonly int[] MasterVolTable =
+    {
+        0, 18, 28, 36, 42, 46, 51, 54, 57, 60, 62, 65, 67, 69, 70, 72, 74, 75, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 90,
+        91, 92, 93, 93, 94, 95, 96, 96, 97, 97, 98, 99, 99, 100, 100, 101, 102, 102, 103, 103, 104, 104, 105, 105, 105, 106, 106, 107, 107, 108, 108, 109,
+        109, 109, 110, 110, 111, 111, 111, 112, 112, 112, 113, 113, 113, 114, 114, 114, 115, 115, 115, 116, 116, 116, 117, 117, 117, 117, 118, 118, 118, 119, 119, 119,
+        119, 120, 120, 120, 120, 121, 121, 121, 122, 122, 122, 122, 122, 123, 123, 123, 123, 124, 124, 124, 124, 125, 125, 125, 125, 125, 126, 126, 126, 126, 127, 127,
+    };
+
+    private sealed class Driver
+    {
+        private readonly byte[] data;
+        private readonly int tracks;
+        private readonly TrackWork[] tr = new TrackWork[16];
+        private readonly OpmWork[] opm = new OpmWork[8];
+        private readonly byte[][] voice = new byte[256][];
+        private readonly int[] regMap = new int[256];
+        private readonly Lfo hlfo = new Lfo();
+        private bool hlfoSync;
+        private int fmMaster = 127;
+        private readonly IOut o;
+        private readonly MdxPdx pdx;
+        private readonly int maxLoops;
+        private int fadeOut, fadeOutWait, masterVolume = 127, pcmMaster = Pcm8Chip.MaxVolume;
+        private bool allFinished;
+        public int Tempo = 200;
+        public bool PcmTracksUsed;
+
+        public Driver(Header h, MdxPdx pdx, IOut o, int maxLoops)
         {
-            case 0xFF: tempo = B(1); t.P += 2; return true;
-            case 0xFE: if (!t.Adpcm) w.Opm(B(1), B(2)); t.P += 3; return true;
-            case 0xFD: SetVoice(t, h, w, B(1)); t.P += 2; return true;
-            case 0xFC:
-                t.Pan = B(1) & 3; t.P += 2;
-                if (!t.Adpcm && t.Ch >= 0 && t.Voice >= 0 && h.Voices.TryGetValue(t.Voice, out var vo)) w.Opm(0x20 + t.Ch, PanBits(t.Pan) | (vo[1] & 0x3F));
-                if (t.Adpcm) w.Msm(0x02, t.Pan == 1 ? 1 : t.Pan == 2 ? 2 : t.Pan == 0 ? 3 : 0);
-                return true;
-            case 0xFB:
+            data = h.Data;
+            tracks = h.Tracks.Length;
+            this.o = o;
+            this.pdx = pdx;
+            this.maxLoops = maxLoops;
+            for (int i = 0; i < 256; i++) voice[i] = h.Voices.TryGetValue(i, out var v) ? v : new byte[27];
+            for (int i = 0; i < 16; i++) tr[i] = new TrackWork();
+            for (int i = 0; i < 8; i++) opm[i] = new OpmWork();
+            // mdx_init_track_work_area_ym2151
+            for (int i = 0; i < tracks; i++)
+            {
+                var t = tr[i];
+                t.Counter = 1; t.Gate = 1; t.Ptr = h.Tracks[i];
+                t.Voice = 0; t.Volume = 64; t.VolumeNormal = 8; t.Note = 0; t.Phase = 3; t.Q1 = 8; t.Q2 = 0; t.Detune = 0; t.Portament = 0;
+                t.LoopDepth = 0; t.InfiniteLoops = 0;
+                t.PClock = 255; t.AClock = 255;
+            }
+            // ym2151_reg_init
+            for (int i = 0; i < 8; i++) Reg(0x08, i);
+            Reg(0x0f, 0); Reg(0x18, 0); Reg(0x19, 0); Reg(0x19, 128); Reg(0x1b, 0);
+            for (int i = 0; i < 8; i++) { Reg(0x20 + i, 3 * 64); Reg(0x28 + i, 0); Reg(0x30 + i, 0); Reg(0x38 + i, 0); }
+            for (int i = 0; i < 0x20; i++) { Reg(0x40 + i, 0); Reg(0x60 + i, 0); Reg(0x80 + i, 0); Reg(0xa0 + i, 0); Reg(0xc0 + i, 0); Reg(0xe0 + i, 0); }
+            for (int i = 0; i < 8; i++)
+            {
+                var w = opm[i];
+                w.Pan = 3; w.FreqReg[0] = w.FreqReg[1] = w.FreqReg[2] = -1; w.TotalLevel[3] = 127;
+            }
+        }
+
+        private int D(int p) { return p >= 0 && p < data.Length ? data[p] : 0; }
+
+        private void Reg(int adr, int val)
+        {
+            if (adr > 0xff) return;
+            regMap[adr] = val;
+            o.Opm(adr, val);
+        }
+
+        /// <summary>원본 mdx_parse_mml_ym2151_async 한 번 (한 틱). 끝이면 false.</summary>
+        public bool Tick()
+        {
+            if (allFinished) return false;
+            if (fadeOut > 0)
+            {
+                if (fadeOutWait == 0) fadeOutWait = fadeOut;
+                fadeOutWait--;
+                if (fadeOutWait == 0) masterVolume--;
+                if (masterVolume == 0) return false;
+            }
+            fmMaster = MasterVolTable[Math.Max(0, Math.Min(127, masterVolume * 127 / 127))];
+            int pm = masterVolume * 127 / 127;
+            if (pm != pcmMaster) { o.Pcm(Pcm8Chip.Op.Master, 0, pm); pcmMaster = pm; }
+
+            allFinished = true;
+            int infinite = 32767;
+            for (int i = 0; i < tracks; i++)
+            {
+                var t = tr[i];
+                if (t.WaitingSync) continue;
+                long count = t.Counter;
+                if (count < 0) continue;
+                allFinished = false;
+                t.Gate--;
+                if (t.Gate == 0) NoteOff(i);
+                if (i < 8) SetFreqVolume(i);
+                count--;
+                int guard = 0;
+                while (count == 0)
                 {
-                    int v = B(1);
-                    t.VolDirect = (v & 0x80) != 0;
-                    t.Vol = t.VolDirect ? v & 0x7F : v & 15;
-                    t.P += 2; WriteVolume(t, h, w, true); return true;
+                    count = NewEvent(i);
+                    if (++guard > 100000) { count = -1; break; }   // 원본에 없음: 쉼 없는 되풀이 (원본은 멈춤)
                 }
-            case 0xFA: case 0xF9:
+                t.Counter = count;
+                if (infinite > t.InfiniteLoops) infinite = t.InfiniteLoops;
+            }
+            if (maxLoops > 0 && infinite >= maxLoops) fadeOut = 5;
+            return true;
+        }
+
+        private int NewEvent(int t)
+        {
+            var w = tr[t];
+            int ptr = w.Ptr, count = 0, follower = 0;
+            int c = D(ptr);
+            if (c <= 0x7f)
+            {
+                NoteOff(t);
+                count = c + 1;
+                w.Gate = count + 1;
+            }
+            else if (c <= 0xdf)
+            {
+                NoteOnCmd(t, c);
+                count = D(ptr + 1) + 1;
+                Quantize(t, count);
+                follower = 1;
+            }
+            else
+            {
+                switch (c)
                 {
-                    bool up = c == 0xF9;
-                    if (t.VolDirect) t.Vol = Math.Max(0, Math.Min(127, t.Vol + (up ? -1 : 1)));
-                    else t.Vol = Math.Max(0, Math.Min(15, t.Vol + (up ? 1 : -1)));
-                    t.P += 1; WriteVolume(t, h, w, true); return true;
+                    case 0xff: if (D(ptr + 1) >= 2) Tempo = D(ptr + 1); follower = 1; break;
+                    case 0xfe:
+                        if (t < 8) SetReg(D(ptr + 1), D(ptr + 2));
+                        if (D(ptr + 1) == 0x12) Tempo = D(ptr + 2);
+                        follower = 2; break;
+                    case 0xfd: SetVoice(t, D(ptr + 1)); follower = 1; break;
+                    case 0xfc: SetPhase(t, D(ptr + 1)); follower = 1; break;
+                    case 0xfb: SetVolume(t, D(ptr + 1)); follower = 1; break;
+                    case 0xfa: DecVolume(t); break;
+                    case 0xf9: IncVolume(t); break;
+                    case 0xf8:
+                        {
+                            int v = D(ptr + 1);
+                            if (v < 9) { w.Q1 = v; w.Q2 = 0; } else { w.Q1 = 8; w.Q2 = 0x100 - v; }
+                            follower = 1; break;
+                        }
+                    case 0xf7: w.KeyoffDisable = true; break;
+                    case 0xf6:
+                        w.SetLc(w.LoopDepth, D(ptr + 1));
+                        if (w.LoopDepth < 1024) w.LoopDepth++;
+                        follower = 2; break;
+                    case 0xf5:
+                        {
+                            int i = w.LoopDepth - 1;
+                            int v = w.Lc(i) - 1;
+                            w.SetLc(i, v);
+                            if (v == 0) { if (--w.LoopDepth < 0) w.LoopDepth = 0; }
+                            else if (D(ptr + 1) >= 0x80) ptr = ptr + 2 - (0x10000 - (D(ptr + 1) * 256 + D(ptr + 2))) - 2;
+                            else ptr = ptr + 2 + D(ptr + 1) * 256 + D(ptr + 2) - 2;
+                            follower = 2; break;
+                        }
+                    case 0xf4:
+                        if (w.Lc(w.LoopDepth - 1) == 1)
+                        {
+                            if (--w.LoopDepth < 0) w.LoopDepth = 0;
+                            ptr = ptr + 2 + D(ptr + 1) * 256 + D(ptr + 2) - 2 + 2;
+                        }
+                        follower = 2; break;
+                    case 0xf3:
+                        if (t < 8)
+                        {
+                            int v = D(ptr + 1) * 256 + D(ptr + 2);
+                            if (D(ptr + 1) >= 0x80) v -= 0x10000;
+                            w.Detune = v;
+                            SetDetune(t, v);
+                        }
+                        follower = 2; break;
+                    case 0xf2:
+                        if (t < 8)
+                        {
+                            int v = D(ptr + 1) * 256 + D(ptr + 2);
+                            if (D(ptr + 1) >= 0x80) v -= 0x10000;
+                            w.Portament = v;
+                            opm[t].Portament = v; opm[t].Step = 0;
+                        }
+                        follower = 2; break;
+                    case 0xf1:
+                        if (D(ptr + 1) == 0) { count = -1; NoteOff(t); follower = 1; }
+                        else { ptr = ptr + 2 - (0x10000 - (D(ptr + 1) * 256 + D(ptr + 2))) - 2; w.InfiniteLoops++; follower = 2; }
+                        break;
+                    case 0xf0: follower = 1; break;
+                    case 0xef: { int n = D(ptr + 1); if (n < 16) tr[n].WaitingSync = false; follower = 1; break; }
+                    case 0xee: w.WaitingSync = true; count = 1; break;
+                    case 0xed:
+                        if (t >= 8) o.Pcm(Pcm8Chip.Op.Freq, t - 8, D(ptr + 1));
+                        else Reg(0x0f, D(ptr + 1));
+                        follower = 1; break;
+                    case 0xec:
+                        if (D(ptr + 1) == 0x80 || D(ptr + 1) == 0x81) { w.PLfo = D(ptr + 1) == 0x81; PlfoToOpm(t); follower = 1; }
+                        else
+                        {
+                            int v1 = D(ptr + 1), tt = D(ptr + 2) * 256 + D(ptr + 3), d = D(ptr + 4) * 256 + D(ptr + 5);
+                            if (d >= 0x8000) d -= 0x10000;
+                            if (v1 > 4) d *= 256;
+                            w.PForm = v1; w.PClock = tt; w.PDepth = d; w.PLfo = true;
+                            PlfoToOpm(t);
+                            follower = 5;
+                        }
+                        break;
+                    case 0xeb:
+                        if (D(ptr + 1) == 0x80 || D(ptr + 1) == 0x81) { w.ALfo = D(ptr + 1) == 0x81; follower = 1; }
+                        else
+                        {
+                            int d = D(ptr + 4) * 256 + D(ptr + 5);
+                            if (D(ptr + 4) >= 0x80) d -= 0x10000;
+                            w.AForm = D(ptr + 1); w.AClock = D(ptr + 2) * 256 + D(ptr + 3); w.ADepth = d; w.ALfo = true;
+                            follower = 5;
+                        }
+                        if (t < 8) { var a = opm[t].Alfo; a.Flag = w.ALfo; a.Form = w.AForm; a.Clock = w.AClock; a.Depth = w.ADepth; }   // 원본도 저장만 (소리에 안 씀)
+                        break;
+                    case 0xea:
+                        if (D(ptr + 1) == 0x80 || D(ptr + 1) == 0x81)
+                        {
+                            w.HLfo = D(ptr + 1) == 0x81;
+                            if (t < 8) { opm[t].HlfoFlag = w.HLfo; Reg(0x38 + t, w.HLfo ? opm[t].HlfoVal : 0); }
+                            follower = 1;
+                        }
+                        else
+                        {
+                            if (t < 8) SetHlfo(t, D(ptr + 1), D(ptr + 2), D(ptr + 3), D(ptr + 4), D(ptr + 5));
+                            follower = 5;
+                        }
+                        break;
+                    case 0xe9: w.LfoDelay = D(ptr + 1); if (t < 8) opm[t].LfoDelay = D(ptr + 1); follower = 1; break;
+                    case 0xe8: break;
+                    case 0xe7:
+                        if (D(ptr + 1) == 0) { follower = 1; fadeOut = 5 + 1; }
+                        else { follower = 2; fadeOut = D(ptr + 2) + 1; }
+                        break;
+                    default: count = -1; break;
                 }
-            case 0xF8: t.Q = B(1); t.P += 2; return true;
-            case 0xF7: t.TieNext = true; t.P += 1; return true;
-            case 0xF6: t.Repeat[p + 2] = Math.Max(1, B(1)); t.P += 3; return true;
-            case 0xF5:
+            }
+            w.Ptr = ptr + 1 + follower;
+            return count;
+        }
+
+        private void NoteOff(int t)
+        {
+            var w = tr[t];
+            if (!w.KeyoffDisable)
+            {
+                w.Note = -1;
+                if (t < 8) { opm[t].NoteOn = 0; opm[t].Portament = 0; }
+                else o.Pcm(Pcm8Chip.Op.NoteOff, t - 8, 0);
+            }
+            w.KeyoffDisable = false;
+        }
+
+        private void NoteOnCmd(int t, int note)
+        {
+            var w = tr[t];
+            note -= 0x80;
+            w.Note = note;
+            if (w.Phase == 0) return;
+            if (t < 8) { FmNoteOn(t, note); return; }
+            PcmTracksUsed = true;
+            if (note < MdxPdx.Tones && pdx != null) o.Pcm(Pcm8Chip.Op.NoteOn, t - 8, note + w.Voice * MdxPdx.Tones);
+        }
+
+        private void Quantize(int t, int count)
+        {
+            var w = tr[t];
+            int gate;
+            if (w.KeyoffDisable) { gate = count + 2; w.KeyoffDisable = false; }
+            else if (w.Q2 > 0) { gate = count - w.Q2; if (gate <= 0) gate = 1; }
+            else gate = count * w.Q1 / 8;
+            if (gate + 1 < count) gate++;
+            w.Gate = gate;
+        }
+
+        private void SetPhase(int t, int val)
+        {
+            tr[t].Phase = val;
+            if (t < 8)
+            {
+                int v = val < 0 ? 0 : val > 3 ? 3 : val;
+                if (opm[t].Pan != v) Reg(0x20 + t, (regMap[0x20 + t] & 0x3f) + (v << 6));
+                opm[t].Pan = v;
+            }
+            else o.Pcm(Pcm8Chip.Op.Pan, 0, val);
+            if (val == 0)
+            {
+                if (t < 8) { opm[t].NoteOn = 0; opm[t].Portament = 0; }
+                else o.Pcm(Pcm8Chip.Op.NoteOff, t - 8, 0);
+            }
+        }
+
+        private void VolumeOut(int t, int v)
+        {
+            if (t < 8) opm[t].Volume = v < 0 ? 0 : v > 127 ? 127 : v;
+            else o.Pcm(Pcm8Chip.Op.Volume, t - 8, v);
+        }
+
+        private void SetVolume(int t, int val)
+        {
+            var w = tr[t];
+            int v; bool m;
+            if (val < 0x10) { w.VolumeNormal = val; v = VolConv[val]; m = true; }
+            else if (val >= 0x80) { v = 255 - val; m = false; }
+            else { v = 0; m = false; }
+            w.Volume = v;
+            w.LastVolumeNormal = m;
+            VolumeOut(t, v);
+        }
+
+        private void IncVolume(int t)
+        {
+            var w = tr[t];
+            if (w.LastVolumeNormal) { if (++w.VolumeNormal > 0x0f) w.VolumeNormal = 0x0f; w.Volume = VolConv[w.VolumeNormal]; }
+            else if (++w.Volume > 0x7f) w.Volume = 0x7f;
+            VolumeOut(t, w.Volume);
+        }
+
+        private void DecVolume(int t)
+        {
+            var w = tr[t];
+            if (w.LastVolumeNormal) { if (--w.VolumeNormal < 0) w.VolumeNormal = 0; w.Volume = VolConv[w.VolumeNormal]; }
+            else if (--w.Volume < 0) w.Volume = 0;
+            VolumeOut(t, w.Volume);
+        }
+
+        private void SetVoice(int t, int val)
+        {
+            if (t > 7 && val >= MdxPdx.Banks) return;
+            tr[t].Voice = val;
+            if (t >= 8) return;
+            var v = voice[val];
+            var w = opm[t];
+            int j = regMap[0x20 + t];
+            Reg(0x20 + t, (j & 0xc0) + v[1]);
+            w.Algorithm = v[1] & 7;
+            w.SlotMask = v[2];
+            for (int i = 0; i < 4; i++)
+            {
+                int r = t + i * 8;
+                Reg(0x40 + r, v[3 + i]);
+                Reg(0x80 + r, v[11 + i]);
+                Reg(0xa0 + r, v[15 + i]);
+                Reg(0xc0 + r, v[19 + i]);
+                Reg(0xe0 + r, v[23 + i]);
+                w.TotalLevel[i] = 127 - v[7 + i];
+                Reg(0x60 + r, IsVolSet[w.Algorithm, i] == 0 ? v[7 + i] & 0x7f : 127);
+            }
+        }
+
+        private void SetDetune(int t, int val)
+        {
+            opm[t].DetOct = val / (64 * 12);
+            opm[t].DetScale = (val / 64) % 12;
+            opm[t].DetDetune = val % 64;
+        }
+
+        private void SetReg(int adr, int val)
+        {
+            Reg(adr, val);
+            if (adr >= 0x60 && adr < 0x80 && val < 128) opm[(adr - 0x60) / 4].TotalLevel[(adr - 0x60) % 4] = 127 - val;
+            if (adr >= 0x20 && adr < 0x28) opm[adr - 0x20].Pan = (val & 0xc0) >> 6;
+        }
+
+        private void PlfoToOpm(int t)
+        {
+            if (t >= 8) return;
+            var w = tr[t];
+            var l = opm[t].Plfo;
+            l.Flag = w.PLfo; l.Form = w.PForm; l.Clock = w.PClock; l.Depth = w.PDepth;
+            opm[t].LfoStep = 0;
+        }
+
+        private void SetHlfo(int t, int v1, int v2, int v3, int v4, int v5)
+        {
+            hlfo.Form = v1 & 0x03; hlfo.Clock = v2; hlfo.Depth = v3 | 0x80; hlfo.Depth2 = v4 & 0x7f;
+            Reg(0x1b, hlfo.Form); Reg(0x18, hlfo.Clock); Reg(0x19, hlfo.Depth); Reg(0x19, hlfo.Depth2);
+            hlfoSync = (v1 & 0x40) != 0;
+            opm[t].HlfoFlag = true;
+            opm[t].HlfoVal = v5;
+            Reg(0x38 + t, v5);
+        }
+
+        private void FmNoteOn(int t, int n)
+        {
+            var w = opm[t];
+            if (w.Step != 0) w.Portament = 0;
+            if (w.NoteOn == 0) { w.Step = 0; w.LfoStep = 0; }
+            w.Note = n;
+            w.NoteOn = 1;
+            w.FreqReg[0] = w.FreqReg[1] = w.FreqReg[2] = -1;
+            Reg(0x1b, hlfo.Form); Reg(0x18, hlfo.Clock); Reg(0x19, hlfo.Depth); Reg(0x19, hlfo.Depth2);
+            if (w.HlfoFlag && hlfoSync) { Reg(0x01, 0x02); Reg(0x01, 0x00); }
+            FreqWrite(t);
+            VolumeWrite(t);
+        }
+
+        private void SetFreqVolume(int t)
+        {
+            opm[t].Step++;
+            opm[t].LfoStep++;
+            FreqWrite(t);
+            VolumeWrite(t);
+        }
+
+        private void FreqWrite(int t)
+        {
+            var w = opm[t];
+            int ofsO = w.DetOct, ofsS = w.DetScale, ofsF = w.DetDetune, c;
+            long f;
+            if (w.Portament != 0)
+            {
+                f = w.Portament * w.Step / 256;
+                Carry(ref ofsO, ref ofsS, ref ofsF, f);
+            }
+            int d = w.LfoStep - w.LfoDelay;
+            if (w.Plfo.Flag && d >= 0)
+            {
+                var l = w.Plfo;
+                int cl;
+                switch (l.Form)
                 {
-                    int tgt = p + 3 + S16(1);
-                    int key = tgt - 1;
-                    int left = t.Repeat.TryGetValue(key, out int r) ? r - 1 : 0;
-                    t.Repeat[key] = left;
-                    t.P = left > 0 ? tgt : p + 3;
-                    return true;
+                    case 0: case 4:
+                        if (l.Clock == 0) { f = 0; break; }   // 원본은 0으로 나눔 (멈춤)
+                        cl = d % l.Clock;
+                        f = unchecked(l.Depth * cl);
+                        break;
+                    case 1: case 3: case 5: case 7:
+                        if (l.Clock == 0) { f = 0; break; }
+                        cl = d % (l.Clock * 2);
+                        f = cl < l.Clock ? l.Depth / 2 : -(l.Depth / 2);
+                        break;
+                    case 2: case 6:
+                        {
+                            int half = l.Clock / 2;
+                            if (half == 0) { f = 0; break; }
+                            cl = d % (l.Clock * 2);
+                            int cc = cl % half;
+                            switch (cl / half)
+                            {
+                                case 0: f = unchecked(l.Depth * cc); break;
+                                case 1: f = unchecked(l.Depth * (half - cc)); break;
+                                case 2: f = -unchecked(l.Depth * cc); break;
+                                case 3: f = -unchecked(l.Depth * (half - cc)); break;
+                                default: f = 0; break;
+                            }
+                            break;
+                        }
+                    default: f = 0; break;
                 }
-            case 0xF4:
-                {
-                    int tgt = p + 3 + S16(1);           // 짝 F5의 거리 바이트
-                    int f5Tgt = tgt + 2 + (short)((B(tgt - p) << 8) | B(tgt - p + 1));
-                    int key = f5Tgt - 1;
-                    bool last = t.Repeat.TryGetValue(key, out int r) && r <= 1;
-                    t.P = last ? tgt + 2 : p + 3;
-                    return true;
-                }
-            case 0xF3: t.Detune = S16(1); t.P += 3; return true;
-            case 0xF2: t.PortaNext = S16(1); t.P += 3; return true;
-            case 0xF1:
-                if (B(1) == 0) { t.Ended = true; Rest(t, w); return false; }
-                t.Loops++;
-                t.P = p + 3 + S16(1);
-                if (t.Loops >= 2) { Rest(t, w); return false; }   // 두 번 되돌아가면 멈춤 (곡 끝)
-                return true;
-            case 0xF0: t.KeyDelay = B(1); t.P += 2; return true;
-            case 0xEF:
-                {
-                    int n = B(1);
-                    if (n >= 0 && n < all.Count) { var o = all[n]; if (o.Waiting) o.Waiting = false; else o.SyncPending = true; }
-                    t.P += 2; return true;
-                }
-            case 0xEE:
-                t.P += 1;
-                if (t.SyncPending) { t.SyncPending = false; return true; }
-                t.Waiting = true; return false;
-            case 0xED:
-                if (t.Adpcm) t.AdpcmRate = B(1) & 7;
-                else if (t.Ch == 7) w.Opm(0x0F, B(1));
-                t.P += 2; return true;
-            case 0xEC: case 0xEB:
-                {
-                    var l = c == 0xEC ? t.PitchLfo : t.AmpLfo;
-                    int a = B(1);
-                    if (a == 0x80) { l.On = false; t.P += 2; return true; }
-                    if (a == 0x81) { l.On = true; t.P += 2; return true; }
-                    l.Wave = a; l.Period = (B(2) << 8) | B(3); l.Change = S16(4); l.On = true;
-                    t.P += 6; return true;
-                }
-            case 0xEA:
-                {
-                    int a = B(1);
-                    if (a == 0x80) { if (t.Ch >= 0) w.Opm(0x38 + t.Ch, 0); t.P += 2; return true; }
-                    if (a == 0x81) { if (t.Ch >= 0) w.Opm(0x38 + t.Ch, t.OpmPmsAms); t.P += 2; return true; }
-                    t.OpmLfoSync = (a & 0x40) != 0;
-                    w.Opm(0x1B, a & 3); w.Opm(0x18, B(2)); w.Opm(0x19, B(3) | 0x80); w.Opm(0x19, B(4) & 0x7F);
-                    t.OpmPmsAms = B(5);
-                    if (t.Ch >= 0) w.Opm(0x38 + t.Ch, t.OpmPmsAms);
-                    t.P += 6; return true;
-                }
-            case 0xE9: t.LfoDelay = B(1); t.P += 2; return true;
-            case 0xE8: t.P += 1; return true;
-            case 0xE7: t.P += B(1) == 0x01 ? 3 : 2; return true;
-            default: t.Ended = true; Rest(t, w); return false;
+                f /= 256;
+                Carry(ref ofsO, ref ofsS, ref ofsF, f);
+            }
+            int kf = ofsF;
+            c = 0;
+            while (kf > 63) { kf -= 64; c++; }
+            while (kf < 0) { kf += 64; c--; }
+            int scale = c + (w.Note % 12) + ofsS;
+            c = 0;
+            while (scale > 11) { scale -= 12; c++; }
+            while (scale < 0) { scale += 12; c--; }
+            scale = NoteCode[scale];
+            int oct = c + (w.Note / 12) + ofsO;
+            if (oct > 7) oct = 7; else if (oct < 0) oct = 0;
+            int key = w.NoteOn != 0 ? w.SlotMask << 3 : 0;
+            if (w.FreqReg[0] != oct * 16 + scale) { w.FreqReg[0] = oct * 16 + scale; Reg(0x28 + t, w.FreqReg[0]); }
+            if (w.FreqReg[1] != kf * 4) { w.FreqReg[1] = kf * 4; Reg(0x30 + t, w.FreqReg[1]); }
+            if (w.FreqReg[2] != key + t) { w.FreqReg[2] = key + t; Reg(0x08, w.FreqReg[2]); }
+        }
+
+        /// <summary>원본의 1/64 반음 값 f를 디튠 · 음 · 옥타브에 더함 (원본 셈 그대로).</summary>
+        private static void Carry(ref int ofsO, ref int ofsS, ref int ofsF, long f)
+        {
+            ofsF += (int)(f % 64);
+            int c = 0;
+            while (ofsF > 63) { ofsF -= 64; c++; }
+            while (ofsF < 0) { ofsF += 64; c--; }
+            ofsS += c + (int)((f / 64) % 12);
+            c = 0;
+            while (ofsS > 11) { ofsS -= 12; c++; }
+            while (ofsS < 0) { ofsS += 12; c--; }
+            ofsO += c + (int)(f / (64 * 12));
+        }
+
+        private void VolumeWrite(int t)
+        {
+            var w = opm[t];
+            for (int i = 0; i < 4; i++)
+            {
+                if (IsVolSet[w.Algorithm, i] == 0) continue;
+                int vol = fmMaster * w.Volume * w.TotalLevel[i] / 127 / 127;
+                if (vol > 127) vol = 127;
+                if (vol < 0) vol = 0;
+                Reg(0x60 + t + i * 8, 127 - vol);
+            }
         }
     }
 
     private static int U16(byte[] d, int o) { return o + 1 < d.Length ? (d[o] << 8) | d[o + 1] : 0; }
-    private static uint U32(byte[] d, int o) { return o + 3 < d.Length ? (uint)((d[o] << 24) | (d[o + 1] << 16) | (d[o + 2] << 8) | d[o + 3]) : 0; }
 }

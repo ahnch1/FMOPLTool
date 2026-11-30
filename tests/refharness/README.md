@@ -47,3 +47,20 @@ zig c++ -O2 -w -include eup_compat.h -I. -I$SRC/eupmini -I$SRC/mame -I$MZ eup_ha
 - `eup_compat.h` = BSD `u_char` · `u_int`. `operator new`를 0으로 채운 메모리로 바꿨다: 원본이 장치 velocity를 초기화하지 않아 첫 음 전에 CC7이 오면 쓰레기 값으로 TL을 쓴다 (소리에는 차이 없음 — 음을 낼 때 TL을 다시 씀).
 - 진짜 칩 판 (FM + PCM 섞인 출력, 크기 비교용): `eup_harness.cpp eup_stub_full.cpp` + 원본 `opn2.c` · `mame/fmopn.c` (`zig cc -include stdint.h -DSNDDEV_SELECT -DSNDDEV_YM2612 -Wno-implicit-function-declaration`). `--eupfm 곡 출력.raw 초` (이 프로그램 YM2612만)와 RMS를 견주어 `EupPcmChip.FmBalance` (0.735)를 정했다.
 - 2026-11-30: 시험 곡 5개 (실제 음색 glyph.FMB · albus.PMB) 모두 60초까지 기록 · PCM이 표본 하나까지 같음 → SelfTest `EupTests.Refs`에 SHA.
+
+## MDX (mdxplay, M3-5)
+
+원본 = `_incoming/modizer-master/libs/mdxplay` (C). 원본이 `#include "../../../../src/ModizerVoicesData.h"`로 modizer 폴더 밖을 가리키므로 소스를 임시 폴더 `B/l1/l2/l3/mdxplay`에 복사하고 `B/src`에 `ModizerVoicesData.h` · `ModizerConstants.h`를 둔다. `mdx_compat/`에 빈 `iconv.h` · `sys/ioctl.h`. pcm8.c는 PCM8 부름을 기록하려고 이름을 바꿔 따로 빌드:
+
+```
+M=B/l1/l2/l3/mdxplay
+F="-O2 -w -include stdint.h -Wno-implicit-function-declaration -Imdx_compat -I$M -IB/src"
+zig cc $F -c $M/pcm8.c -Dpcm8_note_on=real_pcm8_note_on -Dpcm8_note_off=real_pcm8_note_off -Dpcm8_set_volume=real_pcm8_set_volume \
+  -Dpcm8_set_pan=real_pcm8_set_pan -Dpcm8_set_pcm_freq=real_pcm8_set_pcm_freq -Dpcm8_set_master_volume=real_pcm8_set_master_volume -o B/pcm8.o
+zig cc $F mdx_harness.c $M/mdxfile.c $M/pdxfile.c $M/mdxmml_ym2151.c $M/mdx2151.c B/pcm8.o -o mdxref.exe
+```
+
+- `mdxref.exe 곡.mdx 출력.txt 초 [출력.pcm 또는 -] [PDX]`: OPM 쓰기 `w 레지스터 값` (16진), PCM8 부름 `pn 채널 음색` · `pf` · `pv` · `pp` · `pr` · `pm` (주 음량, 바뀔 때만), 틱마다 `t 템포 표본위치`, PCM8만 섞은 44,100Hz 스테레오 16bit (YM2151 자리는 쓰기를 적고 0을 냄). 원본 동기 판 (mdx_parse_mml_ym2151)과 같은 시간 격자 (틱 → µs 정수 누적 → 1ms = 44표본씩), 되풀이 페이드 끔. 원본 mdxfile.c가 `fopen "r"`이라 윈도에서는 `_fmode = _O_BINARY` (0x1A에서 읽기가 멈춤).
+- C# 쪽: `--mdxtrace 폴더 출력폴더 [초]` (폴더 안 MDX 모두 + `list.txt` = 곡|PDX|이름; 기준 줄의 표본위치를 지우고 견줌), `--mdxpcm 기준기록.txt PDX 출력.pcm` (기준 기록의 PCM8 부름을 그 표본위치에 `Pcm8Chip`으로), `--mdxfm 곡 출력.raw 초` (이 프로그램 YM2151, 62,500Hz).
+- 진짜 칩 판 (FM × 750/1024 섞인 출력, 크기 비교용): `-DMDX_REAL_OPM` + 원본 `mdx_ym2151.c`.
+- 2026-11-30: hoot X68k zip 7개의 MDX 55곡 120초 기록 모두 같음, PCM8 곡 37개 60초 PCM 출력 모두 같음 → SelfTest `MdxTests.Refs`에 4곡 SHA. FM 크기: 6곡 RMS 비 (이 프로그램 ÷ 원본) 0.978~1.044 → `Pcm8Chip.FmBalance` = 1.

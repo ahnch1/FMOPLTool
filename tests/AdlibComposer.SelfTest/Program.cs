@@ -167,6 +167,9 @@ public static class Program
         if (args.Length > 1 && args[0] == "--eupmake") return EupTests.Make(args[1]);
         if (args.Length > 2 && args[0] == "--euptrace") return EupTests.TraceCli(args);
         if (args.Length > 2 && args[0] == "--eupfm") return EupTests.FmCli(args);
+        if (args.Length > 2 && args[0] == "--mdxtrace") return MdxTests.TraceCli(args);
+        if (args.Length > 3 && args[0] == "--mdxpcm") return MdxTests.PcmCli(args);
+        if (args.Length > 3 && args[0] == "--mdxfm") return MdxTests.FmCli(args);
         if (args.Length > 2 && args[0] == "--ppz8mix")
         {
             // ppz8_mixtest.c와 비교용: --ppz8mix 묶음.pzi|pvi 출력
@@ -213,6 +216,7 @@ public static class Program
             // modizer 대조 형식만 (docs/modizer-plan.md)
             ModizerFormatTests.Run(Check);
             EupTests.Run(Check);
+            MdxTests.Run(Check);
             Console.WriteLine();
             Console.WriteLine("passed=" + passed + " failed=" + failed);
             return failed == 0 ? 0 : 1;

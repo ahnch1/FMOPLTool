@@ -49,7 +49,7 @@ internal sealed class AppSettings
     public ChipSound MidiChipSound { get; set; } = ChipSound.PsgScc;
     /// <summary>MIDI FM용 GM 뱅크 (GENMIDI.OP2 또는 BNK). 비우면 뱅크 폴더의 GENMIDI.OP2, 없으면 기본 뱅크를 이름으로 맞춤.</summary>
     public string MidiBank { get; set; } = "";
-    /// <summary>MIDI 모듈 규격: true = Roland MT-32 (에뮬레이터 + ROM, 없으면 GM으로 대응), false = General MIDI.</summary>
+    /// <summary>소리 스타일 "Roland MT-32": MIDI를 모두 MT-32 에뮬레이터로 (ROM이 없으면 원래 소리). 곡이 GM용인지 MT-32용인지는 곡에서 알아본다.</summary>
     public bool MidiMt32 { get; set; }
     /// <summary>MT-32 ROM 폴더 (MT32_CONTROL.ROM + MT32_PCM.ROM 등, 사용자가 넣는다). 저장 값(상대/절대).</summary>
     public string Mt32RomFolder { get; set; } = DefaultMt32RomFolder;
@@ -151,9 +151,10 @@ internal sealed class AppSettings
                             s.MidiWindowsSynth = value.Equals("windows", StringComparison.OrdinalIgnoreCase);
                             s.MidiChipSynth = ChipMidiSynth.TryParse(value, out var chipSound);
                             s.MidiChipSound = chipSound;
+                            if (value.Equals("mt32", StringComparison.OrdinalIgnoreCase)) s.MidiMt32 = true;
                             break;
                         case "midibank": s.MidiBank = value; break;
-                        case "midimodule": s.MidiMt32 = value.Equals("mt32", StringComparison.OrdinalIgnoreCase); break;
+                        case "midimodule": if (value.Equals("mt32", StringComparison.OrdinalIgnoreCase)) s.MidiMt32 = true; break;   // 옛 설정 (v2.5부터는 MidiSynth=mt32)
                         case "mt32romfolder": s.Mt32RomFolder = value; break;
                         case "bankfolder": s.BankFolder = value; break;
                         case "defaultbank": s.DefaultBank = value; break;
@@ -211,11 +212,10 @@ internal sealed class AppSettings
         sb.AppendLine("LoadDefaultBank=" + (LoadDefaultBank ? "true" : "false"));
         sb.AppendLine("; OplEmulator = builtin | nuked (Nuked OPL3, cycle-accurate)");
         sb.AppendLine("OplEmulator=" + (UseNukedOpl ? "nuked" : "builtin"));
-        sb.AppendLine("; MidiSynth = fm | windows | psg (8-bit PSG) | chip (8-bit PSG + SCC) | fmpac (MSX FM-PAC) | pce (PC Engine) | nes (NES) | md (Mega Drive) | gb (Game Boy) | snes (Super Famicom), MidiBank = GENMIDI.OP2 or BNK for FM (empty = GENMIDI.OP2 in BankFolder or resource, else default bank by name)");
-        sb.AppendLine("MidiSynth=" + (MidiChipSynth ? ChipMidiSynth.Key(MidiChipSound) : MidiWindowsSynth ? "windows" : "fm"));
+        sb.AppendLine("; MidiSynth = sound style: fm (original sound — MT-32 songs use the MT-32 emulator when ROMs exist) | windows | mt32 (every MIDI through the MT-32 emulator) | psg (8-bit PSG) | chip (8-bit PSG + SCC) | fmpac (MSX FM-PAC) | pce (PC Engine) | nes (NES) | md (Mega Drive) | gb (Game Boy) | snes (Super Famicom)");
+        sb.AppendLine("; MidiBank = GENMIDI.OP2 or BNK for FM (empty = GENMIDI.OP2 in BankFolder or resource, else default bank by name). GM / MT-32 is detected per song (SysEx), no setting.");
+        sb.AppendLine("MidiSynth=" + SoundStyle.Key(this));
         sb.AppendLine("MidiBank=" + MidiBank);
-        sb.AppendLine("; MidiModule = gm | mt32 (Roland MT-32 via Munt emulator; needs ROM files in Mt32RomFolder)");
-        sb.AppendLine("MidiModule=" + (MidiMt32 ? "mt32" : "gm"));
         sb.AppendLine("Mt32RomFolder=" + Mt32RomFolder);
         sb.AppendLine("; Jukebox: JukeboxTone = standard | raw, JukeboxSpeaker = default | vintage");
         sb.AppendLine("JukeboxTone=" + (JukeboxRawTone ? "raw" : "standard"));

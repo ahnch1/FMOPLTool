@@ -83,6 +83,17 @@ public static class MidiTests
         check("MT-32 without emulator: program mapped to GM", em.ActiveMidiSynth == MidiSynth.Fm && states[1].Instrument == GeneralMidi.ProgramNames[GeneralMidi.Mt32ToGm[40]],
             em.ActiveMidiSynth + " / " + states[1].Instrument);
         check("MT-32 → GM table: strings, harp, piano", GeneralMidi.Mt32ToGm[48] == 48 && GeneralMidi.Mt32ToGm[0] == 0 && GeneralMidi.Mt32ToGm.Length == 128);
+        // v2.5 소리 스타일 하나: 8-bit로 MT-32 곡을 내도 음색 번호를 GM에 맞춘다 (예전엔 8-bit이면 모듈을 GM으로 둬 MT-32 번호를 GM 악기로 냈음)
+        var ec = new AudioEngine { MidiSynth = MidiSynth.Chip, MidiModule = MidiModule.Mt32 };
+        ec.PlayMidi(mtSong);
+        ec.Render(buf, 4410);
+        ec.GetVoiceStates(states);
+        check("Sound style 8-bit + MT-32 song: program mapped to GM", ec.ActiveMidiSynth == MidiSynth.Chip && states[1].Instrument == GeneralMidi.ProgramNames[GeneralMidi.Mt32ToGm[40]],
+            ec.ActiveMidiSynth + " / " + states[1].Instrument);
+        var eg = new AudioEngine { MidiBank = bank, MidiSynth = MidiSynth.Mt32 };
+        eg.PlayMidi(mtSong);
+        eg.Render(buf, 4410);
+        check("Sound style MT-32 without emulator falls back to OPL FM", eg.ActiveMidiSynth == MidiSynth.Fm, eg.ActiveMidiSynth.ToString());
 
         // ---- MT-32 에뮬레이터 (mt32emu.dll + _incoming의 ROM이 있을 때)
         string ver = Mt32Emu.LibraryVersion();
@@ -103,6 +114,14 @@ public static class MidiTests
                 var b32 = new short[44100];
                 e32.Render(b32, b32.Length);
                 check("MT-32 emulator plays (" + rom + ")", e32.ActiveMidiSynth == MidiSynth.Mt32 && Rms(b32) > 100, Rms(b32).ToString("0"));
+                // 소리 스타일: MT-32을 고르면 GM 곡도 에뮬레이터로, 8-bit을 고르면 MT-32 곡도 8-bit으로 (에뮬레이터가 가로채지 않음)
+                e32.MidiModule = MidiModule.Gm; e32.MidiSynth = MidiSynth.Mt32;
+                e32.PlayMidi(mtSong); e32.Render(b32, 4410);
+                bool styleMt32 = e32.ActiveMidiSynth == MidiSynth.Mt32;
+                e32.MidiModule = MidiModule.Mt32; e32.MidiSynth = MidiSynth.Chip;
+                e32.PlayMidi(mtSong); e32.Render(b32, 4410);
+                check("Sound style with emulator open: MT-32 style → emulator, 8-bit style stays 8-bit", styleMt32 && e32.ActiveMidiSynth == MidiSynth.Chip, styleMt32 + " / " + e32.ActiveMidiSynth);
+                e32.MidiSynth = MidiSynth.Fm;
                 foreach (var p in Directory.GetFiles(inc).Where(MidiFiles.IsMidi).OrderBy(x => x).Take(3))
                 {
                     var ms = MidiFiles.Load(p);

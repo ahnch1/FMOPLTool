@@ -68,6 +68,7 @@ internal sealed class WideDeck : LinearLayout
         // ---------------------------------------------------------------- 맨 위 막대: 음색 · 스피커 · 원래 소리 | MIDI 신디 · 모듈 | 설정 (Windows ControlBar)
         var bar = new FlowRow(c, Dp(14), Dp(0));
         syncSound = SoundControls.Add(c, bar);
+        bar.AddView(DeckButton(c, "🎹 Piano", delegate { PianoRequested?.Invoke(); }));   // 터치 건반 (PianoActivity)
         var settingsButton = DeckButton(c, "⚙ 설정", delegate { SettingsRequested?.Invoke(); });
         bar.AddView(settingsButton);
         AddView(bar, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(4) });
@@ -165,6 +166,8 @@ internal sealed class WideDeck : LinearLayout
     }
 
     public event Action SettingsRequested;
+    /// <summary>[🎹 Piano]: 터치 건반 화면.</summary>
+    public event Action PianoRequested;
     private readonly Action syncSound;
     private readonly TextView lyricsFileText;
     private readonly JukeboxStage stage;

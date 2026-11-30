@@ -187,6 +187,7 @@ public class MainActivity : Activity
         repeat.CheckedChange += (s, e) => prefs.Edit().PutBoolean(PrefRepeat, e.IsChecked).Apply();
         opts.AddView(autoNext);
         opts.AddView(repeat);
+        opts.AddView(SmallButton("🎹 Piano", delegate { OpenPiano(); }));   // 터치 건반 (PianoActivity)
         deck.AddView(opts);
 
         // 속도 · 키, MIDI 신디 · 거친 음색 · 그 시절 스피커 (세로 화면)
@@ -216,6 +217,7 @@ public class MainActivity : Activity
         wide.PlayPause += TogglePlay;
         wide.StopPressed += () => { if (!busy) { AppEnv.Session.Stop(); Refresh(); } };
         wide.SettingsRequested += ShowSettings;
+        wide.PianoRequested += OpenPiano;
         wide.AutoNext.Checked = autoNext.Checked;
         wide.Repeat.Checked = repeat.Checked;
         wide.AutoNext.CheckedChange += (s, e) => { if (autoNext.Checked != e.IsChecked) autoNext.Checked = e.IsChecked; };
@@ -484,6 +486,13 @@ public class MainActivity : Activity
     }
 
     private int Dp(int v) { return (int)(v * Resources.DisplayMetrics.Density + 0.5f); }
+
+    /// <summary>터치 건반 화면 (Jukebox 곡은 그 화면이 멈춘다). 곡을 여는 중이면 기다린다.</summary>
+    private void OpenPiano()
+    {
+        if (busy) return;
+        StartActivity(new Intent(this, typeof(PianoActivity)));
+    }
 
     // ================================================================ 저장소 권한
 

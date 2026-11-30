@@ -54,6 +54,8 @@ internal sealed class MainForm : Form
     /// <summary>Hoot 페이지: Jukebox와 같은 JukeboxView (왼쪽 = hoot 목록). hoot 목록은 처음 이 페이지를 열 때 읽는다.</summary>
     private readonly JukeboxView hootJukebox;
     private readonly HootBrowser hootBrowser;
+    /// <summary>Piano 페이지 (Jukebox와 Hoot 사이): GM · MT-32 · BNK 악기로 건반 연주.</summary>
+    private readonly PianoView pianoView;
     /// <summary>왼쪽 목록 자리: Jukebox · 나머지 페이지 = 공용 폴더 / 파일 목록, Hoot = hoot 목록.</summary>
     private readonly Panel leftHost = new Panel();
     /// <summary>
@@ -111,6 +113,7 @@ internal sealed class MainForm : Form
         jukebox = new JukeboxView(ws, delegate { return settings; }, TryOpenAudio, browser) { Dock = DockStyle.Fill };
         jukebox.PreferencesRequested += ShowPreferences;
         player = jukebox;
+        pianoView = new PianoView(ws, delegate { return settings; }, TryOpenAudio, jukebox.MidiGmBank) { Dock = DockStyle.Fill, Visible = false };
         hootBrowser = new HootBrowser(delegate { return settings; }) { Dock = DockStyle.Fill, Visible = false };
         hootJukebox = new JukeboxView(ws, delegate { return settings; }, TryOpenAudio, hootBrowser, hootLayout: true) { Dock = DockStyle.Fill, Visible = false };
         hootJukebox.PreferencesRequested += ShowPreferences;
@@ -135,7 +138,7 @@ internal sealed class MainForm : Form
         ws.CurrentInstrumentChanged += delegate { UpdateStatus(); };
         composer.SongModified += delegate { UpdateStatus(); };
         composer.Message += delegate (string m) { statusMain.Text = m; };
-        Deactivate += delegate { composer.ReleaseKeys(); };
+        Deactivate += delegate { composer.ReleaseKeys(); pianoView.ReleaseKeys(); };
         composer.HoverNoteChanged += delegate (int n) { statusMain.Text = n >= 0 ? "Note " + NoteHelper.Name(n) + " (" + n + ")" : ""; };
         composer.Roll.EditCursorChanged += UpdateStatus;
         instrument.InstrumentEdited += UpdateStatus;
@@ -184,7 +187,7 @@ internal sealed class MainForm : Form
         browserSplitter.MinExtra = 600;
 
         pageHost.Dock = DockStyle.Fill;
-        pageHost.Controls.AddRange(new Control[] { composer, instrument, jukebox, hootJukebox, note, orgel, trackerView, organizer, transcribe });
+        pageHost.Controls.AddRange(new Control[] { composer, instrument, jukebox, pianoView, hootJukebox, note, orgel, trackerView, organizer, transcribe });
 
         logPanel.Dock = DockStyle.Bottom;
         logPanel.Height = 140;
@@ -294,6 +297,7 @@ internal sealed class MainForm : Form
         instrument.Visible = target == AppPage.Instrument;
         jukebox.Visible = target == AppPage.Jukebox;
         hootJukebox.Visible = target == AppPage.Hoot;
+        pianoView.Visible = target == AppPage.Piano;
         // 왼쪽: Hoot = hoot 목록 (처음 열 때 읽음), 나머지 = 공용 폴더 / 파일 목록
         hootBrowser.Visible = target == AppPage.Hoot;
         browser.Visible = target != AppPage.Hoot;
@@ -321,6 +325,7 @@ internal sealed class MainForm : Form
             case AppPage.Instrument: return instrument;
             case AppPage.Jukebox: return jukebox;
             case AppPage.Hoot: return hootJukebox;
+            case AppPage.Piano: return pianoView;
             case AppPage.Note: return note;
             case AppPage.Orgel: return orgel;
             case AppPage.Tracker: return trackerView;
@@ -408,6 +413,7 @@ internal sealed class MainForm : Form
             VoiceColors.Set(settings.VoiceColors);   // Composer · Note · Jukebox가 Changed로 다시 그린다
             jukebox.SettingsChanged();
             hootJukebox.SettingsChanged();
+            pianoView.SettingsChanged();
             if (page == AppPage.Hoot || hootBrowser.Loaded) hootBrowser.EnsureLoaded();   // 목록 · 데이터 폴더가 바뀌었으면 다시 읽음 (Hoot을 연 적이 없으면 읽지 않음)
             if (f.LoadBankNow && settings.DefaultBankPath != null && File.Exists(settings.DefaultBankPath) && ConfirmDiscardBank())
             {
@@ -738,7 +744,8 @@ internal sealed class MainForm : Form
         helpMenu.DropDownItems.Insert(0, Item("Instrument Maker", delegate { ShowPage(AppPage.Instrument); }, Keys.None, "Ctrl+3"));
         helpMenu.DropDownItems.Insert(0, Item("Composer", delegate { ShowPage(AppPage.Composer); }, Keys.None, "Ctrl+2"));
         helpMenu.DropDownItems.Insert(0, Item("Jukebox", delegate { ShowPage(AppPage.Jukebox); }, Keys.None, "Ctrl+1"));
-        helpMenu.DropDownItems.Insert(1, Item("Hoot", delegate { ShowPage(AppPage.Hoot); }, Keys.None, "Ctrl+9"));
+        helpMenu.DropDownItems.Insert(1, Item("Piano", delegate { ShowPage(AppPage.Piano); }, Keys.None, "Ctrl+0"));
+        helpMenu.DropDownItems.Insert(2, Item("Hoot", delegate { ShowPage(AppPage.Hoot); }, Keys.None, "Ctrl+9"));
 
         menu.Items.AddRange(new ToolStripItem[] { fileMenu, editMenu, instOptionMenu, playMenu, displayMenu, optionsMenu, helpMenu });
         menu.MenuActivate += delegate { SyncMenus(); };
@@ -1074,6 +1081,7 @@ internal sealed class MainForm : Form
             case Keys.Control | Keys.D7: ShowPage(AppPage.Organizer); return true;
             case Keys.Control | Keys.D8: ShowPage(AppPage.Transcribe); return true;
             case Keys.Control | Keys.D9: ShowPage(AppPage.Hoot); return true;
+            case Keys.Control | Keys.D0: ShowPage(AppPage.Piano); return true;
             case Keys.Space: if (composerMode && !text) { TogglePlay(); return true; } break;
             case Keys.Shift | Keys.Space:
                 if (composerMode && !text)
@@ -1094,6 +1102,13 @@ internal sealed class MainForm : Form
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        // Piano: 피아노 키는 콤보 · 버튼 · 막대에 초점이 있어도 건반으로 (자동 반복은 PianoSession이 거른다)
+        if (page == AppPage.Piano && !(FocusedControl() is TextBoxBase) && !menu.IsDropDownOpen() && pianoView.HandleKeyDown(e))
+        {
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            return;
+        }
         if (instrumentMode && !instrument.IsEditingText && !e.Control && !e.Alt && instrument.HandleKeyDown(e.KeyCode))
         {
             e.Handled = true;
@@ -1104,6 +1119,7 @@ internal sealed class MainForm : Form
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
+        if (page == AppPage.Piano && pianoView.HandleKeyUp(e)) { e.Handled = true; return; }
         if (instrumentMode && instrument.HandleKeyUp(e.KeyCode)) e.Handled = true;
         if (composerMode && composer.HandleKeyUp(e.KeyCode)) e.Handled = true;
     }

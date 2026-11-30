@@ -15,14 +15,8 @@ internal sealed class PreferencesForm : Form
 
     private readonly AppSettings settings;
     private readonly TextBox midiBankBox = new TextBox();
+    /// <summary>소리 스타일 (Jukebox '소리' 상자와 같은 칸, <see cref="SoundStyle"/>).</summary>
     private readonly ComboBox midiSynthBox = new ComboBox();
-    /// <summary>MIDI 신디 목록의 8-bit 칸 순서 (2번째 칸부터).</summary>
-    private static readonly AdlibComposer.Audio.ChipSound[] ChipStyles =
-    {
-        AdlibComposer.Audio.ChipSound.Psg, AdlibComposer.Audio.ChipSound.PsgScc, AdlibComposer.Audio.ChipSound.FmPac,
-        AdlibComposer.Audio.ChipSound.Pce, AdlibComposer.Audio.ChipSound.Nes, AdlibComposer.Audio.ChipSound.MegaDrive, AdlibComposer.Audio.ChipSound.GameBoy, AdlibComposer.Audio.ChipSound.Snes,
-    };
-    private readonly ComboBox midiModuleBox = new ComboBox();
     private readonly TextBox mt32RomBox = new TextBox();
     private readonly TextBox karaokeBox = new TextBox();
     private readonly ListBox hootListBox = new ListBox();
@@ -98,26 +92,21 @@ internal sealed class PreferencesForm : Form
             ForeColor = Subtle, AutoSize = true, MaximumSize = new Size(700, 0), Margin = new Padding(18, 0, 0, 8)
         });
         var synthRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 4) };
-        synthRow.Controls.Add(new Label { Text = "MIDI synthesizer", AutoSize = true, Margin = new Padding(0, 6, 8, 0), Width = 170 });
+        synthRow.Controls.Add(new Label { Text = "Sound style (Jukebox)", AutoSize = true, Margin = new Padding(0, 6, 8, 0), Width = 170 });
         midiSynthBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        midiSynthBox.Items.AddRange(new object[] { "OPL FM (GM bank)", "Windows synthesizer", "8-bit PSG (GXSCC style)", "8-bit PSG + SCC (GXSCC style)", "8-bit MSX FM-PAC", "8-bit PC Engine (HES)", "8-bit NES", "8-bit Mega Drive", "8-bit Game Boy", "8-bit Super Famicom" });
-        midiSynthBox.SelectedIndex = settings.MidiChipSynth ? 2 + Array.IndexOf(ChipStyles, settings.MidiChipSound) : settings.MidiWindowsSynth ? 1 : 0;
+        midiSynthBox.Items.AddRange(new object[] { "Original sound", "Windows synthesizer", "Roland MT-32", "8-bit PSG (GXSCC style)", "8-bit PSG + SCC (GXSCC style)", "8-bit MSX FM-PAC", "8-bit PC Engine (HES)", "8-bit NES", "8-bit Mega Drive", "8-bit Game Boy", "8-bit Super Famicom" });
+        midiSynthBox.SelectedIndex = SoundStyle.Index(settings);
         midiSynthBox.Width = 260;
         synthRow.Controls.Add(midiSynthBox);
         root.Controls.Add(synthRow);
         root.Controls.Add(PathRow("MIDI FM bank (OP2 / BNK)", midiBankBox, settings.MidiBankPath ?? "", delegate { BrowseMidiBank(); }));
-        var moduleRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 4, 0, 4) };
-        moduleRow.Controls.Add(new Label { Text = "MIDI module", AutoSize = true, Margin = new Padding(0, 6, 8, 0), Width = 170 });
-        midiModuleBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        midiModuleBox.Items.AddRange(new object[] { "General MIDI (GM)", "Roland MT-32" });
-        midiModuleBox.SelectedIndex = settings.MidiMt32 ? 1 : 0;
-        midiModuleBox.Width = 200;
-        moduleRow.Controls.Add(midiModuleBox);
-        root.Controls.Add(moduleRow);
         root.Controls.Add(PathRow("MT-32 ROM folder", mt32RomBox, settings.Mt32RomFolderPath, delegate { BrowseFolder(mt32RomBox, "MT-32 ROM folder (control + PCM ROM)"); }));
         root.Controls.Add(new Label
         {
-            Text = "MT-32 uses the Munt emulator (mt32emu.dll) with your own Roland ROM files (e.g. MT32_CONTROL.ROM + MT32_PCM.ROM, or CM-32L).\nWithout ROMs, MT-32 songs play through GM (FM / Windows) with MT-32 instruments mapped to GM.",
+            Text = "One sound style for MIDI · ROL · IMS (chip logs and modules always play as recorded). Original sound = OPL as authored; MIDI on OPL FM (GM bank).\n"
+                + "Whether a MIDI song was made for GM or the Roland MT-32 is detected from the song (SysEx), so there is no module setting: MT-32 songs use the MT-32 emulator in Original sound and Roland MT-32 styles, "
+                + "and are mapped to GM instruments with the Windows synthesizer, the 8-bit styles or without ROMs.\n"
+                + "MT-32 uses the Munt emulator (mt32emu.dll) with your own Roland ROM files (e.g. MT32_CONTROL.ROM + MT32_PCM.ROM, or CM-32L). The Roland MT-32 style sends every MIDI song to it, like plugging a real MT-32 in (GM songs get MT-32 instruments).",
             ForeColor = Subtle, AutoSize = true, MaximumSize = new Size(700, 0), Margin = new Padding(0, 0, 0, 12)
         });
         root.Controls.Add(new Label
@@ -401,7 +390,6 @@ internal sealed class PreferencesForm : Form
         var d = new AppSettings();
         midiBankBox.Text = "";
         midiSynthBox.SelectedIndex = 0;
-        midiModuleBox.SelectedIndex = 0;
         mt32RomBox.Text = d.Mt32RomFolderPath;
         karaokeBox.Text = "";
         hootListBox.Items.Clear();
@@ -418,10 +406,7 @@ internal sealed class PreferencesForm : Form
         try
         {
             settings.MidiBank = midiBankBox.Text.Trim().Length == 0 ? "" : AppSettings.ToStored(SafeResolve(midiBankBox.Text));
-            settings.MidiWindowsSynth = midiSynthBox.SelectedIndex == 1;
-            settings.MidiChipSynth = midiSynthBox.SelectedIndex >= 2;
-            if (settings.MidiChipSynth) settings.MidiChipSound = ChipStyles[midiSynthBox.SelectedIndex - 2];
-            settings.MidiMt32 = midiModuleBox.SelectedIndex == 1;
+            SoundStyle.Apply(settings, midiSynthBox.SelectedIndex);
             settings.Mt32RomFolder = AppSettings.ToStored(SafeResolve(mt32RomBox.Text));
             settings.KaraokeFolder = karaokeBox.Text.Trim().Length == 0 ? "" : AppSettings.ToStored(SafeResolve(karaokeBox.Text));
             settings.HootXmlFolders = hootListBox.Items.Cast<string>().Select(AppSettings.ToStored).ToList();

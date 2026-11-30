@@ -45,17 +45,18 @@ internal sealed class JukeboxView : UserControl, IShellPage
     private readonly CheckBox rawTone = new CheckBox(), vintageSpeaker = new CheckBox();
     /// <summary>모노 / 스테레오 (소리 막대 맨 왼쪽). 0 = 스테레오, 1 = 모노.</summary>
     private readonly ComboBox channelBox = new ComboBox();
-    /// <summary>소리: 원래 소리 / 8-bit PSG / PSG + SCC / MSX FM-PAC / PC엔진 / NES (MIDI · ROL · IMS).</summary>
-    private static readonly ChipSound[] ChipStyles = { ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Pce, ChipSound.Nes, ChipSound.MegaDrive, ChipSound.GameBoy, ChipSound.Snes };
+    /// <summary>8-bit 칩 소리 (소리 상자의 넷째 칸부터).</summary>
+    private static readonly ChipSound[] ChipStyles = SoundStyle.Chips;
+    /// <summary>
+    /// 소리 스타일 하나 (예전 '원래 소리 / 8-bit' · 'MIDI 신디' · '모듈' 세 상자를 합침): 0 원래 소리 · 1 Windows 신디사이저 · 2 Roland MT-32 · 3~ 8-bit.
+    /// 곡이 GM용인지 MT-32용인지는 고르지 않고 곡에서 알아본다 (<see cref="MidiSong.Standard"/>).
+    /// </summary>
     private readonly ComboBox chipBox = new ComboBox();
-    /// <summary>MIDI 신디 (설정의 MIDI synthesizer): OPL FM / Windows / 8-bit … — '원래 소리' 상자와 같이 맞춘다.</summary>
-    private readonly ComboBox midiSynthBox = new ComboBox();
-    /// <summary>MIDI 모듈 (설정의 MIDI module): GM / MT-32.</summary>
-    private readonly ComboBox midiModuleBox = new ComboBox();
+    private const int StyleOriginal = 0, StyleWindows = 1, StyleMt32 = 2, StyleChip0 = 3;
     private bool syncingChip;
     /// <summary>
     /// 위 막대 (MainForm이 메뉴 아래 툴바 자리에 놓는다, Jukebox 페이지에서만 보임):
-    /// 재생 버튼 · 다음 곡 자동 · 반복 | 속도 · 키 · 볼륨 · 초기화 | 거친 음색 · 그 시절 스피커 · 원래 소리 | MIDI synthesizer · MIDI module. 넓이가 모자라면 묶음째 다음 줄로.
+    /// 재생 버튼 · 다음 곡 자동 · 반복 | 속도 · 키 · 볼륨 · 초기화 | 거친 음색 · 그 시절 스피커 · 소리 스타일 | 설정. 넓이가 모자라면 묶음째 다음 줄로.
     /// </summary>
     public FlowLayoutPanel ControlBar { get; } = new FlowLayoutPanel();
     /// <summary>막대의 [설정] 버튼.</summary>
@@ -78,7 +79,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
     private ExtModule extSong;
     /// <summary>MIDI 곡(.mid / .wrk)이면 이것. 위치 = MIDI 틱.</summary>
     private MidiSong midiSong;
-    /// <summary>hoot MT-32 판 MIDI: 설정과 상관없이 MT-32 모듈로 (에뮬레이터 없으면 GM 번호로 바꿈).</summary>
+    /// <summary>지금 MIDI 곡이 MT-32용인가 (SysEx로 알아봄 · hoot MT-32 판 · 소리 스타일 MT-32): MT-32 에뮬레이터 또는 음색 번호를 GM에 맞춤.</summary>
     private bool midiForceMt32;
     /// <summary>VGM 곡(.vgm / .vgz)이면 이것. 위치 = ms.</summary>
     private VgmSong vgmSong;
@@ -283,7 +284,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
     ///   [곡 정보 (상태 줄 · 제목 · 파일 · 악기 · 가사) | 조작 상자: 재생 버튼 + 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화 / (파일 안 곡) / 진행 막대]
     ///   [표시 묶음 (stage): 가사 176px + 채널 믹서 (가로 전체, 채널마다 한 줄, 넘치면 스크롤) — 표시 방식을 바꿔 넣을 자리]
     ///   [건반: 채널마다 울리는 음을 채널 색으로]
-    /// 음색 · 스피커 · 원래 소리 · MIDI 신디 · 모듈은 메뉴 아래 막대 (ControlBar).
+    /// 음색 · 스피커 · 소리 스타일은 메뉴 아래 막대 (ControlBar).
     /// </summary>
     private void BuildDeck(Control host)
     {
@@ -421,7 +422,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         controlBoxes = new[] { transport, adjust };
         controlBox.SizeChanged += delegate { FitTopRow(); };
 
-        // 메뉴 아래 막대 (ControlBar): 음색 · 스피커 · 원래 소리 · MIDI 신디 · 모듈 · 설정
+        // 메뉴 아래 막대 (ControlBar): 음색 · 스피커 · 소리 스타일 · 설정
         ControlBar.Dock = DockStyle.Top;
         ControlBar.AutoSize = true;
         ControlBar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -452,21 +453,29 @@ internal sealed class JukeboxView : UserControl, IShellPage
             cb.Margin = new Padding(12, 13, 0, 0);
             sound.Controls.Add(cb);
         }
+        var styleLabel = BarLabel("소리");
+        styleLabel.Margin = new Padding(14, 13, 0, 0);
+        sound.Controls.Add(styleLabel);
         chipBox.DropDownStyle = ComboBoxStyle.DropDownList;
         chipBox.Items.Add("원래 소리");
+        chipBox.Items.Add("Windows 신디사이저");
+        chipBox.Items.Add("Roland MT-32");
         foreach (var cs in ChipStyles) chipBox.Items.Add(ChipMidiSynth.Label(cs));
         chipBox.Font = ShellTheme.Ui;
-        chipBox.Width = 140;
-        chipBox.Margin = new Padding(12, 10, 0, 0);
+        chipBox.Width = 170;
+        chipBox.Margin = new Padding(4, 10, 0, 0);
         sound.Controls.Add(chipBox);
         rawTone.Checked = settings().JukeboxRawTone;
-        chipBox.SelectedIndex = ChipIndex();
-        tips.SetToolTip(chipBox, "MIDI · ROL · IMS 곡을 GXSCC처럼 옛 게임기 칩 소리로\n8-bit PSG = PSG만: 사각파 6음 + PSG 드럼\n8-bit PSG + SCC = SCC+ 파형 15음 + PSG 드럼\nMSX FM-PAC = YM2413 내장 악기 15음 + 리듬 모드\nPC엔진 (HES) = HuC6280 파형 12음 + 톤 · 노이즈 드럼\nNES (패미컴) = 사각파 4 + 삼각파 2 (베이스) + 노이즈 드럼\n메가드라이브 = YM2612 FM 12음 + SN76489 드럼\n게임보이 = 사각파 4 + 파형 2 (베이스) + 노이즈 드럼\n슈퍼패미컴 = S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼\nROL · IMS는 BNK 악기 이름으로 GM 악기 갈래를 골라 엔벨로프 · 파형을 정한다 · 바꾸면 그 자리에서 새 소리로");
+        chipBox.SelectedIndex = StyleIndex();
+        tips.SetToolTip(chipBox, "소리 스타일: 곡을 어떤 소리로 낼지 하나만 고른다 (MIDI · ROL · IMS — 칩 기록 곡 · 모듈은 늘 원래 소리)\n"
+            + "원래 소리 = 곡이 만들어진 소리: ROL · IMS · SOP는 OPL, MIDI는 OPL FM (GM 뱅크) — MT-32용 MIDI (SysEx로 알아봄)는 MT-32 에뮬레이터 (ROM이 없으면 음색 번호를 GM에 맞춰 FM)\n"
+            + "Windows 신디사이저 = MIDI를 Windows MIDI 장치로 (MT-32 곡은 GM 번호로)\n"
+            + "Roland MT-32 = MIDI를 모두 MT-32 에뮬레이터로 (그 시절 MT-32에 꽂아 듣듯 — GM 곡은 악기가 달라짐, 설정의 MT-32 ROM 폴더)\n"
+            + "아래는 GXSCC처럼 옛 게임기 칩 소리 (MT-32 곡은 음색 번호를 GM에 맞춤):\n8-bit PSG = PSG만: 사각파 6음 + PSG 드럼\n8-bit PSG + SCC = SCC+ 파형 15음 + PSG 드럼\nMSX FM-PAC = YM2413 내장 악기 15음 + 리듬 모드\nPC엔진 (HES) = HuC6280 파형 12음 + 톤 · 노이즈 드럼\nNES (패미컴) = 사각파 4 + 삼각파 2 (베이스) + 노이즈 드럼\n메가드라이브 = YM2612 FM 12음 + SN76489 드럼\n게임보이 = 사각파 4 + 파형 2 (베이스) + 노이즈 드럼\n슈퍼패미컴 = S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼\nROL · IMS는 BNK 악기 이름으로 GM 악기 갈래를 골라 엔벨로프 · 파형을 정한다 · 바꾸면 그 자리에서 새 소리로");
         chipBox.SelectedIndexChanged += delegate
         {
             if (syncingChip) return;
-            settings().MidiChipSynth = chipBox.SelectedIndex > 0;
-            if (chipBox.SelectedIndex > 0) settings().MidiChipSound = ChipStyles[chipBox.SelectedIndex - 1];
+            ApplyStyle(chipBox.SelectedIndex);
             SaveSettings();
             SyncSoundBoxes();
             ReloadMidiSynth();
@@ -478,44 +487,8 @@ internal sealed class JukeboxView : UserControl, IShellPage
         vintageSpeaker.CheckedChanged += delegate { settings().JukeboxVintageSpeaker = vintageSpeaker.Checked; ApplySound(); SaveSettings(); };
         ControlBar.Controls.Add(sound);
 
-        // MIDI synthesizer · MIDI module (설정과 같은 값)
+        // 설정 (MIDI 신디 · 모듈은 '소리' 상자 하나로 합침 — 곡이 GM용인지 MT-32용인지는 곡에서 알아본다)
         var midi = BarGroup();
-        midi.Controls.Add(BarLabel("MIDI 신디"));
-        midiSynthBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        midiSynthBox.Items.Add("OPL FM (GM 뱅크)");
-        midiSynthBox.Items.Add("Windows 신디사이저");
-        foreach (var cs in ChipStyles) midiSynthBox.Items.Add(ChipMidiSynth.Label(cs));
-        midiSynthBox.Font = ShellTheme.Ui;
-        midiSynthBox.Width = 170;
-        midiSynthBox.Margin = new Padding(4, 10, 0, 0);
-        tips.SetToolTip(midiSynthBox, "MIDI synthesizer: MIDI 곡을 낼 신디\nOPL FM = GM FM 뱅크로 OPL3 · Windows = Windows MIDI 신디사이저 · 8-bit = 옛 게임기 칩 소리 ('원래 소리' 상자와 같은 설정)");
-        midiSynthBox.SelectedIndexChanged += delegate
-        {
-            if (syncingChip) return;
-            int i = midiSynthBox.SelectedIndex;
-            settings().MidiWindowsSynth = i == 1;
-            settings().MidiChipSynth = i >= 2;
-            if (i >= 2) settings().MidiChipSound = ChipStyles[i - 2];
-            SaveSettings();
-            SyncSoundBoxes();
-            ReloadMidiSynth();
-        };
-        midi.Controls.Add(midiSynthBox);
-        midi.Controls.Add(BarLabel("모듈"));
-        midiModuleBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        midiModuleBox.Items.AddRange(new object[] { "General MIDI (GM)", "Roland MT-32" });
-        midiModuleBox.Font = ShellTheme.Ui;
-        midiModuleBox.Width = 150;
-        midiModuleBox.Margin = new Padding(4, 10, 0, 0);
-        tips.SetToolTip(midiModuleBox, "MIDI module: 곡이 기대하는 음원 모듈\nMT-32 = MT-32 에뮬레이터 (설정의 MT-32 ROM 폴더), 없으면 MT-32 음색 번호를 GM으로 바꿔 낸다");
-        midiModuleBox.SelectedIndexChanged += delegate
-        {
-            if (syncingChip) return;
-            settings().MidiMt32 = midiModuleBox.SelectedIndex == 1;
-            SaveSettings();
-            ReloadMidiSynth();
-        };
-        midi.Controls.Add(midiModuleBox);
         var prefs = DeckButton(Glyphs.Settings, "설정", "Preferences (Ctrl+,)", delegate { PreferencesRequested?.Invoke(); });
         prefs.Margin = new Padding(14, 0, 0, 0);
         midi.Controls.Add(prefs);
@@ -992,18 +965,19 @@ internal sealed class JukeboxView : UserControl, IShellPage
         totalSeconds = m.LengthSeconds;
         pausedTick = 0;
         for (int v = 0; v < PlaybackOptions.Voices; v++) { options.VoiceMute[v] = false; options.VoiceTranspose[v] = 0; levels[v] = 0; voiceUsed[v] = v < MidiSong.Channels && m.ChannelUsed[v]; }
-        bool chip = settings().MidiChipSynth;
-        bool windows = !chip && settings().MidiWindowsSynth;
-        // hoot MT-32 판 (midiout_type 1~3): 설정과 상관없이 MT-32 (에뮬레이터가 없으면 MT-32 음색 번호 → GM)
-        midiForceMt32 = m.Extend != null && m.Standard == MidiStandard.Mt32;
-        bool mt32 = settings().MidiMt32 || midiForceMt32;
+        // 소리 스타일 하나 + 곡이 MT-32용인지 (SysEx · hoot MT-32 판)는 곡에서
+        int style = StyleIndex();
+        bool chip = style >= SoundStyle.Chip0;
+        bool windows = style == SoundStyle.Windows;
+        bool styleMt32 = style == SoundStyle.Mt32;
+        midiForceMt32 = m.Standard == MidiStandard.Mt32 || styleMt32;
+        bool mt32 = midiForceMt32;
         string mt32Rom = null;
-        if (mt32)
+        if (styleMt32 || (style == SoundStyle.Original && mt32))
         {
             mt32Rom = ws.Audio.OpenMt32(settings().Mt32RomFolderPath, out string err);
-            if (mt32Rom == null) AppLog.Warn("Jukebox", "MT-32 에뮬레이터를 쓸 수 없어 GM으로 냅니다 (MT-32 음색 → GM 번호)", err);
+            if (mt32Rom == null) AppLog.Warn("Jukebox", "MT-32 에뮬레이터를 쓸 수 없어 OPL FM으로 냅니다" + (mt32 ? " (MT-32 음색 → GM 번호)" : ""), err);
         }
-        if (chip) mt32Rom = null;   // 8-bit는 MT-32 에뮬레이터 대신 (MT-32 곡은 음색 번호를 GM에 맞춰)
         if (!windows && !chip && mt32Rom == null) gmBank = LoadGmBank();
         int channels = m.ChannelUsed.Count(u => u);
         var programs = new HashSet<int>(m.Events.Where(e => e.Kind == 0xC0 && e.Channel != GeneralMidi.DrumChannel).Select(e => (int)e.Data1));
@@ -1140,30 +1114,27 @@ internal sealed class JukeboxView : UserControl, IShellPage
         return name ?? FirstTimbre(v);
     }
 
-    /// <summary>Preferences에서 MIDI 신디를 바꿨을 때 Jukebox 체크 상자도 맞춘다.</summary>
+    /// <summary>Preferences에서 소리 스타일을 바꿨을 때 Jukebox 소리 상자도 맞춘다.</summary>
     public void SyncMidiSynthCheck()
     {
-        bool changed = chipBox.SelectedIndex != ChipIndex() || midiSynthBox.SelectedIndex != SynthIndex() || midiModuleBox.SelectedIndex != (settings().MidiMt32 ? 1 : 0);
+        bool changed = chipBox.SelectedIndex != StyleIndex();
         SyncSoundBoxes();
         if (changed) ReloadMidiSynth();
     }
 
-    /// <summary>'원래 소리' · MIDI 신디 · MIDI 모듈 상자를 설정에 맞춘다 (이벤트는 일으키지 않음).</summary>
+    /// <summary>소리 상자를 설정에 맞춘다 (이벤트는 일으키지 않음).</summary>
     private void SyncSoundBoxes()
     {
         syncingChip = true;
-        try
-        {
-            if (chipBox.SelectedIndex != ChipIndex()) chipBox.SelectedIndex = ChipIndex();
-            if (midiSynthBox.Items.Count > 0 && midiSynthBox.SelectedIndex != SynthIndex()) midiSynthBox.SelectedIndex = SynthIndex();
-            int module = settings().MidiMt32 ? 1 : 0;
-            if (midiModuleBox.Items.Count > 0 && midiModuleBox.SelectedIndex != module) midiModuleBox.SelectedIndex = module;
-        }
+        try { if (chipBox.Items.Count > 0 && chipBox.SelectedIndex != StyleIndex()) chipBox.SelectedIndex = StyleIndex(); }
         finally { syncingChip = false; }
     }
 
-    /// <summary>MIDI 신디 상자 칸: 0 = OPL FM, 1 = Windows, 2~ = 8-bit 소리.</summary>
-    private int SynthIndex() { return settings().MidiChipSynth ? 2 + Math.Max(0, Array.IndexOf(ChipStyles, settings().MidiChipSound)) : settings().MidiWindowsSynth ? 1 : 0; }
+    /// <summary>설정 → 소리 상자 칸. 옛 설정에 여럿이 켜져 있으면 8-bit → MT-32 → Windows 순으로 하나.</summary>
+    private int StyleIndex() { return SoundStyle.Index(settings()); }
+
+    /// <summary>소리 상자 칸 → 설정 (하나만 켬).</summary>
+    private void ApplyStyle(int i) { SoundStyle.Apply(settings(), i); }
 
     /// <summary>위 막대의 한 묶음 (안에서는 줄을 바꾸지 않고, 막대가 좁으면 묶음째 다음 줄로).</summary>
     private static FlowLayoutPanel BarGroup()
@@ -1176,11 +1147,13 @@ internal sealed class JukeboxView : UserControl, IShellPage
         return new Label { Text = text, AutoSize = true, Font = ShellTheme.Ui, ForeColor = DeckTheme.TextDark, Margin = new Padding(0, 13, 0, 0) };
     }
 
-    private int ChipIndex() { return !settings().MidiChipSynth ? 0 : 1 + Math.Max(0, Array.IndexOf(ChipStyles, settings().MidiChipSound)); }
     private ChipSound ChipSoundSetting { get { return settings().MidiChipSound; } }
     private string ChipText() { return ChipMidiSynth.Label(settings().MidiChipSound); }
 
     /// <summary>GM FM 뱅크: 설정의 MIDI 뱅크(OP2 / BNK) → 뱅크 폴더 · resource 폴더의 GENMIDI.OP2 → 기본 뱅크(이름 맞춤). 같은 것이면 다시 읽지 않는다.</summary>
+    /// <summary>Piano 페이지도 같은 GM FM 뱅크를 쓴다.</summary>
+    public GmBank MidiGmBank() { return LoadGmBank(); }
+
     private GmBank LoadGmBank()
     {
         var s = settings();
@@ -1431,9 +1404,11 @@ internal sealed class JukeboxView : UserControl, IShellPage
         else if (midiSong != null)
         {
             ws.Audio.MidiBank = gmBank;
-            ws.Audio.MidiSynth = settings().MidiChipSynth ? MidiSynth.Chip : settings().MidiWindowsSynth ? MidiSynth.Windows : MidiSynth.Fm;
+            int style = StyleIndex();
+            ws.Audio.MidiSynth = style >= SoundStyle.Chip0 ? MidiSynth.Chip : style == SoundStyle.Windows ? MidiSynth.Windows : style == SoundStyle.Mt32 ? MidiSynth.Mt32 : MidiSynth.Fm;
             ws.Audio.MidiChipSound = ChipSoundSetting;
-            ws.Audio.MidiModule = (settings().MidiMt32 || midiForceMt32) && !settings().MidiChipSynth ? MidiModule.Mt32 : MidiModule.Gm;
+            // 모듈 = 곡이 기대하는 것: MT-32 곡은 에뮬레이터 (원래 소리 · MT-32), 아니면 음색 번호를 GM에 맞춤 (Windows · 8-bit · ROM 없음)
+            ws.Audio.MidiModule = midiForceMt32 ? MidiModule.Mt32 : MidiModule.Gm;
             ws.Audio.PlayMidi(midiSong, Math.Max(0, tick), options);
         }
         else if (settings().MidiChipSynth)

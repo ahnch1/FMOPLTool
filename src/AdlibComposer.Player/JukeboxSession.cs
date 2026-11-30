@@ -78,12 +78,13 @@ public sealed partial class JukeboxSession
 
     // ---------------------------------------------------------------- 곡 열기
 
-    /// <summary>곡을 연다 (재생 중이던 곡은 멈춘다). 실패하면 false와 까닭.</summary>
+    /// <summary>곡을 연다 (재생 중이던 곡은 읽기 전에 멈춘다). 실패하면 false와 까닭.</summary>
     public bool Load(string path, out string error)
     {
         error = null;
         if (string.IsNullOrEmpty(path)) { error = "경로가 없습니다."; return false; }
         string file = ChipSongs.FilePart(path);
+        Stop();   // 새 곡을 읽기 전에 지금 곡부터 멈춤 (hoot 항목 · PMD 등은 읽기가 길다). 읽기에 실패하면 지금 곡은 멈춘 채로 남는다
         try
         {
             if (SopFormat.IsSop(file)) return Set(path, LoadSop(path));
@@ -102,7 +103,7 @@ public sealed partial class JukeboxSession
 
     private bool Set(string path, Action commit)
     {
-        // 읽기가 모두 끝난 뒤에 바꾼다 (실패하면 지금 곡을 그대로 둔다)
+        // 읽기가 모두 끝난 뒤에 바꾼다 (실패하면 지금 곡을 멈춘 채 그대로 둔다)
         StopEngine();
         song = null; sopSong = null; trackerSong = null; extSong = null; midiSong = null; vgmSong = null; tempoMap = null; bank = null;
         Detail = "";

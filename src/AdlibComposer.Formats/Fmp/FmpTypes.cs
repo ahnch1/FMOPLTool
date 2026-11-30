@@ -54,6 +54,7 @@ internal sealed class FmpSsgEnv
 internal sealed class FmpPart
 {
     // lfo_f
+#pragma warning disable CS0649   // lf_mask · eff_chan: 원본에서 바깥 (파트 가리기 · 효과음)이 정함 — 여기서는 늘 기본값
     public bool lf_mask, lf_lfo, lf_e, lf_w, lf_a, lf_r, lf_q, lf_p;
     public byte default_len, current_vol, gate_cmp, tonelen_cnt, gate_cnt, actual_vol, keyon_delay, keyon_delay_cnt, prev_note;
     // status
@@ -74,6 +75,7 @@ internal sealed class FmpPart
     public bool ty_fm, ty_fm_3, ty_ssg, ty_rhythm, ty_adpcm;
     public ushort part_bit;
     public byte opna_keyon_out, eff_chan;
+#pragma warning restore CS0649
     // u.fm
     public readonly byte[] tone_tl = new byte[4];
     public byte alfo_delay, alfo_speed, alfo_delay_cnt, alfo_speed_cnt, alfo_depth, alfo_depth_cnt, alfo_rate, alfo_rate_orig;

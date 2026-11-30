@@ -26,7 +26,6 @@ public sealed class Rf5c68 : ISoundChip
     public readonly byte[] Ram = new byte[0x10000];
     private int cbank, wbank, enable;
     private readonly double clock;
-    private double frac;
 
     public Rf5c68(double clock = DefaultClock, int rate = 44100)
     {

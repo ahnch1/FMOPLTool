@@ -688,6 +688,8 @@ internal sealed class JukeboxView : UserControl, IShellPage
     {
         if (path == null) return;
         try { path = Path.GetFullPath(path); } catch (Exception) { }
+        // 새 곡을 읽기 전에 지금 곡부터 멈춤 (멈춤 단추와 같게) — hoot 항목 · PMD 등은 읽기 (기계 세우기 · 렌더)가 길어 그동안 앞 곡이 계속 들렸다
+        StopPlay();
         if (SopFormat.IsSop(path)) { PlaySopFile(path, fromList); return; }
         if (ExtModule.IsExtModule(path)) { PlayExtFile(path, fromList); return; }
         if (TrackerFiles.IsTracker(path)) { PlayTrackerFile(path, fromList); return; }

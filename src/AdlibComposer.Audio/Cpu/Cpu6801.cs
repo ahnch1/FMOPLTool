@@ -290,7 +290,7 @@ public sealed class Cpu6801
 
     private void Exec(int op)
     {
-        int ea, m, r;
+        int ea, r;
         if (op >= 0x80) { Alu(op); return; }
         if (op >= 0x40)
         {

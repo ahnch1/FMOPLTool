@@ -63,7 +63,9 @@ internal sealed class PmdPart
     public readonly byte[] fm_tone_tl = new byte[4];
     public byte fm_slotmask, fm_tone_slotmask, lfo_waveform;
     // mask
+#pragma warning disable CS0649   // mask_ext · mask_ff: 원본에서 바깥 (파트 가리기 기능)이 정함 — 여기서는 늘 false
     public bool mask_ext, mask_effect, mask_disabled, mask_slot, mask_mml, mask_ff;
+#pragma warning restore CS0649
     // keystatus
     public bool ks_off, ks_off_mask;
     public byte vol_lfo_slotmask, gate_abs, gate_rel, hlfo_delay_set, hlfo_delay;

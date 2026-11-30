@@ -132,7 +132,7 @@
 - [x] M3-2 PMD (M · M2 · MZ, 곡 메모의 PPC = ADPCM) (v2.4.20, `Pmd/*`, 기준 프로그램 `tests/refharness/pmd_harness.c` (zig cc로도 빌드 — FMP 기준 SHA와 같음 확인). hoot zip 36개의 PMD 곡 811개 모두 120초까지 원본과 기록이 줄마다 같음 (PPC 있는 zip은 PPC 넣고, PMD 아닌 .M 225개는 원본처럼 거부). 예외 1곡 (mjgensk1_98 MF98N03.M)은 원본 C가 음표 없는 되풀이에서 영원히 멈춤 → C#은 되풀이 안전장치로 그 파트만 끝냄 (멈추기 전까지는 같음). PPZ8 · PPS · P86 · FM 효과음은 아직 소리 없음 — 원본도 PPS · FM 효과음 없음)
 - [x] M3-3 PPZ8 소프트웨어 PCM (v2.4.21, `Fmp/Ppz8Data` (PVI · PZI 읽기 · `Ppz8Recorder` = 드라이버 호출 → 이 프로그램 안 VGM 명령 DDh) + `Chips/Ppz8Chip` (ppz8.c 섞기, 7탭 sinc), `VgmSong.Ppz8`. 기준 프로그램이 진짜 ppz8.c를 붙여 호출을 "z…" 줄로 기록 — eveppz8_98 PMDPPZ 65곡 (EVE.PZI) · FMP 230곡 모두 120초까지 같음, 섞기 출력은 `ppz8_mixtest.c`와 표본 하나까지 같음 (PZI · PVI). 98fmplayer에 P86 (PMD86) 경로가 없어 **P86은 남김** — hoot 86 PCM 무음 (todo 4장)은 따로)
 - [ ] M3-3b P86 (PMD86 · 86 PCM) — 98fmplayer에 없음 → 다른 기준 (PMDWin · pmd86 원본) 필요
-- [ ] M3-4 EUP (FM Towns)
+- [x] M3-4 EUP (FM Towns) (v2.5.1, `Eup/*` (eupmini의 eupplayer · TownsFmEmulator2 · TownsPcmEmulator를 옮김, GPL 2.0) + `Chips/EupPcmChip` (PCM 장치 8, VGM 안 명령 DEh), YM2612 클럭 = 44,100 × 144 (원본이 MAME를 55,555Hz로 만들고 44,100Hz로 꺼내 쓰는 소리와 같게). 기준 프로그램 `tests/refharness/eup_harness.cpp` (원본 소스 그대로 + OPN2 자리 = 쓰기 기록, zig c++). 실제 음색 glyph.FMB · albus.PMB (_incoming/FM_TOWNS_EUP_An_Empty_Tome-main)로 만든 시험 곡 5개 모두 60초까지 YM2612 쓰기 · PCM 출력이 원본과 표본 하나까지 같음. 이 프로그램 YM2612는 MAME의 0.735배 크기 (파형 상관 0.97) → 재생기가 PCM에도 같은 비를 곱함. 실제 .eup 곡은 아직 없음 (귀 확인은 표본을 구한 뒤). 원본처럼 FC 트랙 명령 · 사용자 호출 · 패턴 · 애프터터치는 건너뜀)
 - [ ] M3-5 MDX를 mdxplay와 대조 (PCM8 · 템포 차이 확인만)
 - 라이선스: modizer 안 libfmpmini에 라이선스 파일이 없음 → 원 저장소 (98fmplayer)의 라이선스 확인 필요 (아직 안 함)
 

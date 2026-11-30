@@ -31,3 +31,19 @@ modizer 대조 M3 (일본 FM 드라이버를 C#으로 옮기기)에서, 옮긴 �
 (SRC = `_incoming/modizer-master/libs/libfmpmini/libfmpmini`, MZ = `_incoming/modizer-master/src`, FMP · `ppz8_mixtest.c`도 같은 식). zig로 만든 FMP 기준이 MSVC 판 SHA와 같음을 확인했다.
 
 이 폴더는 빌드에 들어가지 않는다 (참고용 소스).
+
+## EUP (FM TOWNS, M3-4)
+
+원본 = `_incoming/modizer-master/libs/libeupmini/libeupmini/eupmini` (C++). 소스는 그대로 두고 둘레만 바꿔 빌드한다 (zig, MSVC 없음):
+
+```
+SRC=../../_incoming/modizer-master/libs/libeupmini/libeupmini; MZ=../../_incoming/modizer-master/src
+zig c++ -O2 -w -include eup_compat.h -I. -I$SRC/eupmini -I$SRC/mame -I$MZ eup_harness.cpp eup_opn2_log.cpp \
+  $SRC/eupmini/eupplayer.cpp $SRC/eupmini/eupplayer_townsEmulator.cpp $SRC/eupmini/TownsFmEmulator2.cpp $SRC/eupmini/sintbl.cpp -o eupref.exe
+```
+
+- `eupref.exe 곡.eup 출력.txt 초 [출력.pcm]`: YM2612 쓰기 `뱅크 레지스터 값` (16진) + 틱마다 `t 표본수`, PCM만 섞은 44,100Hz 스테레오 16bit (`eup_opn2_log.cpp`가 OPN2 자리 — 쓰기를 적고 FM 출력은 0). 같은 폴더의 FMB · PMB를 곡 머리 이름으로 (곡 확장자가 대문자면 .FMB · .PMB).
+- C# 쪽: `AdlibComposer.SelfTest --euptrace 곡 출력.txt [초] [출력.pcm]`. 시험 곡 만들기: `--eupmake 폴더` (EUPTEST0~4.EUP + glyph.FMB · albus.PMB 복사).
+- `eup_compat.h` = BSD `u_char` · `u_int`. `operator new`를 0으로 채운 메모리로 바꿨다: 원본이 장치 velocity를 초기화하지 않아 첫 음 전에 CC7이 오면 쓰레기 값으로 TL을 쓴다 (소리에는 차이 없음 — 음을 낼 때 TL을 다시 씀).
+- 진짜 칩 판 (FM + PCM 섞인 출력, 크기 비교용): `eup_harness.cpp eup_stub_full.cpp` + 원본 `opn2.c` · `mame/fmopn.c` (`zig cc -include stdint.h -DSNDDEV_SELECT -DSNDDEV_YM2612 -Wno-implicit-function-declaration`). `--eupfm 곡 출력.raw 초` (이 프로그램 YM2612만)와 RMS를 견주어 `EupPcmChip.FmBalance` (0.735)를 정했다.
+- 2026-11-30: 시험 곡 5개 (실제 음색 glyph.FMB · albus.PMB) 모두 60초까지 기록 · PCM이 표본 하나까지 같음 → SelfTest `EupTests.Refs`에 SHA.

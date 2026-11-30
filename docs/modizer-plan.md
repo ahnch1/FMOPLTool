@@ -140,7 +140,8 @@
 - [x] M4-1 AHX · HVL (v2.5.3, `Hvl` = hvl_replay.cpp 옮김 (읽기 · 파형 표 · play_irq · mixchunk, 셈 자리 넘침 그대로) + 스스로 도는 칩 `Hvl.Chip`, 확장자 .ahx · .hvl · .thx, 부곡 = "경로::번호". 기준 프로그램 `tests/refharness/hvl_harness.cpp` (zig c++) — 시험 곡 6개 (AHX 판 0 · 1, HVL 판 0 · 1, 4 · 6 · 8채널, 속도 배수 2 · 3, 부곡, 위치 뛰기 · 패턴 끊기 · F00 끝, 링 변조 · 팬 · EF1 · 하드 컷 · 음 늦춤 · 자르기 · 필터 · 사각 변조 · 잡음) 7가지가 60초까지 표본 하나까지 같음. 필터 표 만들기의 `mid += high × fre` · `low += mid × fre`는 FMA로 (modizer = clang ARM64, 기준 = zig 네이티브 모두 묶어 셈; 안 묶으면 몇 값이 1 다름). 원본 버그: 하드 컷 놓기 악기를 싣는 줄의 ECx는 0으로 나눠 멈춤 → C#은 0 (시험 곡은 피함). 실제 AHX · HVL 곡으로는 아직 못 들어 봄)
 - [x] M4-2a PT3 (v2.5.4, `Pt3Format` = libpt3 pt3player.c 옮김 → AY 레지스터 프레임 → VGM (AY ×1 · ×2). 기준 프로그램 `tests/refharness/pt3_harness.c` (zig cc) — _incoming의 실제 PT3 8개 (zxtune 견본 3 · modizer 견본 5, 02TS 터보사운드 4 · 곡 안 터보사운드 1) 모두 3000 프레임 (60초) 레지스터가 같음. 곡 안 터보사운드 (머리 98번째 ≠ 공백)의 둘째 칩은 libpt3가 복사만 하고 내지 않음 → 여기서는 func_restart_music으로 세워 냄 (기준 프로그램도 같게 돌려 대조). 원본의 연산자 우선순위 버그 (엔벨로프 미끄럼 `(b0>>1) | 0xF0 + 미끄럼`)도 그대로)
 - [x] M4-2b PT2 (v2.5.5, `Zx/ZxTracker` = zxtune 공통 틀 (TrackCursor = tracking.cpp: 줄 · 위치 · 템포 · 루프 자리 상태, TrackBuilder = aym_base_track.cpp: 프레임마다 쓴 레지스터 마스크, 음 표) + `Zx/Pt2` = protracker2.cpp 읽기 + pt2_supp.cpp 재생. 기준 프로그램 `tests/refharness/zxay_harness.cpp` = zxtune 소스 그대로 (형식마다 *_supp.cpp를 넣어 Factory → DataIterator), zig c++ · 따라온 boost. zxtune 견본 PT2 2곡 3000 프레임 (루프 넘어) 마스크 · 값 모두 같음)
-- [ ] M4-2c STC · ASC · SQT (같은 기준 프로그램으로)
+- [x] M4-2c STC (v2.5.6, `Zx/Stc` = soundtracker_compiled.cpp 읽기 (표에 적힌 차례로 쓰는 패턴 · 표본 · 꾸밈만, 원본 프로그램 이름 표의 쉼표 빠짐까지) + soundtracker.cpp 재생 (표본 32줄 · 되풀이 커서, 엔벨로프 한 번 쓰고 0). 견본 STC 2곡 3000 프레임 같음)
+- [ ] M4-2d ASC · SQT (같은 기준 프로그램으로)
 - [ ] M4-3 AY (ZXAYEMUL, Z80 + AY)
 - [ ] M4-4 모듈 로더: MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM (libxmp 로더 → `ExtModule`)
 - [ ] M4-5 ORG (Organya) · V2M

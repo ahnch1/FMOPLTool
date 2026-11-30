@@ -21,6 +21,8 @@ public static class ZxTrackerTests
     {
         { "4jour#2.pt2", "f87b4c09f6ff3dc3" },
         { "PITON.pt2", "f67a4528bcdb90b3" },
+        { "TOXIC2.stc", "f05283a8b63f1419" },
+        { "stracker.stc", "5b9623a07bd5137f" },
     };
 
     public static void Run(Action<string, bool, string> check)

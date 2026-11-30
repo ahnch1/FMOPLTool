@@ -142,7 +142,7 @@
 - [x] M4-2b PT2 (v2.5.5, `Zx/ZxTracker` = zxtune 공통 틀 (TrackCursor = tracking.cpp: 줄 · 위치 · 템포 · 루프 자리 상태, TrackBuilder = aym_base_track.cpp: 프레임마다 쓴 레지스터 마스크, 음 표) + `Zx/Pt2` = protracker2.cpp 읽기 + pt2_supp.cpp 재생. 기준 프로그램 `tests/refharness/zxay_harness.cpp` = zxtune 소스 그대로 (형식마다 *_supp.cpp를 넣어 Factory → DataIterator), zig c++ · 따라온 boost. zxtune 견본 PT2 2곡 3000 프레임 (루프 넘어) 마스크 · 값 모두 같음)
 - [x] M4-2c STC (v2.5.6, `Zx/Stc` = soundtracker_compiled.cpp 읽기 (표에 적힌 차례로 쓰는 패턴 · 표본 · 꾸밈만, 원본 프로그램 이름 표의 쉼표 빠짐까지) + soundtracker.cpp 재생 (표본 32줄 · 되풀이 커서, 엔벨로프 한 번 쓰고 0). 견본 STC 2곡 3000 프레임 같음)
 - [x] M4-2d ASC (v2.5.7, `Zx/Asc` = ascsoundmaster.cpp 읽기 (Ver1 = .asc) + asc_supp.cpp 재생 (미끄럼 · 음 미끄럼 · 음량 미끄럼 · 표본 끊기 · 이어가기, 엔벨로프 톤 더하기 uint32). 견본 ASC 2곡 3000 프레임 같음)
-- [ ] M4-2e SQT (같은 기준 프로그램으로)
+- [x] M4-2e SQT (v2.5.8, `Zx/Sqt` = sqtracker_compiled.cpp 읽기 (주소 = 머리 표본 자리 − 10만큼 옮김, 채널 하나짜리 원 패턴) + sqt_supp.cpp 재생 (같은 위치끼리 묶어 위치마다 3채널 패턴으로, 효과 켠 채널만 템포 · 감쇠, 채널 C → A 차례). 견본 SQT 2곡 3000 프레임 같음 → M4-2 끝)
 - [ ] M4-3 AY (ZXAYEMUL, Z80 + AY)
 - [ ] M4-4 모듈 로더: MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM (libxmp 로더 → `ExtModule`)
 - [ ] M4-5 ORG (Organya) · V2M

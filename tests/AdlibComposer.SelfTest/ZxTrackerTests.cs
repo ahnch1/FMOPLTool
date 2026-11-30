@@ -25,6 +25,8 @@ public static class ZxTrackerTests
         { "stracker.stc", "5b9623a07bd5137f" },
         { "BLUEBIRD.asc", "1ca18934d18baa8b" },
         { "SANDRA.asc", "ed4c8c008b6eb2a2" },
+        { "taiobyte.sqt", "697ea577c1886f69" },
+        { "tsd.sqt", "ac3e5a20ebd3235a" },
     };
 
     public static void Run(Action<string, bool, string> check)

@@ -228,7 +228,7 @@ public static class FreqTables
 /// <summary>PT2 · STC · ASC · SQT 불러오기: 형식마다 읽고 프레임 → VGM (AY 1.75MHz, 50Hz, 원본 루프 프레임에서 루프).</summary>
 public static class ZxTrackers
 {
-    public static readonly string[] Extensions = { ".pt2", ".stc", ".asc" };
+    public static readonly string[] Extensions = { ".pt2", ".stc", ".asc", ".sqt" };
     public const double Clock = 1750000;
 
     public static ZxTune Parse(byte[] data, string ext)
@@ -238,6 +238,7 @@ public static class ZxTrackers
             case ".pt2": return Pt2.Parse(data);
             case ".stc": return Stc.Parse(data);
             case ".asc": return Asc.Parse(data);
+            case ".sqt": return Sqt.Parse(data);
             default: return null;
         }
     }

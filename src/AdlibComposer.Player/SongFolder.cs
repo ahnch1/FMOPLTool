@@ -19,6 +19,12 @@ public sealed class FolderEntry
     public string Name { get; set; }
     /// <summary>오른쪽에 작게 (확장자 · 곡 제목).</summary>
     public string Detail { get; set; } = "";
+    /// <summary>줄 앞 그림 글자 (null = 종류대로). hoot 목록 줄이 쓴다.</summary>
+    public string Icon { get; set; }
+    /// <summary>hoot 목록 줄의 색 (곡 파일 없음 · 아직 못 함).</summary>
+    public HootMark Mark { get; set; }
+    /// <summary>hoot 목록 줄이 가리키는 것 (<see cref="HootRef"/>), 보통 줄은 null.</summary>
+    public HootRef Hoot { get; set; }
     public bool IsPlayable { get { return Kind == EntryKind.Song || Kind == EntryKind.Track; } }
     public override string ToString() { return Kind + " " + Name; }
 }

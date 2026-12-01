@@ -7,8 +7,11 @@ using AdlibComposer.Formats;
 
 namespace AdlibComposer.Player;
 
-/// <summary>목록 한 줄의 종류.</summary>
-public enum EntryKind { Up, Folder, Zip, Song, Multi, Track }
+/// <summary>목록 한 줄의 종류. Note = 누를 수 없는 알림 줄 (hoot 효과음 범위 등).</summary>
+public enum EntryKind { Up, Folder, Zip, Song, Multi, Track, Note }
+
+/// <summary>목록 줄 색: 보통, 곡 파일 없음 (빨강), 아직 재생하지 못함 (회색).</summary>
+public enum EntryShade { Normal, Missing, Unsupported }
 
 /// <summary>폴더 목록 한 줄.</summary>
 public sealed class FolderEntry
@@ -19,6 +22,9 @@ public sealed class FolderEntry
     public string Name { get; set; }
     /// <summary>오른쪽에 작게 (확장자 · 곡 제목).</summary>
     public string Detail { get; set; } = "";
+    /// <summary>hoot 목록 줄이면 <see cref="HootNode"/> (묶음 · 게임) 또는 <see cref="HootSongRef"/> (곡).</summary>
+    public object Tag { get; set; }
+    public EntryShade Shade { get; set; }
     public bool IsPlayable { get { return Kind == EntryKind.Song || Kind == EntryKind.Track; } }
     public override string ToString() { return Kind + " " + Name; }
 }

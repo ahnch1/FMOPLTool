@@ -223,5 +223,6 @@ public static class PlayerTests
         {
             try { Directory.Delete(root, true); } catch (Exception) { }
         }
+        PlayerHootTests.Run(report);
     }
 }

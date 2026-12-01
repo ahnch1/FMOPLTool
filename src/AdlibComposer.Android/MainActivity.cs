@@ -17,6 +17,7 @@ namespace AdlibComposer.Droid;
 /// <summary>
 /// Jukebox 최소판: 왼쪽(세로 화면이면 위) 폴더 목록, 오른쪽(아래) 재생 데크.
 /// <para>목록: 폴더 · zip(눌러서 캐시에 풀고 안으로) · 곡 · 곡 여럿 든 파일(눌러서 곡 목록). 위로 = 들어온 길을 거꾸로 (zip · 곡 목록에서 나오면 원래 폴더).</para>
+/// <para>[hoot]: hoot 목록 (설정의 hoot 목록 폴더) 제작사 → 장비 → 게임 → 곡 (<see cref="HootCatalog"/>). 곡을 누르면 아카이브 zip을 풀고 그 게임 항목을 .hoot로 써서 재생.</para>
 /// <para>데크: 제목 · 형식 · 게임 정보, 위치 막대(끌어서 이동), 이전 · 재생/일시정지 · 정지 · 다음, 다음 곡 자동 · 반복.</para>
 /// <para>곡 열기 · 폴더 읽기는 뒤 스레드에서 (hoot 항목은 곡을 미리 렌더해서 몇 초 걸릴 수 있다). 그동안 화면은 재생 판을 건드리지 않는다.</para>
 /// </summary>
@@ -47,8 +48,9 @@ public class MainActivity : Activity
     private string status = "";
     private bool seekDragging;
 
-    // 목록 상태: 들어온 길 (폴더 · zip을 푼 폴더 · 곡 여럿 든 파일), 마지막이 지금 보는 곳
-    private sealed class Place { public string Path; public string Shown; public bool Tracks; }
+    // 목록 상태: 들어온 길 (폴더 · zip을 푼 폴더 · 곡 여럿 든 파일 · hoot 목록), 마지막이 지금 보는 곳
+    /// <summary>HootList = hoot 목록 안 (Path = 목록 폴더, Hoot = 그 곳 — null이면 맨 위 제작사들).</summary>
+    private sealed class Place { public string Path; public string Shown; public bool Tracks; public bool HootList; public HootNode Hoot; }
     private readonly List<Place> places = new List<Place>();
     private List<FolderEntry> entries = new List<FolderEntry>();
     /// <summary>지금 곳의 거르지 않은 목록 (검색을 지우면 이것으로).</summary>
@@ -71,6 +73,12 @@ public class MainActivity : Activity
     private bool servicePlaying;
 
     private static string StorageRoot { get { return Android.OS.Environment.ExternalStorageDirectory.AbsolutePath; } }
+
+    // hoot 목록: 한 번 읽으면 앱이 살아 있는 동안 그대로 (게임 1만 개 · zip 색인, 읽기에 수 초). 목록 폴더를 바꾸면 버림
+    private static HootCatalog hootCatalog;
+    private static Task<HootCatalog> hootLoad;
+    private static string hootLoadDir;
+    private static readonly object hootLock = new object();
 
     protected override void OnCreate(Bundle savedInstanceState)
     {
@@ -108,6 +116,7 @@ public class MainActivity : Activity
         bar.AddView(SmallButton("▲ 위로", delegate { GoUp(); }));
         bar.AddView(SmallButton("저장소", delegate { if (HasStorageAccess()) OpenRoot(StorageRoot, "저장소"); else RequestStorageAccess(); }));
         bar.AddView(SmallButton("데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); }));
+        bar.AddView(SmallButton("hoot", delegate { OpenHoot(); }));
         bar.AddView(SmallButton("⚙ 설정", delegate { ShowSettings(); }));
         pathText = new TextView(this) { TextSize = 14 };
         pathText.SetTextColor(Color.ParseColor("#AEB6C2"));
@@ -365,7 +374,7 @@ public class MainActivity : Activity
     {
         if (places.Count == 0) return null;
         var p = places[places.Count - 1];
-        return !p.Tracks && Directory.Exists(p.Path) ? p.Path : null;
+        return !p.Tracks && !p.HootList && Directory.Exists(p.Path) ? p.Path : null;
     }
 
     /// <summary>
@@ -425,6 +434,27 @@ public class MainActivity : Activity
         resRow.AddView(setRes);
         resRow.AddView(SmallButton("APK에 든 것만", delegate { JukeboxPrefs.SetResourceFolder(null); showRes(); }));
         box.AddView(resRow);
+
+        Head("hoot 목록 폴더");
+        var hootText = Note("");
+        Action showHoot = () => hootText.Text = JukeboxPrefs.HootFolder == null
+            ? "없음 — 왼쪽 목록에서 hoot 목록 폴더 (xml_new 등, 제작사마다 .xml)로 들어가 [지금 목록 폴더로]. 위 막대 [hoot]로 엽니다."
+            : "목록: " + ShortPath(JukeboxPrefs.HootFolder) + "\n아카이브 zip은 그 위 폴더 (" + ShortPath(HootCatalog.DefaultDataRoot(JukeboxPrefs.HootFolder)) + ") 아래 모든 폴더에서 찾습니다.";
+        showHoot();
+        var hootRow = new FlowRow(this, P(8), 0);
+        var setHoot = SmallButton("지금 목록 폴더로", delegate
+        {
+            string dir = CurrentFolder();
+            if (dir == null) return;
+            if (!HootCatalog.IsListFolder(dir)) { hootText.Text = "이 폴더에 hoot 목록(.xml)이 없습니다: " + ShortPath(dir); return; }
+            JukeboxPrefs.SetHootFolder(dir);
+            ForgetHootCatalog();
+            showHoot();
+        });
+        setHoot.Enabled = here != null;
+        hootRow.AddView(setHoot);
+        hootRow.AddView(SmallButton("없음", delegate { JukeboxPrefs.SetHootFolder(null); ForgetHootCatalog(); showHoot(); }));
+        box.AddView(hootRow);
 
         Head("노래방 그림 폴더");
         var karText = Note("");
@@ -561,7 +591,7 @@ public class MainActivity : Activity
     /// <summary>처음 연 폴더의 위 폴더 (저장소 맨 위보다 위로는 안 감, 곡 목록 · 데모 · 캐시면 null).</summary>
     private static string RootParent(Place p)
     {
-        if (p.Tracks) return null;
+        if (p.Tracks || p.HootList) return null;
         string cur = p.Path.TrimEnd('/');
         if (!cur.StartsWith(StorageRoot, StringComparison.Ordinal) || cur == StorageRoot.TrimEnd('/')) return null;
         return System.IO.Path.GetDirectoryName(cur);
@@ -603,14 +633,24 @@ public class MainActivity : Activity
     {
         var p = places[places.Count - 1];
         ResetSearchBox();
+        searchBox.Hint = p.HootList ? "🔍 게임 · 제작사 · 아카이브 이름" : "🔍 파일 검색 (하위 폴더까지)";
         pathText.Text = ShownPath();
-        emptyText.Text = "읽는 중…";
+        bool hootLoading = p.HootList && HootCatalogFor(p.Path, false) == null;
+        emptyText.Text = hootLoading ? "hoot 목록 읽는 중… (게임 1만 개 · zip 찾기, 처음은 몇 초)" : "읽는 중…";
         adapter.Set(new List<FolderEntry>());
         bool canUp = CanGoUp();
         Task.Run(() =>
         {
             List<FolderEntry> l; string err = null;
-            try { l = p.Tracks ? SongFolder.Tracks(p.Path) : SongFolder.List(p.Path, false); }
+            try
+            {
+                if (p.HootList)
+                {
+                    var cat = HootCatalogFor(p.Path, true);
+                    l = cat.Entries(p.Hoot ?? cat.Root);
+                }
+                else l = p.Tracks ? SongFolder.Tracks(p.Path) : SongFolder.List(p.Path, false);
+            }
             catch (Exception ex) { l = new List<FolderEntry>(); err = ex.Message; }
             // 맨 위 [..] 줄 = 위로 (zip · 곡 목록에서도 들어온 곳으로)
             if (canUp) l.Insert(0, new FolderEntry { Kind = EntryKind.Up, Path = "", Name = ".." });
@@ -619,9 +659,11 @@ public class MainActivity : Activity
                 if (places.Count == 0 || places[places.Count - 1] != p) return;   // 그사이 다른 곳으로
                 entries = placeEntries = l;
                 adapter.Set(l);
-                emptyText.Text = err != null ? "읽을 수 없습니다: " + err : l.Count == (canUp ? 1 : 0) ? "곡 · 폴더가 없습니다" : "";
+                emptyText.Text = err != null ? "읽을 수 없습니다: " + err : l.Count == (canUp ? 1 : 0) ? (p.HootList ? "이 폴더에 hoot 목록(.xml)이 없습니다" : "곡 · 폴더가 없습니다") : "";
                 list.SetSelection(0);
-                if (!p.Tracks && places.Count == 1 && !ZipCache(p.Path)) prefs.Edit().PutString(PrefLastFolder, p.Path).Apply();
+                if (!p.Tracks && !p.HootList && places.Count == 1 && !ZipCache(p.Path)) prefs.Edit().PutString(PrefLastFolder, p.Path).Apply();
+                var hc = hootCatalog;
+                if (p.HootList && p.Hoot == null && hootLoading && hc != null) SetStatus("hoot: 게임 " + hc.Games.Count + " · 곡 파일 있음 " + hc.Games.Count(hc.Has));
             });
         });
     }
@@ -667,6 +709,17 @@ public class MainActivity : Activity
         int gen = ++searchGen;
         var p = places[places.Count - 1];
         string head = ShownPath() + " › 🔍 \"" + q + "\"";
+        if (p.HootList)
+        {
+            var cat = HootCatalogFor(p.Path, false);
+            if (cat == null) { searchQuery = ""; return; }   // 아직 읽는 중
+            entries = cat.Search(p.Hoot ?? cat.Root, q, SearchMax, out bool hcut);
+            adapter.Set(entries);
+            pathText.Text = head + " " + entries.Count + (hcut ? "개 넘음 (앞 " + SearchMax + "개만)" : "개");
+            emptyText.Text = entries.Count == 0 ? "찾는 게임이 없습니다" : "";
+            list.SetSelection(0);
+            return;
+        }
         if (p.Tracks)
         {
             entries = SongFolder.Filter(placeEntries, q);
@@ -706,6 +759,9 @@ public class MainActivity : Activity
     {
         if (index < 0 || index >= entries.Count) return;
         var e = entries[index];
+        if (e.Tag is HootNode hn) { OpenHootNode(e, hn); return; }
+        if (e.Tag is HootSongRef song) { PlayHoot(song); return; }
+        if (e.Kind == EntryKind.Note) return;
         switch (e.Kind)
         {
             case EntryKind.Up: GoUp(); break;
@@ -735,6 +791,107 @@ public class MainActivity : Activity
                 busy = false;
                 SetStatus(err != null ? "zip을 열 수 없습니다: " + err : "");
                 if (dir != null) Enter(new Place { Path = dir, Shown = e.Name });
+            });
+        });
+    }
+
+    // ================================================================ hoot 목록
+
+    /// <summary>위 막대 [hoot]: 설정의 hoot 목록 폴더를 맨 위 (제작사들)부터.</summary>
+    private void OpenHoot()
+    {
+        string dir = JukeboxPrefs.HootFolder;
+        if (dir == null || !Directory.Exists(dir))
+        {
+            SetStatus(dir == null ? "hoot 목록 폴더를 정하세요: 목록에서 xml_new 같은 폴더로 들어가 ⚙ 설정 → hoot 목록 폴더 [지금 목록 폴더로]"
+                : "hoot 목록 폴더가 없습니다: " + ShortPath(dir) + " (⚙ 설정에서 다시 정하세요)");
+            return;
+        }
+        if (!HasStorageAccess()) { RequestStorageAccess(); return; }
+        SetStatus("");
+        places.Clear();
+        Enter(new Place { Path = dir, Shown = "hoot · " + System.IO.Path.GetFileName(dir.TrimEnd('/')), HootList = true });
+    }
+
+    /// <summary>
+    /// 읽어 둔 hoot 목록. 그 폴더 것이 아니면: <paramref name="load"/>면 읽기를 (하나만) 시작해 끝날 때까지 기다림 — 뒤 스레드에서만,
+    /// 아니면 null (화면 스레드는 기다리지 않는다). 읽기에 실패하면 예외.
+    /// </summary>
+    private static HootCatalog HootCatalogFor(string listDir, bool load)
+    {
+        Task<HootCatalog> t;
+        lock (hootLock)
+        {
+            if (hootCatalog != null && hootCatalog.ListDir == listDir) return hootCatalog;
+            if (!load) return null;
+            if (hootLoad == null || hootLoadDir != listDir || hootLoad.IsFaulted)
+            {
+                hootLoadDir = listDir;
+                hootLoad = Task.Run(() => HootCatalog.Load(listDir));
+            }
+            t = hootLoad;
+        }
+        var c = t.GetAwaiter().GetResult();
+        lock (hootLock) if (hootLoadDir == listDir) hootCatalog = c;
+        return c;
+    }
+
+    /// <summary>hoot 목록 폴더를 바꾸면 읽어 둔 것을 버림.</summary>
+    private static void ForgetHootCatalog()
+    {
+        lock (hootLock) { hootCatalog = null; hootLoad = null; hootLoadDir = null; }
+    }
+
+    /// <summary>hoot 묶음 · 게임 줄: 그 아래로. 아직 재생하지 못하는 기종의 게임은 zip을 폴더로 연다 (안의 KSS · NSF · SPC … 는 그대로 재생).</summary>
+    private void OpenHootNode(FolderEntry e, HootNode node)
+    {
+        var p = places[places.Count - 1];
+        var cat = HootCatalogFor(p.Path, false);
+        if (cat == null) return;
+        if (node.Level == HootLevel.Game)
+        {
+            var g = node.Game;
+            string zip = cat.ZipOf(g);
+            if (!cat.Has(g)) SetStatus(g.Titles.Count == 0 ? "곡 목록(titlelist)이 없는 항목입니다" : "곡 파일이 없습니다: " + HootCatalog.FirstArchive(g.Archive) + ".zip");
+            else if (!HootCatalog.Playable(g))
+            {
+                SetStatus(g.Driver + " / " + g.DriverType + "는 아직 재생하지 못합니다 — zip을 폴더로 엽니다");
+                OpenZip(new FolderEntry { Kind = EntryKind.Zip, Path = zip, Name = System.IO.Path.GetFileName(zip) });
+                return;
+            }
+            else SetStatus("");
+        }
+        string shown = node.Level == HootLevel.Game ? HootCatalog.GameText(node.Game) : e.Name;
+        Enter(new Place { Path = p.Path, Shown = shown, HootList = true, Hoot = node });
+    }
+
+    /// <summary>hoot 곡: 아카이브 zip을 캐시에 풀고 게임 항목을 .hoot로 써서 (뒤 스레드) 그 게임의 곡들을 재생 목록으로.</summary>
+    private void PlayHoot(HootSongRef song)
+    {
+        if (busy || places.Count == 0) return;
+        var cat = HootCatalogFor(places[places.Count - 1].Path, false);
+        if (cat == null) return;
+        busy = true;
+        SetStatus("zip 푸는 중: " + HootCatalog.FirstArchive(song.Game.Archive) + ".zip");
+        Task.Run(() =>
+        {
+            string hoot = null, err = null, open = null;
+            try { hoot = cat.Prepare(song.Game, out err, out open); }
+            catch (Exception ex) { err = "zip을 열 수 없습니다: " + ex.Message; }
+            RunOnUiThread(() =>
+            {
+                busy = false;
+                if (hoot == null)
+                {
+                    SetStatus(err);
+                    if (open != null) OpenZip(new FolderEntry { Kind = EntryKind.Zip, Path = open, Name = System.IO.Path.GetFileName(open) });
+                    return;
+                }
+                var paths = HootCatalog.SongPaths(hoot, song.Game);
+                // 보이는 곡 줄의 자리 표시 경로를 실제 경로로 (재생 표시 · 다음 곡)
+                foreach (var x in entries.Concat(placeEntries))
+                    if (x.Tag is HootSongRef r && r.Game == song.Game && r.Index < paths.Count) x.Path = paths[r.Index];
+                PlayPath(paths[song.Index], paths);
             });
         });
     }
@@ -770,6 +927,8 @@ public class MainActivity : Activity
         var s = AppEnv.Session;
         if (!s.HasSong)
         {
+            var hootSong = entries.FirstOrDefault(x => x.Tag is HootSongRef);
+            if (hootSong != null) { PlayHoot((HootSongRef)hootSong.Tag); return; }
             var first = SongFolder.Playlist(entries);
             if (first.Count > 0) PlayPath(first[0], first);
             return;
@@ -884,10 +1043,13 @@ public class MainActivity : Activity
             }
             else { name = (TextView)row.GetChildAt(0); detail = (TextView)row.GetChildAt(1); }
             var e = items[position];
-            string icon = e.Kind == EntryKind.Folder || e.Kind == EntryKind.Up ? "📁 " : e.Kind == EntryKind.Zip ? "🗜 " : e.Kind == EntryKind.Multi ? "▸ " : e.Kind == EntryKind.Track ? "   ♪ " : "♪ ";
+            string icon = e.Kind == EntryKind.Folder || e.Kind == EntryKind.Up ? "📁 " : e.Kind == EntryKind.Zip ? "🗜 " : e.Kind == EntryKind.Multi ? "▸ "
+                : e.Kind == EntryKind.Track ? "   ♪ " : e.Kind == EntryKind.Note ? "   · " : "♪ ";
             name.Text = icon + e.Name;
             bool now = playing != null && e.IsPlayable && e.Path == playing;
-            name.SetTextColor(Color.ParseColor(now ? "#FFC860" : e.IsPlayable || e.Kind == EntryKind.Multi ? "#FFFFFF" : "#C8D0DA"));
+            // hoot: 곡 파일(zip) 없음 = 빨강, 아직 재생하지 못하는 기종 = 회색
+            name.SetTextColor(Color.ParseColor(now ? "#FFC860" : e.Shade == EntryShade.Missing ? "#E57373" : e.Shade == EntryShade.Unsupported ? "#7E8794"
+                : e.IsPlayable || e.Kind == EntryKind.Multi ? "#FFFFFF" : "#C8D0DA"));
             name.SetTypeface(null, now ? TypefaceStyle.Bold : TypefaceStyle.Normal);
             detail.Text = e.Detail;
             return row;

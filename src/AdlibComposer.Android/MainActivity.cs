@@ -25,7 +25,9 @@ namespace AdlibComposer.Droid;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden)]
 public class MainActivity : Activity
 {
-    private const int StoragePermissionRequest = 1;
+    private const int StoragePermissionRequest = 1, PickHootFileRequest = 7;
+    /// <summary>설정 창의 hoot 목록 줄 다시 그리기 (파일 고르기에서 돌아올 때, 글 = 알림 · null).</summary>
+    private Action<string> hootSettingsRefresh;
     private const string PrefLastFolder = "lastFolder", PrefAutoNext = "autoNext", PrefRepeat = "repeat";
 
     // 화면
@@ -443,8 +445,8 @@ public class MainActivity : Activity
         resRow.AddView(SmallButton("APK에 든 것만", delegate { JukeboxPrefs.SetResourceFolder(null); showRes(); }));
         box.AddView(resRow);
 
-        Head("hoot 목록 폴더");
-        // Windows 설정의 Game list folders: 여러 개 등록, 위 막대 [hoot]에서 골라 엶
+        Head("hoot 목록 (폴더 · xml 파일)");
+        // Windows 설정의 Game list folders: 여러 개 등록, 위 막대 [hoot]에서 골라 엶. xml 파일 하나도 (hoot.xml · hoot_new.xml · 다른 이름)
         var hootText = Note("");
         var hootRows = new LinearLayout(this) { Orientation = Orientation.Vertical };
         box.AddView(hootRows);
@@ -454,8 +456,8 @@ public class MainActivity : Activity
             hootRows.RemoveAllViews();
             var folders = JukeboxPrefs.HootFolders.ToList();
             hootText.Text = folders.Count == 0
-                ? "없음 — 왼쪽 목록에서 hoot 목록 폴더 (xml_new 등, 제작사마다 .xml)나 그 위 hoot 폴더로 들어가 [지금 목록 폴더 더하기]. 위 막대 [hoot]에서 골라 엽니다."
-                : "위 막대 [hoot]에서 골라 엽니다. 아카이브 zip은 각 목록 폴더의 위 폴더 아래 모든 폴더에서 찾습니다.";
+                ? "없음 — [xml 파일 더하기]로 목록 파일 (이름은 무엇이든 .xml)을 고르거나, 왼쪽 목록에서 hoot 목록 폴더 (xml_new 등, 제작사마다 .xml)나 그 위 hoot 폴더로 들어가 [지금 목록 폴더 더하기]. 위 막대 [hoot]에서 골라 엽니다."
+                : "위 막대 [hoot]에서 골라 엽니다. 아카이브 zip은 목록 폴더면 그 위 폴더, xml 파일이면 그 파일의 폴더 (xml* 폴더 안이면 그 위) 아래 모든 폴더에서 찾습니다.";
             foreach (var f in folders)
             {
                 var row = new FlowRow(this, P(6), 0);
@@ -490,6 +492,17 @@ public class MainActivity : Activity
             if (n == 0) hootText.Text = "이미 등록한 폴더입니다: " + ShortPath(dir);
         });
         addHoot.Enabled = here != null;
+        hootRow.AddView(SmallButton("xml 파일 더하기", delegate
+        {
+            // 안드로이드 파일 고르기 창 → OnActivityResult에서 실제 경로로 바꿔 등록
+            hootSettingsRefresh = msg => { showHoot(); if (msg != null) hootText.Text = msg; };
+            var pick = new Intent(Intent.ActionOpenDocument);
+            pick.AddCategory(Intent.CategoryOpenable);
+            pick.SetType("*/*");
+            pick.PutExtra(Intent.ExtraMimeTypes, new[] { "text/xml", "application/xml", "text/plain", "application/octet-stream" });
+            try { StartActivityForResult(pick, PickHootFileRequest); }
+            catch (Exception ex) { hootText.Text = "파일 고르기 창을 열 수 없습니다: " + ex.Message; }
+        }));
         hootRow.AddView(addHoot);
         box.AddView(hootRow);
 
@@ -845,7 +858,7 @@ public class MainActivity : Activity
         var folders = JukeboxPrefs.HootFolders.ToList();
         if (folders.Count == 0)
         {
-            SetStatus("hoot 목록 폴더를 등록하세요: 목록에서 xml_new 같은 폴더 (또는 hoot 폴더)로 들어가 ⚙ 설정 → hoot 목록 폴더 [지금 목록 폴더 더하기]");
+            SetStatus("hoot 목록을 등록하세요: ⚙ 설정 → hoot 목록 [xml 파일 더하기], 또는 목록에서 xml_new 같은 폴더 (또는 hoot 폴더)로 들어가 [지금 목록 폴더 더하기]");
             return;
         }
         if (!HasStorageAccess()) { RequestStorageAccess(); return; }
@@ -862,11 +875,58 @@ public class MainActivity : Activity
     /// <summary>hoot 목록 폴더 하나를 맨 위부터 (고른 것은 다음에 [hoot]에서 표시).</summary>
     private void OpenHootList(string dir)
     {
-        if (!Directory.Exists(dir)) { SetStatus("hoot 목록 폴더가 없습니다: " + ShortPath(dir) + " (⚙ 설정에서 빼거나 다시 등록하세요)"); return; }
+        if (!Directory.Exists(dir) && !HootCatalog.IsListFile(dir)) { SetStatus("hoot 목록 폴더 · 파일이 없습니다: " + ShortPath(dir) + " (⚙ 설정에서 빼거나 다시 등록하세요)"); return; }
         if (dir != JukeboxPrefs.HootFolder) JukeboxPrefs.PickHootFolder(dir);
         SetStatus("");
         places.Clear();
         Enter(new Place { Path = dir, Shown = "hoot · " + System.IO.Path.GetFileName(dir.TrimEnd('/')), HootList = true });
+    }
+
+    /// <summary>설정의 [xml 파일 더하기]에서 고른 파일: 실제 경로로 바꿔 hoot 목록에 등록 (아카이브 zip을 그 둘레 폴더에서 찾아야 해서 경로가 필요).</summary>
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode != PickHootFileRequest) return;
+        var refresh = hootSettingsRefresh;
+        hootSettingsRefresh = null;
+        if (resultCode != Result.Ok || data?.Data == null) return;
+        string path = DocumentPath(data.Data);
+        string msg;
+        if (path == null) msg = "이 파일의 경로를 알 수 없습니다 (내부 저장소 · SD 카드의 파일을 고르세요): " + data.Data;
+        else if (!path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)) msg = "xml 파일이 아닙니다: " + ShortPath(path);
+        else if (!HootCatalog.IsListFile(path)) msg = "파일을 읽을 수 없습니다 (저장소 권한 · 경로): " + ShortPath(path);
+        else
+        {
+            int n = JukeboxPrefs.AddHootFolders(new[] { path });
+            msg = n == 0 ? "이미 등록한 파일입니다: " + ShortPath(path) : null;
+        }
+        if (refresh != null) refresh(msg);
+        else if (msg != null) SetStatus(msg);
+    }
+
+    /// <summary>
+    /// 문서 고르기 창의 uri → 파일 경로. 외부 저장소 문서 ("primary:Hoot/a.xml" → /storage/emulated/0/Hoot/a.xml, "1234-ABCD:…" → /storage/1234-ABCD/…)
+    /// · 다운로드의 "raw:/storage/…" · file:// 만. 모르는 곳이면 null.
+    /// </summary>
+    private string DocumentPath(Android.Net.Uri uri)
+    {
+        try
+        {
+            if (uri.Scheme == "file") return uri.Path;
+            if (!Android.Provider.DocumentsContract.IsDocumentUri(this, uri)) return null;
+            string id = Android.Provider.DocumentsContract.GetDocumentId(uri) ?? "";
+            if (id.StartsWith("raw:", StringComparison.Ordinal)) return id.Substring(4);
+            if (uri.Authority == "com.android.externalstorage.documents")
+            {
+                int c = id.IndexOf(':');
+                if (c < 0) return null;
+                string vol = id.Substring(0, c), rel = id.Substring(c + 1);
+                string baseDir = vol.Equals("primary", StringComparison.OrdinalIgnoreCase) ? StorageRoot.TrimEnd('/') : "/storage/" + vol;
+                return baseDir + "/" + rel;
+            }
+        }
+        catch (Exception) { }
+        return null;
     }
 
     /// <summary>

@@ -44,7 +44,7 @@ internal static class JukeboxPrefs
     /// <summary>사용자 resource 폴더 (null = APK에 든 것만).</summary>
     public static string ResourceFolder { get; private set; }
     public static string CyberLayers { get; private set; } = "1111";
-    /// <summary>등록한 hoot 목록 폴더들 (xml · xml_new …, Windows 설정의 Game list folders). 아카이브 zip은 각 폴더의 위 폴더 아래에서 찾는다.</summary>
+    /// <summary>등록한 hoot 목록들: 폴더 (xml · xml_new …, Windows 설정의 Game list folders) 또는 .xml 파일 하나 (이름은 무엇이든). 아카이브 zip은 <see cref="Player.HootCatalog.DefaultDataRoot"/> 아래에서 찾는다.</summary>
     public static List<string> HootFolders { get; private set; } = new List<string>();
     /// <summary>[hoot]에서 마지막에 고른 목록 폴더 (<see cref="HootFolders"/> 중 하나, 없으면 첫 폴더, 등록이 없으면 null).</summary>
     public static string HootFolder

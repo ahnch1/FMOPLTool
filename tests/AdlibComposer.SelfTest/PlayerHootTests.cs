@@ -62,6 +62,20 @@ public static class PlayerHootTests
             var cat = HootCatalog.Load(list);
             check("Hoot catalog: games read", cat.Games.Count == 6 && cat.DataRoot == root, cat.Games.Count + " " + cat.DataRoot);
 
+            // 목록 파일 하나 (안드로이드: 설정에서 .xml 파일로 등록): 그 파일만, 데이터 폴더 = 파일 폴더 (xml* 목록 폴더면 그 위), 맨 위 = 장비
+            string oneFile = Path.Combine(list, "maker.xml"), rootFile = Path.Combine(root, "mylist.xml");
+            File.Copy(Path.Combine(list, "other.xml"), rootFile);
+            check("Hoot catalog file: list file test", HootCatalog.IsListFile(oneFile) && !HootCatalog.IsListFile(list) && !HootCatalog.IsListFile(Path.Combine(root, "none.xml")), "");
+            check("Hoot catalog file: data root (xml_new/a.xml → parent, root/a.xml → root)",
+                HootCatalog.DefaultDataRoot(oneFile) == root && HootCatalog.DefaultDataRoot(rootFile) == root, HootCatalog.DefaultDataRoot(oneFile) + " | " + HootCatalog.DefaultDataRoot(rootFile));
+            var fcat = HootCatalog.Load(oneFile);
+            var fTop = fcat.Entries(fcat.Root);
+            check("Hoot catalog file: only that file, top = machines", fcat.IsFile && !cat.IsFile && fcat.Games.Count == 5 && fcat.DataRoot == root
+                && fTop.Select(e => e.Name).SequenceEqual(new[] { "Foo", "MSX", "PC-9801" }), fcat.Games.Count + " " + string.Join(", ", fTop.Select(e => e.Name)));
+            var rcat = HootCatalog.Load(rootFile);
+            check("Hoot catalog file: other name at data root", rcat.Games.Count == 1 && rcat.DataRoot == root && rcat.Entries(rcat.Root).Select(e => e.Name).SequenceEqual(new[] { "X1" }), rcat.Games.Count + " " + rcat.DataRoot);
+            File.Delete(rootFile);
+
             var makers = cat.Entries(cat.Root);
             check("Hoot catalog: makers (xml files), sorted, counts",
                 makers.Select(e => e.Name + "|" + e.Detail).SequenceEqual(new[] { "maker|5 · 재생 3 · 없음 1", "other|1" }) && makers.All(e => e.Kind == EntryKind.Folder && e.Tag is HootNode),

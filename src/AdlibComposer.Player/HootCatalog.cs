@@ -40,7 +40,10 @@ public sealed class HootCatalog
     /// <summary>준비한 게임 → .hoot 파일 (곡 줄 경로를 바로 실제 경로로).</summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<HootGame, string> prepared = new System.Collections.Concurrent.ConcurrentDictionary<HootGame, string>();
 
+    /// <summary>목록 폴더, 또는 목록 파일 하나 (.xml — <see cref="IsFile"/>).</summary>
     public string ListDir { get; }
+    /// <summary>목록이 xml 파일 하나인가 (hoot.xml · hoot_new.xml · 직접 만든 목록 …).</summary>
+    public bool IsFile { get; }
     public string DataRoot { get; }
     public IReadOnlyList<HootGame> Games { get; }
     /// <summary>맨 위 곳 (제작사들).</summary>
@@ -49,17 +52,33 @@ public sealed class HootCatalog
     private HootCatalog(string listDir, string dataRoot, List<HootGame> games, Dictionary<string, string> zips)
     {
         ListDir = listDir;
+        IsFile = File.Exists(listDir);
         DataRoot = dataRoot;
         Games = games;
         this.zips = zips;
         Root = new HootNode { Level = HootLevel.Root, Games = games };
     }
 
-    /// <summary>목록 폴더의 기본 데이터 폴더 = 위 폴더 (Hootarchive/xml_new → Hootarchive).</summary>
+    /// <summary>
+    /// 목록의 기본 데이터 폴더: 목록 폴더면 위 폴더 (Hootarchive/xml_new → Hootarchive).
+    /// 목록 파일이면 그 파일의 폴더 (Hootarchive/hoot.xml → Hootarchive), 그 폴더가 xml* 목록 폴더면 그 위 (Hootarchive/xml_new/a.xml → Hootarchive).
+    /// </summary>
     public static string DefaultDataRoot(string listDir)
     {
         string d = (listDir ?? "").TrimEnd('/', '\\');
+        if (IsListFile(d))
+        {
+            string dir = Path.GetDirectoryName(d) ?? d;
+            return Path.GetFileName(dir).StartsWith("xml", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(dir) ?? dir : dir;
+        }
         return Path.GetDirectoryName(d) ?? d;
+    }
+
+    /// <summary>hoot 목록 파일 (.xml, 있는 파일)인가.</summary>
+    public static bool IsListFile(string path)
+    {
+        try { return path != null && path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && File.Exists(path); }
+        catch (Exception) { return false; }
     }
 
     /// <summary>폴더에 hoot 목록(.xml)이 있는가.</summary>
@@ -70,13 +89,16 @@ public sealed class HootCatalog
     }
 
     /// <summary>
-    /// 목록 폴더를 읽고 데이터 폴더 아래 zip 색인을 만든다 (수 초 — 뒤 스레드에서). 읽지 못한 xml은 <paramref name="errors"/>에.
+    /// 목록 폴더 (안의 *.xml 모두) 또는 목록 파일 하나 (.xml)를 읽고 데이터 폴더 아래 zip 색인을 만든다 (수 초 — 뒤 스레드에서). 읽지 못한 xml은 <paramref name="errors"/>에.
     /// </summary>
     public static HootCatalog Load(string listDir, string dataRoot = null, List<string> errors = null)
     {
-        if (!Directory.Exists(listDir)) throw new DirectoryNotFoundException("hoot 목록 폴더가 없습니다: " + listDir);
+        bool file = IsListFile(listDir);
+        if (!file && !Directory.Exists(listDir)) throw new DirectoryNotFoundException("hoot 목록 폴더 · 파일이 없습니다: " + listDir);
         string root = string.IsNullOrEmpty(dataRoot) ? DefaultDataRoot(listDir) : dataRoot;
-        var games = HootLists.ReadFolder(listDir, null, 0, errors);
+        var games = file
+            ? HootLists.ReadFile(listDir, Path.GetFileName(Path.GetDirectoryName(listDir) ?? ""), 0)
+            : HootLists.ReadFolder(listDir, null, 0, errors);
         return new HootCatalog(listDir, root, games, IndexZips(root));
     }
 
@@ -160,6 +182,8 @@ public sealed class HootCatalog
         switch (node.Level)
         {
             case HootLevel.Root:
+                // 목록 파일 하나 (제작사 = 파일 이름 하나뿐): 맨 위부터 장비
+                if (IsFile) return Entries(new HootNode { Level = HootLevel.Maker, Maker = MakerOf(node.Games.FirstOrDefault() ?? new HootGame()), Games = node.Games });
                 foreach (var grp in node.Games.GroupBy(MakerOf, cmp).OrderBy(x => x.Key, cmp))
                     l.Add(Group(grp.Key, new HootNode { Level = HootLevel.Maker, Maker = grp.Key, Games = grp.ToList() }));
                 break;

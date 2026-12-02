@@ -80,6 +80,22 @@ public class PlaybackService : Service
             .Build();
     }
 
+    /// <summary>
+    /// 앱 종료 (최근 앱 화면에서 밀어 닫기 · 모두 닫기): 곡도 멈추고 서비스를 끈다.
+    /// 화면 끄기 · 홈 · 다른 앱으로 가기는 여기로 오지 않아 계속 재생한다.
+    /// </summary>
+    public override void OnTaskRemoved(Intent rootIntent)
+    {
+        try { AppEnv.Session?.Stop(); } catch (Exception) { }
+        running = false;
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.N) StopForeground(StopForegroundFlags.Remove);
+#pragma warning disable CA1422   // 안드로이드 7 미만용
+        else StopForeground(true);
+#pragma warning restore CA1422
+        StopSelf();
+        base.OnTaskRemoved(rootIntent);
+    }
+
     public override void OnDestroy()
     {
         try { if (wakeLock != null && wakeLock.IsHeld) wakeLock.Release(); } catch (Exception) { }

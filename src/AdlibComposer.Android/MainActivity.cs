@@ -1121,7 +1121,13 @@ public class MainActivity : Activity
     protected override void OnDestroy()
     {
         handler.RemoveCallbacks(tick);
-        if (IsFinishing && !servicePlaying) PlaybackService.Update(this, false, null);
+        // 앱이 정말 끝날 때 (회전 · 설정 바뀜으로 다시 만들 때는 아님): 곡도 멈춤. 뒤로 키는 앱을 뒤로 보내기만 해서 계속 재생
+        if (IsFinishing)
+        {
+            try { AppEnv.Session?.Stop(); } catch (Exception) { }
+            servicePlaying = false;
+            PlaybackService.Update(this, false, null);
+        }
         base.OnDestroy();
     }
 

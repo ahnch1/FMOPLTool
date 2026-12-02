@@ -1,6 +1,8 @@
 # hoot 재생 계획 (hoot zip 항목을 원래 드라이버로)
 
-> 2026-12-01 정리 (v2.5.10). hoot 작업을 다시 시작할 때 이 파일부터 읽는다. v2.3.0~v2.3.28 (2026-11-21)의 원본 소스 대조 · 무음 정리 기록을 바탕으로 했고, 그 뒤 hoot 쪽 작업은 없다 (v2.3.29~는 안드로이드 · modizer 형식).
+> 전체 순서 (modizer 형식과 합친 것)는 [`total-plan.md`](total-plan.md).
+> 2026-12-02 다시 씀: 이제부터는 **hoot_all에서 재생 형식이 없는 항목을 줄이는 것**이 먼저다 (2 · 3절). 예전 계획 (무음 · 음질, H4~H7)은 4절로 미뤘다.
+> hoot 작업을 다시 시작할 때 이 파일부터 읽는다. v2.3.0~v2.3.28 (2026-11-21)의 원본 소스 대조 · 무음 정리 기록, v2.5.11~12 (H1 · H2a)를 바탕으로 했다.
 > 항목별 판별 상세 · 진단 명령은 [`hoot-status.md`](hoot-status.md), 할 일 체크박스 전체는 [`todo.md`](todo.md).
 
 ## 1. 기준
@@ -10,23 +12,57 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 (v2.3.28 조사 기준)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-02, v2.5.14)
 
-| 기종 | 소리 남 / 표본 |
-|---|---|
-| PC-98 DOS | 300 zip 표본 295 / 303 |
-| PC-88 | 522 / 535 |
-| X1 | 150 / 152 |
-| MSX generic | 527 / 530 |
-| X68000 generic | 510 / 553 |
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,338 재생 가능 · 580 안 됨**.
+다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
-("소리 남" = 처음 몇 초의 키온 수. 귀로 확인한 것은 아님 — 3절 H7)
+| 폴더 | 안 됨 / 전체 | 안 되는 것 |
+|---|---|---|
+| roms (아케이드) | **433 / 1,329** | 3절 U1 · U4 · U5 |
+| smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
+| pc98 | 15 / 3,258 | amd98 6 · rashin 5 · soundorchestra 3 · burai 1 |
+| fm7 | 9 / 38 | fm7 · fm77av xanadu · xanadu2 5, mucomfm ys · ysav 3 |
+| sc3000 | 7 / 7 | sega sg1000 |
+| mv | 4 / 4 | nichibutsu myvision |
+| pc88 | 4 / 553 | pc88 8801-10 · starship, pc80sr opn, konami snatcher |
+| pico | 3 / 3 | sega pico |
+| msx | 3 / 769 | dq1 · dq2 · ascii16 |
+| pc · x1 | 1 · 1 | pcatdos ps1 (Silpheed PS/1) · x1 opn |
+| X68k · snes · gb · nes · pc88va · pc9821 · fmtowns | 0 | — |
 
-## 3. 다음 단계 (추천 순)
+소리 남 (예전 조사, 표본): PC-98 DOS 295 / 303 · PC-88 522 / 535 · X1 150 / 152 · MSX 527 / 530 · X68000 510 / 553 (처음 몇 초의 키온 수, 귀로 확인 아님).
+
+## 3. 다음 단계 — 재생 안 되는 항목 줄이기 (추천 순)
+
+- [ ] **U1. 있는 보드 배치 넓히기 (아케이드, 새 칩 없음, 약 120항목)** — MAME 사운드 맵을 보고 기존 클래스에 배치 · 형식 이름만 더한다. 묶음 하나 = 커밋 하나.
+  - YM2151 + OKI (`HootOpmBoard`): raizing mahou × 2 · bgaregga · batrider, toaplan truxton2 · enmadaio · tp × 3, dooyong superx, technosoft hyperduel, tatsumi apache3, atlus wingforc, banpresto metmqstr · agallet × 2, jaleco lomakai, dataeast nslasher, capcom sf1 (+ MSM5205), tad cabal, technos ddragon, sega system24 × 4, atari gauntlet × 2
+  - YM2610 (`HootYm2610Board` · `HootTaito`): videosystem f1gp × 2 · fromanc4 · pipedrm · inufuku · taotaido, psikyo sengoku, easttechnology gigandes, taito spacegun · 2mindril · bshark (Z 시스템, 68000 사운드? — 맵 확인)
+  - YM2203 (+ OKI): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst, upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk)
+  - YM3812 (`HootToaplan` · `HootYunsung`): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16
+  - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · gx400 × 5 — K5289 없이)
+  - Z80 + AY × 2~3 옛 보드 약 25: tehkan bombjack · pbaction · swimmer × 2 · worldcup × 2 · starforce × 3 (SN), tecmo solomon, nichibutsu magmax · cop01 · tubep, toaplan tigerh · perfrman · slapfght × 2, capcom higemaru · sonson · 1942, dataeast btime · disco, sega calorie, snk mainsnk × 2, taito chaknpop · arkanoid, nintendo popeye, bootleg masao, technos excthour · bigprowr, jaleco fcombat, universal mrdo (SN), sega bankp · combh (SN × 3)
+  - 남코 WSG (`HootNamcoWsgZ80` 재사용 시험): pacman · jrpacman · rallyx × 2 · pp · pp2, sega pengo × 2
+- [ ] **U2. 작은 가정용 (칩은 이미 있음)**: sega sg1000 7 (Z80 + SN76489), nichibutsu myvision 4 (Z80 + AY), fm7 팔콤 xanadu · xanadu2 · mucomfm ys 9 (hoot oldfalcom · mucom 규약을 6809로 — `HootFm7`), sega pico 3, msx dq1 · dq2 · ascii16 3, pc88 4 · pc98 15 (amd98 = AMD-98 보드 AY × 3, rashin · burai · soundorchestra = 항목 시작 코드 디스어셈블), pcatdos ps1 · x1 opn 각 1
+- [ ] **U3. 메가드라이브 게임별 형식 100**: 롬 한 개 + 곡 코드뿐, 진입 주소 옵션 없음 → hoot가 게임마다 드라이버 위치를 안다. 엔진별로 묶어 (SMPS 68k: sonic1 · sonic2 · shinobi …, 코나미 · 테크노소프트 tf2~4 · 팔콤 등) 엔진 하나에 진입점 표를 두는 방식. 먼저 100개를 엔진별로 분류.
+- [ ] **U4. 이미 계획했던 타이토 보드 (16)**: H2b (tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 · kicknrun · kikikai · halleysc × 2 · kage), H3 cybertnk (68000 + Y8950 × 2), galastrm (ROM 이름 차이) — 아래 H2 · H3에 자세히
+- [ ] **U5. 새 칩 · 새 CPU (약 190, 항목 많은 순)**
+  - **C352** + 사운드 CPU H8/3002 · M37702: 남코 System 11 · 12 · 22 · NB-1 · ND-1 **74**
+  - SCSP (세가 Model 2A) 24 · YM3438 + 315-5560 (Model 1 · System Multi) 8 · YMF292 (Model 3) 9
+  - GA20 (아이렘 M92, + V30 계열 사운드 CPU) 16
+  - RF5C400 (코나미 Hornet · GTI Club) 12
+  - X1-010 (세타 계열: allumer · athena · banpresto gundamex · msgundam · utoukond · namco myangel × 2 · seta metafox) 약 12
+  - C219 (남코 NA-1) 11 · C140 (System 21 · 21B) 7 — C140은 있음, CPU만 확인
+  - YMZ280B (케이브 · eighting) 7 · ZSG2 (타이토 ZN · G-Net) 7 · YMF278B (fuuki fg3) 1 · YM2608 아케이드 (tecmo wc90 · videosystem hatris · tail2nos) 3
+  - VLM5030 음성 (코나미 hyperspt · jailbrek · sbasketb · trackfld · yiear · ddribble · rocknrage) — 음성 없이 U1로 먼저 틀 수 있음
+  - 그 밖: sega systeme 3 (세가 PSG) · newufo · ufo21, MSM5232 equites × 2 (`Chips/Msm5232` 있음), kaneko bloodwar · nmk bjtwin (OKI만, 68000 쪽)
+
+### 예전 단계 (H) — 진행 기록
 
 - [x] **H1. MSM5232 칩** — v2.5.11: `Chips/Msm5232` + `HootTaitoMsm` (flstory 5 · nycaptor 3 · msisaac · buggychl, 10 / 10 · 426 / 449곡). 배치는 MAME sound_map (flstory · 40love · nycaptor · wyvernf0 · msisaac · buggychl.cpp), 드라이버는 "소리 켬" 명령 (EFh, buggychl FFh) 전에는 곡을 안 틂. lsasquad는 MSM5232가 아니라 YM2203 + AY → H2로.
 - [ ] **H2. 타이토 래치식 보드** (YM2203 계열 먼저 — 사용자가 들어 보고 싶어 함). H2a ✅ v2.5.12 `HootTaitoOpn`: lsasquad · kabukiz (래치, 20 / 20곡). H2b 남음: 공유 RAM으로 요청을 받는 보드 — 옛 tnzs 보드의 서브 CPU (extrmatn · tnzsjo · kageki · chukatai · insectx · plumppop: ROM ~7FFFh + 뱅크 8000h~9FFFh (A000h), YM2203 B000h, RAM D000h~, 공유 E000h~EFFFh, vblank IRQ) · mexico86 계열 사운드 CPU (kicknrun · kikikai: 공유 8000h~A7FFh, YM2203 C000h) — 게임마다 요청 자리를 디스어셈블로 찾아야 함. 알아낸 것 (2026-12-01): kikikai 사운드 CPU는 부팅 때 ROM 0000h~7FFFh 합이 0인지 확인 (아니면 007Fh에서 멈춤), IRQ마다 9A9Dh (0이 아니면 처리 · 지움) · 9A95h · 9A99h~ (0까지 목록)를 읽음 — 9A9Dh는 곡 번호가 아니라 깃발로 보임. 다음 방법: 사운드 CPU를 몇 초 돌려 공유 RAM에서 읽기만 하고 쓰지 않는 자리 (메인 → 소리 입력)를 모은 뒤, 자리마다 곡 번호를 넣어 FM 키온이 나는 곳을 찾는 시험 (HootTaitoOpn에 Cmd.SharedRam 추가). 이 보드들도 "소리 켬" (EFh) 같은 문이 있을 수 있음 — H1 · H2a의 victnine · nycaptor · buggychl (FFh) · lsasquad 모두 있었음. 그다음 tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
 - [ ] **H3. 68000 사운드 보드**: bshark (Z 시스템, 68000 + YM2610), cybertnk (68000 + Y8950 둘).
+- 아래 H4~H7 · 그 밖은 이미 재생 형식이 있는 항목의 무음 · 음질 일 → **U1~U5 뒤로 미룸** (2026-12-02).
 - [ ] **H4. PC-88 남은 13** (4절) · Lizard 추적, **OPNA ADPCM RAM** (mazekun · hardrank 효과음 · PMD88).
 - [ ] **H5. PC-98 86 PCM 소리** (지금 포트 A466h~A46Ch 흉내만 · 무음): 86 PCM FIFO를 칩으로. PMD86의 P86DRV 동작은 modizer M3-3b (`Chips/P86Chip`, PMDWin p86drv.cpp)에서 알아 둔 것을 참고하되, hoot는 원래 드라이버가 포트를 직접 쓰므로 하드웨어 (FIFO · 속도 · 음량 · 팬 레지스터) 쪽으로 만든다. 함께: fm_mix / ssg_mix · pcm_mix 옵션 반영.
 - [ ] **H6. 곡 길이 · 이동**: 기계 흉내 곡은 지금 3분 고정 + 페이드 → 되풀이 · 무음 감지, 이동은 기계 상태 저장 · 되돌리기로 빠르게.
@@ -86,6 +122,7 @@
 ## 7. 작업 방식
 
 - 한 단계 = 커밋 하나 (`vX.Y.Z: …` 한국어), `Directory.Build.props` 판 올림, `README.md` · `docs/hoot-status.md` · `docs/todo.md` · 이 파일 갱신, SelfTest 시험 추가 → 전체 SelfTest 통과 후 커밋. 푸시는 요청이 있을 때만. 시작 전에 `git fetch` (두 PC에서 푸시).
+- U 단계마다 `py -3 -I docs/hoot-unplayable.py`로 "안 됨" 수가 준 것을 2절 표에 적는다 (형식을 Playable에 더했으면 5절대로 푼 zip 표시 숫자도 올림).
 - 바꾸기 전 · 뒤 조사를 같은 설정으로 돌려 줄어든 항목이 없는지 줄마다 비교. 근거 없는 변경 · 효과 없는 변경은 되돌린다 (v2.3.x에서 되돌린 것: 명령 포트 래치, OPN 판 46h/47h = FFh, starship 형식, FM-PAC 7FF4h/7FF5h, Mega Drive 레지스터 0, PC-88 보드 II를 OPNA만, X1 기본 6000h, Kage).
 
 ## 8. 끝난 단계 (원본 소스 대조 v2.3.0~v2.3.28)

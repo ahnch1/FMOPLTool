@@ -1,5 +1,7 @@
 # modizer 형식 대조 · 재생 추가 계획 (2026-11-22, v2.3.39 기준)
 
+> 전체 순서 (hoot 재생 계획과 합친 것)는 [`total-plan.md`](total-plan.md) (2026-12-02).
+
 - 참고 소스: `_incoming/modizer-master` (iOS 재생기, C / C++ 라이브러리 약 40개를 묶음). 확장자 표 = `src/ModizerConstants.h`의 `SUPPORTED_FILETYPE_*`.
 - 우리 원칙: **외부 패키지 · 네이티브 라이브러리 없이 C#으로 옮긴다** (README). 그래서 modizer 라이브러리는 "그대로 붙이기"가 아니라 **옮겨 쓸 참고 코드**. 품을 가르는 것은 줄 수보다 "필요한 CPU · 칩이 이미 있느냐"다.
 - 우리에게 이미 있는 것: CPU = Z80 · 6502 · 6801 · 6809 · LR35902 · M68000 · SPC700 · x86(386 리얼 모드). 칩 = OPL2/3(Nuked) · OPN/OPNA/OPNB/OPN2 · OPM · OPLL · PSG(AY) · SCC · SN76489 · SAA1099 · POKEY · NES APU + 확장 · GB APU · HuC6280 · S-DSP · OKI 6295/6258 · uPD7759 · QSound(HLE) · SegaPCM · RF5C68 · K007232 · K053260 · K054539 · C140 · CUS30/15XX · ES5505 · Y8950 ADPCM.

@@ -17,7 +17,7 @@ namespace AdlibComposer.Droid;
 /// <summary>
 /// Jukebox 최소판: 왼쪽(세로 화면이면 위) 폴더 목록, 오른쪽(아래) 재생 데크.
 /// <para>목록: 폴더 · zip(눌러서 캐시에 풀고 안으로) · 곡 · 곡 여럿 든 파일(눌러서 곡 목록). 위로 = 들어온 길을 거꾸로 (zip · 곡 목록에서 나오면 원래 폴더).</para>
-/// <para>[hoot]: hoot 목록 (설정의 hoot 목록 폴더) 제작사 → 장비 → 게임 → 곡 (<see cref="HootCatalog"/>). 곡을 누르면 아카이브 zip을 풀고 그 게임 항목을 .hoot로 써서 재생.</para>
+/// <para>[hoot]: hoot 목록 (설정에 등록한 목록 폴더 중 고른 것) 제작사 → 장비 → 게임 → 곡 (<see cref="HootCatalog"/>). 곡을 누르면 아카이브 zip을 풀고 그 게임 항목을 .hoot로 써서 재생.</para>
 /// <para>데크: 제목 · 형식 · 게임 정보, 위치 막대(끌어서 이동), 이전 · 재생/일시정지 · 정지 · 다음, 다음 곡 자동 · 반복.</para>
 /// <para>곡 열기 · 폴더 읽기는 뒤 스레드에서 (hoot 항목은 곡을 미리 렌더해서 몇 초 걸릴 수 있다). 그동안 화면은 재생 판을 건드리지 않는다.</para>
 /// </summary>
@@ -204,7 +204,7 @@ public class MainActivity : Activity
         opts.AddView(SmallButton("🎹 Piano", delegate { OpenPiano(); }));   // 터치 건반 (PianoActivity)
         deck.AddView(opts);
 
-        // 속도 · 키, MIDI 신디 · 거친 음색 · 그 시절 스피커 (세로 화면)
+        // 속도 · 키, 소리 · 모노 · 거친 음색 · 그 시절 스피커 (세로 화면)
         var adjust = new FlowRow(this, Dp(16), 0);
         adjust.AddView(PortraitStepper("속도", "느리게", "빠르게", out speedValue, d => { if (!busy) AppEnv.Session.SetSpeed(Math.Round(AppEnv.Session.Options.Speed * 100 + d * 5) / 100.0); }));
         adjust.AddView(PortraitStepper("키", "♂", "♀", out keyValue, d => { if (!busy) AppEnv.Session.SetKey(AppEnv.Session.Options.Transpose + d); }));
@@ -383,7 +383,7 @@ public class MainActivity : Activity
     }
 
     /// <summary>
-    /// 설정: 소리 (거친 음색 · 스피커 · 원래 소리 / 8-bit · MIDI 신디 · 모듈), resource 폴더 (기본 = APK에 든 것), 노래방 그림 폴더.
+    /// 설정: 소리 (모노 · 거친 음색 · 스피커 · 소리 스타일), resource 폴더 (기본 = APK에 든 것), hoot 목록 폴더들, 노래방 그림 폴더.
     /// 폴더는 왼쪽 목록에서 그 폴더로 들어간 뒤 [지금 목록 폴더로]를 누른다.
     /// </summary>
     private void ShowSettings()
@@ -414,7 +414,10 @@ public class MainActivity : Activity
         var sound = new FlowRow(this, P(12), 0);
         SoundControls.Add(this, sound);
         box.AddView(sound);
-        Note("8-bit = MIDI · ROL · IMS 곡을 옛 게임기 칩 소리로. MT-32 = Munt 에뮬레이터 (ROM: resource 폴더에 .ROM이 있으면 그것, 없으면 APK에 든 것 · " + (AppEnv.Mt32RomFolder() != null ? "있음" : "없음 → MT-32 음색 번호를 GM으로") + ").");
+        Note("소리 스타일 하나로 MIDI · ROL · IMS를 냅니다 (칩 기록 곡 · 모듈은 늘 원래 소리). 곡이 GM용인지 MT-32용인지는 곡에서 알아봅니다 (SysEx).\n"
+            + "원래 소리 = 곡이 만들어진 소리: ROL · IMS · SOP는 OPL, MIDI는 OPL FM (GM 뱅크), MT-32용 MIDI는 MT-32 에뮬레이터.\n"
+            + "Roland MT-32 = MIDI를 모두 MT-32 에뮬레이터로 (GM 곡은 악기가 달라짐). 8-bit = 옛 게임기 칩 소리 (MT-32 곡은 음색 번호를 GM에 맞춤).\n"
+            + "MT-32 ROM: resource 폴더에 .ROM이 있으면 그것, 없으면 APK에 든 것 · " + (AppEnv.Mt32RomFolder() != null ? "있음" : "없음 → OPL FM (MT-32 음색 번호를 GM으로)") + ".");
 
         string here = CurrentFolder();
         string hereText = here != null ? "지금 목록 폴더: " + ShortPath(here) : "지금 목록이 폴더가 아닙니다 (곡 목록 · zip 안이면 폴더로 나와서)";
@@ -441,24 +444,53 @@ public class MainActivity : Activity
         box.AddView(resRow);
 
         Head("hoot 목록 폴더");
+        // Windows 설정의 Game list folders: 여러 개 등록, 위 막대 [hoot]에서 골라 엶
         var hootText = Note("");
-        Action showHoot = () => hootText.Text = JukeboxPrefs.HootFolder == null
-            ? "없음 — 왼쪽 목록에서 hoot 목록 폴더 (xml_new 등, 제작사마다 .xml)로 들어가 [지금 목록 폴더로]. 위 막대 [hoot]로 엽니다."
-            : "목록: " + ShortPath(JukeboxPrefs.HootFolder) + "\n아카이브 zip은 그 위 폴더 (" + ShortPath(HootCatalog.DefaultDataRoot(JukeboxPrefs.HootFolder)) + ") 아래 모든 폴더에서 찾습니다.";
+        var hootRows = new LinearLayout(this) { Orientation = Orientation.Vertical };
+        box.AddView(hootRows);
+        Action showHoot = null;
+        showHoot = () =>
+        {
+            hootRows.RemoveAllViews();
+            var folders = JukeboxPrefs.HootFolders.ToList();
+            hootText.Text = folders.Count == 0
+                ? "없음 — 왼쪽 목록에서 hoot 목록 폴더 (xml_new 등, 제작사마다 .xml)나 그 위 hoot 폴더로 들어가 [지금 목록 폴더 더하기]. 위 막대 [hoot]에서 골라 엽니다."
+                : "위 막대 [hoot]에서 골라 엽니다. 아카이브 zip은 각 목록 폴더의 위 폴더 아래 모든 폴더에서 찾습니다.";
+            foreach (var f in folders)
+            {
+                var row = new FlowRow(this, P(6), 0);
+                var name = new TextView(this) { Text = (f == JukeboxPrefs.HootFolder ? "● " : "○ ") + ShortPath(f), TextSize = 14 };
+                name.SetTextColor(Color.ParseColor("#1B1B1B"));
+                name.SetPadding(0, P(6), P(6), 0);
+                row.AddView(name);
+                string dir = f;
+                row.AddView(SmallButton("▲", delegate { JukeboxPrefs.MoveHootFolder(dir, -1); showHoot(); }));
+                row.AddView(SmallButton("▼", delegate { JukeboxPrefs.MoveHootFolder(dir, 1); showHoot(); }));
+                row.AddView(SmallButton("빼기", delegate { JukeboxPrefs.RemoveHootFolder(dir); ForgetHootCatalog(dir); showHoot(); }));
+                hootRows.AddView(row);
+            }
+        };
         showHoot();
         var hootRow = new FlowRow(this, P(8), 0);
-        var setHoot = SmallButton("지금 목록 폴더로", delegate
+        var addHoot = SmallButton("지금 목록 폴더 더하기", delegate
         {
             string dir = CurrentFolder();
             if (dir == null) return;
-            if (!HootCatalog.IsListFolder(dir)) { hootText.Text = "이 폴더에 hoot 목록(.xml)이 없습니다: " + ShortPath(dir); return; }
-            JukeboxPrefs.SetHootFolder(dir);
-            ForgetHootCatalog();
+            // hoot 폴더 자체면 그 안의 xml* 목록 폴더들을 모두 (Windows와 같이)
+            var add = new List<string>();
+            if (HootCatalog.IsListFolder(dir)) add.Add(dir);
+            else
+            {
+                try { add.AddRange(Directory.GetDirectories(dir, "xml*").Where(HootCatalog.IsListFolder).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)); }
+                catch (Exception) { }
+            }
+            if (add.Count == 0) { showHoot(); hootText.Text = "이 폴더에 hoot 목록(.xml)이 없습니다 (안의 xml* 폴더에도): " + ShortPath(dir); return; }
+            int n = JukeboxPrefs.AddHootFolders(add);
             showHoot();
+            if (n == 0) hootText.Text = "이미 등록한 폴더입니다: " + ShortPath(dir);
         });
-        setHoot.Enabled = here != null;
-        hootRow.AddView(setHoot);
-        hootRow.AddView(SmallButton("없음", delegate { JukeboxPrefs.SetHootFolder(null); ForgetHootCatalog(); showHoot(); }));
+        addHoot.Enabled = here != null;
+        hootRow.AddView(addHoot);
         box.AddView(hootRow);
 
         Head("노래방 그림 폴더");
@@ -804,17 +836,34 @@ public class MainActivity : Activity
 
     // ================================================================ hoot 목록
 
-    /// <summary>위 막대 [hoot]: 설정의 hoot 목록 폴더를 맨 위 (제작사들)부터.</summary>
+    /// <summary>
+    /// 위 막대 [hoot]: 설정에 등록한 hoot 목록 폴더 중 하나를 맨 위 (제작사들)부터 (Windows Hoot 페이지의 목록 고르기 상자).
+    /// 하나면 바로, 여럿이면 고르는 창 (마지막에 고른 것에 표시).
+    /// </summary>
     private void OpenHoot()
     {
-        string dir = JukeboxPrefs.HootFolder;
-        if (dir == null || !Directory.Exists(dir))
+        var folders = JukeboxPrefs.HootFolders.ToList();
+        if (folders.Count == 0)
         {
-            SetStatus(dir == null ? "hoot 목록 폴더를 정하세요: 목록에서 xml_new 같은 폴더로 들어가 ⚙ 설정 → hoot 목록 폴더 [지금 목록 폴더로]"
-                : "hoot 목록 폴더가 없습니다: " + ShortPath(dir) + " (⚙ 설정에서 다시 정하세요)");
+            SetStatus("hoot 목록 폴더를 등록하세요: 목록에서 xml_new 같은 폴더 (또는 hoot 폴더)로 들어가 ⚙ 설정 → hoot 목록 폴더 [지금 목록 폴더 더하기]");
             return;
         }
         if (!HasStorageAccess()) { RequestStorageAccess(); return; }
+        if (folders.Count == 1) { OpenHootList(folders[0]); return; }
+        var names = folders.Select(f => System.IO.Path.GetFileName(f.TrimEnd('/')) + "  (" + ShortPath(System.IO.Path.GetDirectoryName(f.TrimEnd('/'))) + ")").ToArray();
+        int pick = Math.Max(0, folders.IndexOf(JukeboxPrefs.HootFolder));
+        AlertDialog dlg = null;
+        dlg = new AlertDialog.Builder(this).SetTitle("hoot 목록")
+            .SetSingleChoiceItems(names, pick, (s, e) => { dlg?.Dismiss(); OpenHootList(folders[e.Which]); })
+            .SetNegativeButton("닫기", (EventHandler<DialogClickEventArgs>)null)
+            .Show();
+    }
+
+    /// <summary>hoot 목록 폴더 하나를 맨 위부터 (고른 것은 다음에 [hoot]에서 표시).</summary>
+    private void OpenHootList(string dir)
+    {
+        if (!Directory.Exists(dir)) { SetStatus("hoot 목록 폴더가 없습니다: " + ShortPath(dir) + " (⚙ 설정에서 빼거나 다시 등록하세요)"); return; }
+        if (dir != JukeboxPrefs.HootFolder) JukeboxPrefs.PickHootFolder(dir);
         SetStatus("");
         places.Clear();
         Enter(new Place { Path = dir, Shown = "hoot · " + System.IO.Path.GetFileName(dir.TrimEnd('/')), HootList = true });
@@ -843,10 +892,14 @@ public class MainActivity : Activity
         return c;
     }
 
-    /// <summary>hoot 목록 폴더를 바꾸면 읽어 둔 것을 버림.</summary>
-    private static void ForgetHootCatalog()
+    /// <summary>등록에서 뺀 목록 폴더면 읽어 둔 것을 버림 (null = 무엇이든).</summary>
+    private static void ForgetHootCatalog(string listDir = null)
     {
-        lock (hootLock) { hootCatalog = null; hootLoad = null; hootLoadDir = null; }
+        lock (hootLock)
+        {
+            if (listDir == null || hootCatalog?.ListDir == listDir) hootCatalog = null;
+            if (listDir == null || hootLoadDir == listDir) { hootLoad = null; hootLoadDir = null; }
+        }
     }
 
     /// <summary>hoot 묶음 · 게임 줄: 그 아래로. 아직 재생하지 못하는 기종의 게임은 zip을 폴더로 연다 (안의 KSS · NSF · SPC … 는 그대로 재생).</summary>

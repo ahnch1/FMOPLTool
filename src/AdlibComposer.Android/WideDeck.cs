@@ -65,7 +65,7 @@ internal sealed class WideDeck : LinearLayout
         SetBackgroundColor(Back);
         SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
 
-        // ---------------------------------------------------------------- 맨 위 막대: 음색 · 스피커 · 원래 소리 | MIDI 신디 · 모듈 | Piano · 설정 (Windows ControlBar)
+        // ---------------------------------------------------------------- 맨 위 막대: 모노 · 음색 · 스피커 | 소리 | Piano · 설정 (Windows ControlBar)
         var bar = new FlowRow(c, Dp(12), Dp(0));
         syncSound = SoundControls.Add(c, bar);
         bar.AddView(Win.Button(c, "🎹 Piano", delegate { PianoRequested?.Invoke(); }));   // 터치 건반 (PianoActivity)
@@ -596,51 +596,31 @@ internal sealed class KeyboardView : View
 }
 
 /// <summary>
-/// 소리 고르기 상자들 (Windows Jukebox 위 막대와 같은 것): 모노 / 스테레오 · 거친 음색 · 그 시절 스피커 · 원래 소리 / 8-bit · MIDI 신디 · MIDI 모듈.
-/// 가로 데크 막대와 설정 창이 같이 쓴다. '원래 소리' 상자와 MIDI 신디 상자는 같은 설정 (8-bit을 고르면 둘 다 그 풍).
+/// 소리 고르기 상자들 (Windows Jukebox 위 막대와 같은 것): 모노 / 스테레오 · 거친 음색 · 그 시절 스피커 · 소리 스타일.
+/// 소리 스타일은 상자 하나 (Windows v2.5처럼 예전 '원래 소리 / 8-bit' · 'MIDI 신디' · '모듈'을 합침, <see cref="JukeboxPrefs.Style"/>).
+/// 가로 데크 막대 · 세로 데크 · 설정 창이 같이 쓴다.
 /// </summary>
 internal static class SoundControls
 {
     /// <summary>parent에 상자들을 넣고, 설정에 맞추는 동작을 돌려준다.</summary>
-    /// <param name="compact">세로 데크: MIDI 신디 · 모노 / 스테레오 · 거친 음색 · 그 시절 스피커만 (원래 소리 상자 · 모듈은 [⚙ 설정]에).</param>
+    /// <param name="compact">세로 데크: 소리 상자를 앞에 (묶음 순서만 다름).</param>
     public static Action Add(Context c, ViewGroup parent, bool compact = false)
     {
         float d = c.Resources.DisplayMetrics.Density;
-        var labels = JukeboxSession.ChipStyles.Select(ChipMidiSynth.Label).ToList();
         var channels = NewSpinner(c, new List<string> { "스테레오", "모노" });
         var raw = new CheckBox(c) { Text = "거친 음색" };
         var vintage = new CheckBox(c) { Text = "그 시절 스피커" };
-        var chip = NewSpinner(c, new[] { "원래 소리" }.Concat(labels).ToList());
-        var synth = NewSpinner(c, new[] { "OPL FM (GM 뱅크)" }.Concat(labels).ToList());
-        var module = NewSpinner(c, new List<string> { "General MIDI (GM)", "Roland MT-32" });
+        var style = NewSpinner(c, JukeboxPrefs.StyleNames.ToList());
 
-        if (compact)
-        {
-            var gs = Group(c);
-            gs.AddView(Caption(c, "MIDI 신디", d));
-            gs.AddView(synth);
-            parent.AddView(gs);
-            var gt = Group(c);
-            gt.AddView(channels);
-            gt.AddView(raw);
-            gt.AddView(vintage);
-            parent.AddView(gt);
-        }
-        else
-        {
-            var g1 = Group(c);
-            g1.AddView(channels);
-            g1.AddView(raw);
-            g1.AddView(vintage);
-            g1.AddView(chip);
-            parent.AddView(g1);
-            var g2 = Group(c);
-            g2.AddView(Caption(c, "MIDI 신디", d));
-            g2.AddView(synth);
-            g2.AddView(Caption(c, "모듈", d));
-            g2.AddView(module);
-            parent.AddView(g2);
-        }
+        var gs = Group(c);
+        gs.AddView(Caption(c, "소리", d));
+        gs.AddView(style);
+        var gt = Group(c);
+        gt.AddView(channels);
+        gt.AddView(raw);
+        gt.AddView(vintage);
+        if (compact) { parent.AddView(gs); parent.AddView(gt); }
+        else { parent.AddView(gt); parent.AddView(gs); }
 
         Action sync = () =>
         {
@@ -648,19 +628,14 @@ internal static class SoundControls
             if (channels.SelectedItemPosition != ch) channels.SetSelection(ch);
             if (raw.Checked != JukeboxPrefs.RawTone) raw.Checked = JukeboxPrefs.RawTone;
             if (vintage.Checked != JukeboxPrefs.VintageSpeaker) vintage.Checked = JukeboxPrefs.VintageSpeaker;
-            if (chip.SelectedItemPosition != JukeboxPrefs.Chip + 1) chip.SetSelection(JukeboxPrefs.Chip + 1);
-            if (synth.SelectedItemPosition != JukeboxPrefs.Chip + 1) synth.SetSelection(JukeboxPrefs.Chip + 1);
-            int m = JukeboxPrefs.Mt32 ? 1 : 0;
-            if (module.SelectedItemPosition != m) module.SetSelection(m);
+            if (style.SelectedItemPosition != JukeboxPrefs.Style) style.SetSelection(JukeboxPrefs.Style);
         };
         sync();
         // 설정과 같은 값이면 아무것도 안 함 (SetSelection이 뒤늦게 일으키는 이벤트도 걸러짐)
         channels.ItemSelected += (s, e) => { if ((e.Position == 1) != JukeboxPrefs.Mono) JukeboxPrefs.SetMono(e.Position == 1); };
         raw.CheckedChange += (s, e) => { if (e.IsChecked != JukeboxPrefs.RawTone) JukeboxPrefs.SetRawTone(e.IsChecked); };
         vintage.CheckedChange += (s, e) => { if (e.IsChecked != JukeboxPrefs.VintageSpeaker) JukeboxPrefs.SetVintageSpeaker(e.IsChecked); };
-        chip.ItemSelected += (s, e) => { if (e.Position - 1 != JukeboxPrefs.Chip) JukeboxPrefs.SetChip(e.Position - 1); };
-        synth.ItemSelected += (s, e) => { if (e.Position - 1 != JukeboxPrefs.Chip) JukeboxPrefs.SetChip(e.Position - 1); };
-        module.ItemSelected += (s, e) => { if ((e.Position == 1) != JukeboxPrefs.Mt32) JukeboxPrefs.SetMt32(e.Position == 1); };
+        style.ItemSelected += (s, e) => { if (e.Position != JukeboxPrefs.Style) JukeboxPrefs.SetStyle(e.Position); };
         return sync;
     }
 

@@ -359,6 +359,15 @@ public sealed class AudioEngine : IDisposable
         }, Expect.Play, Math.Max(0, startMs));
     }
 
+    /// <summary>
+    /// 실시간 MIDI (Piano 페이지): <see cref="PlayMidi"/>로 시작한 살아 있는 곡(<see cref="MidiSong.PrepareLive"/>)에 메시지 하나를 넣는다.
+    /// MIDI 곡을 재생 중이 아니면 버린다.
+    /// </summary>
+    public void MidiLive(int status, int data1, int data2)
+    {
+        Post(() => { if (source == Source.Midi) midi.LiveEvent(status, data1, data2); });
+    }
+
     /// <summary>재생 중에 원곡 / 멜로디 켜고 끄기.</summary>
     public void SetPcmMix(bool original, bool melodyOn) { Post(() => { pcm.Original = original; pcm.Melody = melodyOn; }); }
 

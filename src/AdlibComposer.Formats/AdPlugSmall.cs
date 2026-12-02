@@ -712,13 +712,15 @@ public sealed class KsmPlayer : OplPlayer
     }
 }
 
-/// <summary>AdPlug에서 옮긴 작은 형식들 확장자 → 재생기 (ChipSongs가 쓰는 곳).</summary>
+/// <summary>AdPlug에서 옮긴 형식들 확장자 → 재생기 (ChipSongs가 쓰는 곳). 확장자가 겹치는 것 (.sng 셋 · .xad 여섯)은 AdPlug처럼 표 순서대로 읽어 보고 처음 되는 것.</summary>
 public static class AdPlugFormats
 {
     private static readonly (string ext, Func<OplPlayer> make, string name)[] table =
     {
         (".hsp", () => new HspPlayer(), "HSP"),
         (".sng", () => new SngPlayer(), "SNG"),
+        (".sng", () => new AdtrackPlayer(), "SNG"),
+        (".sng", () => new FmcPlayer(), "SNG"),
         (".mad", () => new MadPlayer(), "MAD"),
         (".got", () => new GotPlayer(), "GOT"),
         (".mtk", () => new MtkPlayer(), "MTK"),
@@ -729,11 +731,26 @@ public static class AdPlugFormats
         (".jbm", () => new JbmPlayer(), "JBM"),
         (".dtm", () => new DtmPlayer(), "DTM"),
         (".ksm", () => new KsmPlayer(), "KSM"),
+        (".lds", () => new LdsPlayer(), "LDS"),
+        (".ld0", () => new LdsPlayer { NoMidi = true }, "LD0"),
+        (".rix", () => new RixPlayer(), "RIX"),
+        (".cff", () => new CffPlayer(), "CFF"),
+        (".dmo", () => new DmoPlayer(), "DMO"),
+        (".xad", () => new XadBmfPlayer(), "XAD"),
+        (".xad", () => new XadFlashPlayer(), "XAD"),
+        (".xad", () => new XadHybridPlayer(), "XAD"),
+        (".xad", () => new XadHypPlayer(), "XAD"),
+        (".xad", () => new XadPsiPlayer(), "XAD"),
+        (".xad", () => new XadRatPlayer(), "XAD"),
+        (".bmf", () => new XadBmfPlayer(), "BMF"),
+        (".a2m", () => new A2mOldPlayer(), "A2M"),
+        (".a2m", () => new A2mV2Player(), "A2M"),
+        (".a2t", () => new A2mV2Player(), "A2T"),
     };
 
-    public static readonly string[] Extensions = table.Select(t => t.ext).ToArray();
+    public static readonly string[] Extensions = table.Select(t => t.ext).Distinct().ToArray();
 
-    public static OplPlayer Create(string path)
+    private static IEnumerable<(OplPlayer p, string name)> Candidates(string path)
     {
         string ext = Path.GetExtension(path ?? "");
         foreach (var t in table)
@@ -741,18 +758,32 @@ public static class AdPlugFormats
             {
                 var p = t.make();
                 if (p is KsmPlayer k) k.Insts = KsmPlayer.FindInsts(path);
-                return p;
+                if (p is AdtrackPlayer a) a.Ins = AdtrackPlayer.FindIns(path);
+                yield return (p, t.name);
             }
-        throw new InvalidDataException("AdPlug 형식이 아닙니다: " + ext);
+    }
+
+    /// <summary>확장자의 첫 재생기 (곡을 읽지 않음).</summary>
+    public static OplPlayer Create(string path)
+    {
+        foreach (var c in Candidates(path)) return c.p;
+        throw new InvalidDataException("AdPlug 형식이 아닙니다: " + Path.GetExtension(path ?? ""));
     }
 
     public static VgmSong Load(string path)
     {
-        var p = Create(path);
-        string name = table.First(t => string.Equals(t.ext, Path.GetExtension(path), StringComparison.OrdinalIgnoreCase)).name;
-        var v = AdPlugHost.Render(p, File.ReadAllBytes(path), Path.GetFileNameWithoutExtension(path), name, "PC (" + p.TypeName + ")");
-        v.FilePath = path;
-        v.SourceFormat = name + " (" + p.TypeName + ")" + v.SourceFormat.Substring(name.Length);
-        return v;
+        var data = File.ReadAllBytes(path);
+        Exception first = null, missing = null;
+        foreach (var (p, name) in Candidates(path))
+        {
+            VgmSong v;
+            try { v = AdPlugHost.Render(p, data, Path.GetFileNameWithoutExtension(path), name, "PC (" + p.TypeName + ")"); }
+            catch (FileNotFoundException e) { missing ??= e; continue; }
+            catch (InvalidDataException e) { first ??= e; continue; }
+            v.FilePath = path;
+            v.SourceFormat = name + " (" + p.TypeName + ")" + v.SourceFormat.Substring(name.Length);
+            return v;
+        }
+        throw missing ?? first ?? new InvalidDataException("AdPlug 형식이 아닙니다: " + Path.GetExtension(path));
     }
 }

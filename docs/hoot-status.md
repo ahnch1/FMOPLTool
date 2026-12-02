@@ -31,6 +31,8 @@
 | 2.0.4 | 8-6 (메가드라이브) | hoot megadrive generic_z80 · iyinc: `Audio/HootMegaDrive.cs` (Z80 사운드 쪽 · 카트리지의 Z80 드라이버를 RAM에, 요청 주소) |
 | 2.0.5 | 8-7 (X68000) | MC68000 `Audio/Cpu/M68000.cs` + hoot x68k generic: `Audio/HootX68k.cs` (OPM · ADPCM · DMA · MFP, E00010h = hoot가 대신 하는 IOCS · DOS) |
 | 2.0.6 | 8-7 (X68000 MIDI) | x68k MIDI 판: YM3802 MIDI 보드 (EAFA00h) → 살아 있는 MIDI 곡 (`HootX68k.LoadMidi`) |
+| 2.5.12 | H2a 타이토 YM2203 래치 보드 | hoot taito lsasquad · kabukiz: `Audio/HootTaitoOpn.cs` (Z80 + YM2203 (+ AY), 배치 = MAME lsasquad_sound_map · tnzsb 셋째 CPU (kabukiz_cpu2_map, I/O YM2203 · 래치, 뱅크 = YM 포트 A)). lsasquad = 래치 + NMI (input_merger), YM 타이머 → INT, "소리 켬" EFh (879Eh 깃발, 디스어셈블); kabukiz = 래치 → IRQ hold, YM 타이머 → NMI. 2 / 2, 20 / 20곡. 푼 zip 표시 69 |
+| 2.5.11 | H1 타이토 MSM5232 보드 | 새 칩 MSM5232: `Audio/Chips/Msm5232.cs` (MAME msm5232.cpp, Furnace 판에서 옮김 · 출력 속도에서 바로 셈, VGM 안 명령 C9h), hoot taito flstory · nycaptor · msisaac · buggychl: `Audio/HootTaitoMsm.cs` (Z80 + AY · YM2149 (×1 · ×2) + MSM5232, 배치 = MAME sound_map 넷, 래치 + NMI (input_merger), 부팅 때 "소리 켬" 명령 EFh (buggychl FFh)). 10 / 10, 426 / 449곡. 푼 zip 표시 68 |
 | 2.3.28 | 타이토 mlanding | `HootTaitoOpm` Rastan 배치 7 / 7 (ADPCM ROM이 항목에 없으면 MSM5205 시작을 무시 — 빈 바이트 스트림을 안 씀). 푼 zip 표시 67 |
 | 2.3.27 | 타이토 darius | `HootTaitoOpm` Darius 배치 (MAME darius_sound_map): Z80 4MHz, YM2203 4MHz 둘 (9000h = IRQ · A000h → VGM A5h), TC0140SYT B000h · B001h, 뱅크 DC00h. 18 / 19 (Credit = ADPCM만 — 둘째 Z80 · MSM5205는 아직). 푼 zip 표시 66 |
 | 2.3.26 | 타이토 volfied | `HootTaitoOpm` Volfied 배치 (MAME volfied_sound_map: Z80 + YM2203 9000h, RAM 8000h~87FFh, TC0140SYT 8800h · 8801h) 12 / 12. 푼 zip 표시 65 |
@@ -183,6 +185,8 @@
 | 코나미 K053260 (053260) | 11 / 11, 606 / 616곡 (남은 10 = 정지 명령 7 · 효과음 3) | `--test hootk53` (K053260 합성 포함, HOOT_SONGS=1) |
 | 남코 System 2 (system2) | 25 / 26항목, 827 / 870곡 (C140 키온 498곡) — 무음 43 = Four Trax 27 (옵션 foutrax) · Final Lap 9 · Rolling Thunder 2 4 · 그 밖 3 | `--test hootns2` (HOOT_SONGS=1, HOOT_DEBUG=1 = C140 레지스터 분포) |
 | 타이토 SJ (taitosj) | 12 / 12, 285곡 모두 | `--test hootsj` (HOOT_SONGS=1) |
+| 타이토 YM2203 래치 보드 (lsasquad · kabukiz) | 2 / 2, 20 / 20곡 | `--test hoottopn` (HOOT_SONGS=1) |
+| 타이토 AY + MSM5232 (flstory · nycaptor · msisaac · buggychl) | 10 / 10, 426 / 449곡 (무음 = buggychl 22 — hoot 목록 7Ch~FFFh가 쓰는 번호 (~FDh)를 넘음, wyvernf0 1) | `--test hootmsm` (MSM5232 합성 포함, HOOT_SONGS=1) |
 | 코나미 Z80 + AY (scramble · timeplt · pooyan · frogger) | 15 / 15, 139 / 200 (pooyan 18 / 18, frogger 34 / 40) — 무음 41 = 한 곡을 채널마다 나눈 ch2 · ch3 파트와 일부 BGM (혼자 보내면 AY 쓰기 없음) | `--test hootkonay` (HOOT_SONGS=1) |
 | 코나미 Z80 + YM2203 (ironhors) | 2 / 2, 40곡 모두 | `--test hootih` (HOOT_SONGS=1) |
 | SNK OPL (3526_8950 · 3526x2 · fitegolf) | 10 / 10, 372곡 중 347 (무음 25 = 머리 줄 · Victory Road 목소리 D2h~DBh) (무음 77 = Y8950 ADPCM 목소리 · 머리 줄) | `--test hootsnkopl` (HOOT_SONGS=1) |

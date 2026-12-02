@@ -78,12 +78,13 @@ public sealed partial class JukeboxSession
 
     // ---------------------------------------------------------------- 곡 열기
 
-    /// <summary>곡을 연다 (재생 중이던 곡은 멈춘다). 실패하면 false와 까닭.</summary>
+    /// <summary>곡을 연다 (재생 중이던 곡은 읽기 전에 멈춘다). 실패하면 false와 까닭.</summary>
     public bool Load(string path, out string error)
     {
         error = null;
         if (string.IsNullOrEmpty(path)) { error = "경로가 없습니다."; return false; }
         string file = ChipSongs.FilePart(path);
+        Stop();   // 새 곡을 읽기 전에 지금 곡부터 멈춤 (hoot 항목 · PMD 등은 읽기가 길다). 읽기에 실패하면 지금 곡은 멈춘 채로 남는다
         try
         {
             if (SopFormat.IsSop(file)) return Set(path, LoadSop(path));
@@ -102,7 +103,7 @@ public sealed partial class JukeboxSession
 
     private bool Set(string path, Action commit)
     {
-        // 읽기가 모두 끝난 뒤에 바꾼다 (실패하면 지금 곡을 그대로 둔다)
+        // 읽기가 모두 끝난 뒤에 바꾼다 (실패하면 지금 곡을 멈춘 채 그대로 둔다)
         StopEngine();
         song = null; sopSong = null; trackerSong = null; extSong = null; midiSong = null; vgmSong = null; tempoMap = null; bank = null;
         Detail = "";
@@ -195,7 +196,8 @@ public sealed partial class JukeboxSession
     {
         var m = HootSongs.IsMidi(path) ? HootSongs.LoadMidi(path) : MidiFiles.Load(path);
         var gm = LoadGmBank();
-        bool forceMt32 = m.Extend != null && m.Standard == MidiStandard.Mt32;
+        // MT-32용 곡 (SysEx로 알아봄 · hoot MT-32 판): 설정과 상관없이 MT-32 (에뮬레이터, 없거나 8-bit이면 음색 번호 → GM)
+        bool forceMt32 = m.Standard == MidiStandard.Mt32;
         return () =>
         {
             midiSong = m;
@@ -265,14 +267,49 @@ public sealed partial class JukeboxSession
         string def = settings.DefaultBankPath;
         if (def != null && File.Exists(def))
         {
-            if (defaultBank == null || !string.Equals(defaultBankPath, def, StringComparison.OrdinalIgnoreCase))
+            // 같은 경로라도 파일을 고쳤으면 (크기 · 고친 시각) 다시 읽는다
+            string stamp = FileStamp(def);
+            if (defaultBank == null || defaultBankPath != stamp)
             {
                 defaultBank = ReadBank(def);
-                defaultBankPath = def;
+                defaultBankPath = stamp;
             }
             if (defaultBank != null) return defaultBank;
         }
         return InstrumentBank.CreateNew();
+    }
+
+    // ---------------------------------------------------------------- Piano (안드로이드 터치 건반이 같은 소리 설정을 쓰도록)
+
+    /// <summary>Piano용 GM FM 뱅크 (MIDI 재생과 같은 것: 설정의 MIDI 뱅크 → GENMIDI.OP2 → 기본 뱅크 이름 맞춤).</summary>
+    public GmBank PianoGmBank() { return gmBank = LoadGmBank(); }
+
+    /// <summary>Piano BNK 모드의 악기: 기본 뱅크 (STANDARD.BNK), 없으면 새 뱅크.</summary>
+    public InstrumentBank PianoBank()
+    {
+        string def = settings.DefaultBankPath;
+        if (def != null && File.Exists(def))
+        {
+            string stamp = FileStamp(def);
+            if (defaultBank == null || defaultBankPath != stamp) { defaultBank = ReadBank(def); defaultBankPath = stamp; }
+            if (defaultBank != null) return defaultBank;
+        }
+        return InstrumentBank.CreateNew();
+    }
+
+    /// <summary>MT-32 ROM 폴더 (설정 그대로, 없으면 null).</summary>
+    public string Mt32RomFolder { get { return settings.Mt32RomFolder; } }
+
+    /// <summary>캐시 열쇠: 경로 + 크기 + 고친 시각 (파일을 고치면 바뀐다).</summary>
+    internal static string FileStamp(string path)
+    {
+        if (path == null) return "";
+        try
+        {
+            var fi = new FileInfo(path);
+            return fi.Exists ? path + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks : path;
+        }
+        catch (Exception) { return path; }
     }
 
     private InstrumentBank ReadBank(string path)
@@ -319,7 +356,7 @@ public sealed partial class JukeboxSession
             }
             catch (Exception) { }
         }
-        string key = path ?? ("BNK:" + settings.DefaultBankPath);
+        string key = path != null ? FileStamp(path) : "BNK:" + FileStamp(settings.DefaultBankPath);
         if (gmBank != null && key == gmBankKey) return gmBank;
         GmBank b = null;
         try
@@ -400,9 +437,9 @@ public sealed partial class JukeboxSession
                 engine.MidiBank = gmBank;
                 engine.MidiSynth = ChipSynth ? MidiSynth.Chip : MidiSynth.Fm;
                 engine.MidiChipSound = ChipStyle;
-                // MT-32 에뮬레이터 (ROM 폴더 · 라이브러리가 있으면). 없으면 엔진이 음색 번호를 GM에 맞춘다
-                bool mt32 = (Mt32Module || midiForceMt32) && !ChipSynth;
-                if (mt32) EnsureMt32();
+                // MT-32 곡: FM이면 MT-32 에뮬레이터 (ROM 폴더 · 라이브러리가 있으면), 8-bit이거나 에뮬레이터가 없으면 엔진이 음색 번호를 GM에 맞춘다
+                bool mt32 = Mt32Module || midiForceMt32;
+                if (mt32 && !ChipSynth) EnsureMt32();
                 engine.MidiModule = mt32 ? MidiModule.Mt32 : MidiModule.Gm;
                 engine.PlayMidi(midiSong, tick, Options);
                 break;

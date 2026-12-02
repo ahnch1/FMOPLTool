@@ -7,8 +7,11 @@ using AdlibComposer.Formats;
 
 namespace AdlibComposer.Player;
 
-/// <summary>목록 한 줄의 종류.</summary>
-public enum EntryKind { Up, Folder, Zip, Song, Multi, Track }
+/// <summary>목록 한 줄의 종류. Note = 누를 수 없는 알림 줄 (hoot 효과음 범위 등).</summary>
+public enum EntryKind { Up, Folder, Zip, Song, Multi, Track, Note }
+
+/// <summary>목록 줄 색: 보통, 곡 파일 없음 (빨강), 아직 재생하지 못함 (회색).</summary>
+public enum EntryShade { Normal, Missing, Unsupported }
 
 /// <summary>폴더 목록 한 줄.</summary>
 public sealed class FolderEntry
@@ -19,12 +22,9 @@ public sealed class FolderEntry
     public string Name { get; set; }
     /// <summary>오른쪽에 작게 (확장자 · 곡 제목).</summary>
     public string Detail { get; set; } = "";
-    /// <summary>줄 앞 그림 글자 (null = 종류대로). hoot 목록 줄이 쓴다.</summary>
-    public string Icon { get; set; }
-    /// <summary>hoot 목록 줄의 색 (곡 파일 없음 · 아직 못 함).</summary>
-    public HootMark Mark { get; set; }
-    /// <summary>hoot 목록 줄이 가리키는 것 (<see cref="HootRef"/>), 보통 줄은 null.</summary>
-    public HootRef Hoot { get; set; }
+    /// <summary>hoot 목록 줄이면 <see cref="HootNode"/> (묶음 · 게임) 또는 <see cref="HootSongRef"/> (곡).</summary>
+    public object Tag { get; set; }
+    public EntryShade Shade { get; set; }
     public bool IsPlayable { get { return Kind == EntryKind.Song || Kind == EntryKind.Track; } }
     public override string ToString() { return Kind + " " + Name; }
 }
@@ -97,6 +97,80 @@ public static class SongFolder
             l.Add(new FolderEntry { Kind = EntryKind.Track, Path = path, Name = (i + 1).ToString("00") + (plain || string.IsNullOrEmpty(title) ? "" : "  " + title), Detail = "" });
         }
         return l;
+    }
+
+    /// <summary>
+    /// 파일 이름 검색: <paramref name="dir"/>와 그 아래 모든 폴더(숨은 폴더 · 읽을 수 없는 폴더는 뺌)에서
+    /// 이름에 검색어 낱말이 모두 든 폴더 · zip · 곡 (대소문자 무시, 낱말은 빈칸으로 나눔). zip 안은 찾지 않는다.
+    /// 줄 이름 = <paramref name="dir"/>에서의 상대 경로 (폴더 구분 '/'), 차례 = 얕은 폴더부터 (폴더 안은 <see cref="List"/>와 같은 차례).
+    /// </summary>
+    /// <param name="max">이만큼 찾으면 멈춘다 (<paramref name="truncated"/> = true).</param>
+    /// <param name="cancelled">폴더마다 확인 — true면 그때까지 찾은 것.</param>
+    public static List<FolderEntry> Search(string dir, string query, int max, Func<bool> cancelled, out bool truncated)
+    {
+        truncated = false;
+        var l = new List<FolderEntry>();
+        var words = (query ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || !Directory.Exists(dir)) return l;
+        bool Match(string name) { return words.All(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0); }
+        string root = dir.TrimEnd('/', '\\');
+        string Rel(string p) { return p.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/'); }
+
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var queue = new Queue<string>();
+        queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            if (cancelled != null && cancelled()) return l;
+            string cur = queue.Dequeue();
+            string[] dirs, files;
+            try
+            {
+                dirs = Directory.GetDirectories(cur);
+                files = Directory.GetFiles(cur);
+            }
+            catch (Exception) { continue; }   // 권한 없음 (Android/data 등) · 그사이 지워짐
+            Array.Sort(dirs, (a, b) => cmp.Compare(System.IO.Path.GetFileName(a), System.IO.Path.GetFileName(b)));
+            Array.Sort(files, (a, b) => cmp.Compare(System.IO.Path.GetFileName(a), System.IO.Path.GetFileName(b)));
+
+            var found = new List<FolderEntry>();
+            foreach (var d in dirs)
+            {
+                string name = System.IO.Path.GetFileName(d);
+                if (name.StartsWith(".")) continue;
+                queue.Enqueue(d);
+                if (Match(name)) found.Add(new FolderEntry { Kind = EntryKind.Folder, Path = d, Name = Rel(d) });
+            }
+            foreach (var z in files)
+                if (ZipFolder.IsArchive(z) && Match(System.IO.Path.GetFileName(z)))
+                    found.Add(new FolderEntry { Kind = EntryKind.Zip, Path = z, Name = Rel(z), Detail = ZipFolder.IsZip(z) ? "ZIP" : "LZH" });
+            foreach (var f in files)
+            {
+                if (!IsSong(f) || !Match(System.IO.Path.GetFileName(f))) continue;
+                bool multi;
+                try { multi = ChipSongs.HasTracks(f); } catch (Exception) { multi = false; }
+                found.Add(new FolderEntry
+                {
+                    Kind = multi ? EntryKind.Multi : EntryKind.Song,
+                    Path = f,
+                    Name = Rel(f),
+                    Detail = System.IO.Path.GetExtension(f).TrimStart('.').ToUpperInvariant(),
+                });
+            }
+            foreach (var e in found)
+            {
+                if (l.Count >= max) { truncated = true; return l; }
+                l.Add(e);
+            }
+        }
+        return l;
+    }
+
+    /// <summary>목록 안에서만 거르기 (곡 여럿 든 파일의 곡 목록 등): 이름에 검색어 낱말이 모두 든 줄.</summary>
+    public static List<FolderEntry> Filter(IEnumerable<FolderEntry> entries, string query)
+    {
+        var words = (query ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        return entries.Where(e => e.Kind != EntryKind.Up && words.All(w => (e.Name ?? "").IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
     }
 
     /// <summary>zip을 (아직이면) 캐시 폴더에 풀고 그 폴더. 실패하면 예외.</summary>

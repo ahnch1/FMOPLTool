@@ -66,7 +66,7 @@ public sealed partial class JukeboxSession
         get
         {
             if (Kind != SongKind.Midi && Kind != SongKind.Adlib) return "";
-            if (ChipSynth) return ChipMidiSynth.Label(ChipStyle);
+            if (ChipSynth) return ChipMidiSynth.Label(ChipStyle) + (Kind == SongKind.Midi && (Mt32Module || midiForceMt32) ? " · MT-32 → GM" : "");
             if (Kind != SongKind.Midi) return "OPL2";
             if (!(Mt32Module || midiForceMt32)) return "OPL FM";
             return Mt32Rom != null ? "MT-32 에뮬레이터 · " + Mt32Rom : "OPL FM · MT-32 → GM" + (Mt32Error != null ? " (" + Mt32Error + ")" : "");

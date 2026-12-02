@@ -7,7 +7,7 @@ using Android.Content;
 namespace AdlibComposer.Droid;
 
 /// <summary>
-/// Jukebox 설정 (앱 설정 파일에 남김): 모노 / 스테레오 · 거친 음색 · 그 시절 스피커 · 원래 소리 / 8-bit · MIDI 모듈 · 표시 방식 · 노래방 그림 폴더 · Cyberfunk 층 · resource 폴더.
+/// Jukebox 설정 (앱 설정 파일에 남김): 모노 / 스테레오 · 거친 음색 · 그 시절 스피커 · 원래 소리 / 8-bit · MIDI 모듈 · 표시 방식 · 노래방 그림 폴더 · Cyberfunk 층 · resource 폴더 · hoot 목록 폴더.
 /// 바꾸면 <see cref="Changed"/> (가로 데크의 상자들이 맞춘다).
 /// </summary>
 internal static class JukeboxPrefs
@@ -34,10 +34,8 @@ internal static class JukeboxPrefs
     /// <summary>사용자 resource 폴더 (null = APK에 든 것만).</summary>
     public static string ResourceFolder { get; private set; }
     public static string CyberLayers { get; private set; } = "1111";
-    /// <summary>hoot 목록 폴더 (xml · xml_new …, null = 아직 안 정함).</summary>
-    public static string HootList { get; private set; }
-    /// <summary>hoot 아카이브 zip을 찾는 폴더 (null = 목록 폴더의 위 폴더).</summary>
-    public static string HootData { get; private set; }
+    /// <summary>hoot 목록 폴더 (xml · xml_new …, null = 정하지 않음). 아카이브 zip은 그 위 폴더 아래에서 찾는다.</summary>
+    public static string HootFolder { get; private set; }
 
     public static event Action Changed;
 
@@ -54,8 +52,7 @@ internal static class JukeboxPrefs
         KaraokeFolder = prefs.GetString("karaokeFolder", null);
         ResourceFolder = prefs.GetString("resourceFolder", null);
         CyberLayers = prefs.GetString("cyberLayers", "1111");
-        HootList = prefs.GetString("hootList", null);
-        HootData = prefs.GetString("hootData", null);
+        HootFolder = prefs.GetString("hootFolder", null);
     }
 
     /// <summary>소리 설정을 엔진 · 재생 판에 (재생 중이면 같은 자리에서 새 소리로).</summary>
@@ -75,9 +72,8 @@ internal static class JukeboxPrefs
     public static void SetMt32(bool v) { Mt32 = v; Save(e => e.PutBoolean("mt32", v)); ApplySound(); }
     public static void SetViewMode(int m) { ViewMode = m; Save(e => e.PutInt("viewMode", m)); }
     public static void SetCyberLayers(string l) { CyberLayers = l; Save(e => e.PutString("cyberLayers", l)); }
-    public static void SetHootList(string dir) { HootList = dir; Save(e => e.PutString("hootList", dir)); }
-    public static void SetHootData(string dir) { HootData = dir; Save(e => e.PutString("hootData", dir)); }
     public static void SetKaraokeFolder(string dir) { KaraokeFolder = dir; Save(e => e.PutString("karaokeFolder", dir)); }
+    public static void SetHootFolder(string dir) { HootFolder = dir; Save(e => e.PutString("hootFolder", dir)); }
 
     public static void SetResourceFolder(string dir)
     {

@@ -156,6 +156,43 @@ public static class Program
             // 진단: --hoot88survey 폴더 [zip 수] [초]
             return HootPc88Tests.Survey(args[1], args.Length > 2 ? int.Parse(args[2]) : 50, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 8);
         }
+        if (args.Length > 2 && args[0] == "--pmdtrace")
+        {
+            // 98fmplayer 기준 프로그램과 비교용: --pmdtrace 곡 출력 [초] [ppc|-] [ppz (PVI 또는 PZI)]
+            byte[] ppc = args.Length > 4 && args[4] != "-" ? File.ReadAllBytes(args[4]) : null;
+            byte[] ppz = args.Length > 5 ? File.ReadAllBytes(args[5]) : null;
+            File.WriteAllText(args[2], AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(args[1]), ppc, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30, ppz));
+            return 0;
+        }
+        if (args.Length > 2 && args[0] == "--p86trace") return P86Tests.TraceCli(args);
+        if (args.Length > 2 && args[0] == "--p86mix") return P86Tests.MixCli(args);
+        if (args.Length > 2 && args[0] == "--ppsmix") return P86Tests.PpsMixCli(args);
+        if (args.Length > 3 && args[0] == "--pmdopna") return P86Tests.OpnaCli(args);
+        if (args.Length > 1 && args[0] == "--eupmake") return EupTests.Make(args[1]);
+        if (args.Length > 2 && args[0] == "--euptrace") return EupTests.TraceCli(args);
+        if (args.Length > 2 && args[0] == "--eupfm") return EupTests.FmCli(args);
+        if (args.Length > 2 && args[0] == "--mdxtrace") return MdxTests.TraceCli(args);
+        if (args.Length > 3 && args[0] == "--mdxpcm") return MdxTests.PcmCli(args);
+        if (args.Length > 3 && args[0] == "--mdxfm") return MdxTests.FmCli(args);
+        if (args.Length > 1 && args[0] == "--hvlmake") return HvlTests.Make(args[1]);
+        if (args.Length > 3 && args[0] == "--hvlpcm") return HvlTests.PcmCli(args);
+        if (args.Length > 2 && args[0] == "--pt3trace") return Pt3Tests.TraceCli(args);
+        if (args.Length > 2 && args[0] == "--zxtrace") return ZxTrackerTests.TraceCli(args);
+        if (args.Length > 3 && args[0] == "--aytrace") return ZxTrackerTests.AyTraceCli(args);
+        if (args.Length > 2 && args[0] == "--ppz8mix")
+        {
+            // ppz8_mixtest.c와 비교용: --ppz8mix 묶음.pzi|pvi 출력
+            File.WriteAllText(args[2], Ppz8Tests.MixScript(File.ReadAllBytes(args[1])));
+            return 0;
+        }
+        if (args.Length > 2 && args[0] == "--fmptrace")
+        {
+            // 98fmplayer 기준 프로그램과 비교용: --fmptrace 곡 출력 [초] [pvi|-] [ppz-pvi|+]
+            byte[] pvi = args.Length > 4 && args[4] != "-" ? File.ReadAllBytes(args[4]) : null;
+            byte[] ppz = args.Length > 5 && args[5] != "+" ? File.ReadAllBytes(args[5]) : null;
+            File.WriteAllText(args[2], AdlibComposer.Formats.Fmp.FmpFormat.Trace(File.ReadAllBytes(args[1]), pvi, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 30, args.Length > 5, ppz));
+            return 0;
+        }
         if (args.Length > 1 && args[0] == "--kssurvey") return KssSurvey.Run(args[1], args.Length > 2 ? int.Parse(args[2]) : 1000, args.Length > 3 ? double.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 6);
         if (args.Length > 1 && args[0] == "--hootmsxsurvey")
         {
@@ -174,7 +211,7 @@ public static class Program
             {
                 ("vgm", () => VgmTests.Run(Check)), ("vgmexport", () => VgmExportTests.Run(Check)), ("vgmtosong", () => VgmToSongTests.Run(Check)), ("newchip", () => NewChipTests.Run(Check)),
                 ("chip", () => ChipTests.Run(Check)), ("chipmidi", () => ChipMidiTests.Run(Check)), ("midi", () => MidiTests.Run(Check)), ("jukebox", () => JukeboxTests.Run(Check)),
-                ("extra", () => ExtraTests.Run(Check)), ("queue", () => EngineQueueTests.Run(Check)), ("nespce", () => NesPceTests.Run(Check)), ("zip", () => ZipTests.Run(Check)), ("ext", () => ExtModuleTests.Run(Check)), ("droraw", () => DroRawTests.Run(Check)), ("hoot", () => HootTests.Run(Check)), ("spc", () => SpcTests.Run(Check)), ("pcfmt", () => PcFormatTests.Run(Check)), ("ym2610", () => Ym2610Tests.Run(Check)), ("small", () => SmallChipTests.Run(Check)), ("gbs", () => GbsTests.Run(Check)), ("mdx", () => MdxTests.Run(Check)), ("x86", () => X86Tests.Run(Check)), ("dos", () => DosTests.Run(Check)), ("pc98", () => Pc98Tests.Run(Check)), ("hoot98", () => HootPc98Tests.Run(Check)), ("hootgen", () => HootGenericTests.Run(Check)), ("hootmsx", () => HootMsxTests.Run(Check)), ("hoot88", () => HootPc88Tests.Run(Check)), ("hootx1", () => HootX1Tests.Run(Check)), ("hootneo", () => HootNeoGeoTests.Run(Check)), ("hoottaito", () => HootTaitoTests.Run(Check)), ("hoottaitoopm", () => HootTaitoOpmTests.Run(Check)), ("hoottoaplan", () => HootToaplanTests.Run(Check)), ("hootdeco65", () => HootDeco6502Tests.Run(Check)), ("hootsnk", () => HootSnkTests.Run(Check)), ("hootnichi", () => HootNichibutsuTests.Run(Check)), ("hootalpha", () => HootAlpha68kTests.Run(Check)), ("hootupl", () => HootUplTests.Run(Check)), ("hootcapopn", () => HootCapcomOpnTests.Run(Check)), ("hootatari1", () => HootAtariSys1Tests.Run(Check)), ("hootdeco69", () => HootDeco6809Tests.Run(Check)), ("hootns1", () => HootNamcoSys1Tests.Run(Check)), ("hootwsg", () => HootNamcoWsgTests.Run(Check)), ("hootfm7", () => HootFm7Tests.Run(Check)), ("hootf3", () => HootTaitoF3Tests.Run(Check)), ("hootns86", () => HootNamcoSys86Tests.Run(Check)), ("hootm62", () => HootIremM62Tests.Run(Check)), ("hootkonay", () => HootKonamiAyTests.Run(Check)), ("hootsj", () => HootTaitoSjTests.Run(Check)), ("hootns2", () => HootNamcoSys2Tests.Run(Check)), ("hootk53", () => HootKonami53260Tests.Run(Check)), ("hootk54", () => HootKonami54539Tests.Run(Check)), ("hoots18", () => HootSegaSystem18Tests.Run(Check)), ("hootgx", () => HootKonamiGxTests.Run(Check)), ("hoot2610", () => HootYm2610BoardTests.Run(Check)), ("hootk7232", () => HootKonamiK007232Tests.Run(Check)), ("hootih", () => HootKonamiIronHorseTests.Run(Check)), ("hootsnkopl", () => HootSnkOplTests.Run(Check)), ("hootbub", () => HootTaitoBubbleTests.Run(Check)), ("hootseibu", () => HootSeibuTests.Run(Check)), ("hootys", () => HootYunsungTests.Run(Check)), ("hootexed", () => HootCapcomPsgTests.Run(Check)), ("hoottecmo", () => HootTecmoTests.Run(Check)), ("hootopm", () => HootOpmBoardTests.Run(Check)), ("hootarcade", () => HootArcadeZ80Tests.Run(Check)), ("hootdeco", () => HootDecoTests.Run(Check)), ("hootms1", () => HootMegaSys1Tests.Run(Check)), ("hoots16", () => HootSegaSystem16Tests.Run(Check)), ("hootcps2", () => HootCps2Tests.Run(Check)), ("hootspcm", () => HootSegaPcmTests.Run(Check)), ("hootmd", () => HootMegaDriveTests.Run(Check)), ("hootx68", () => HootX68kTests.Run(Check)), ("pcat", () => PcAtTests.Run(Check)), ("player", () => PlayerTests.Run(Check)), ("hootcat", () => HootCatalogTests.Run(Check)),
+                ("extra", () => ExtraTests.Run(Check)), ("queue", () => EngineQueueTests.Run(Check)), ("nespce", () => NesPceTests.Run(Check)), ("zip", () => ZipTests.Run(Check)), ("ext", () => ExtModuleTests.Run(Check)), ("droraw", () => DroRawTests.Run(Check)), ("hoot", () => HootTests.Run(Check)), ("spc", () => SpcTests.Run(Check)), ("pcfmt", () => PcFormatTests.Run(Check)), ("ym2610", () => Ym2610Tests.Run(Check)), ("small", () => SmallChipTests.Run(Check)), ("gbs", () => GbsTests.Run(Check)), ("mdx", () => MdxTests.Run(Check)), ("x86", () => X86Tests.Run(Check)), ("dos", () => DosTests.Run(Check)), ("pc98", () => Pc98Tests.Run(Check)), ("hoot98", () => HootPc98Tests.Run(Check)), ("hootgen", () => HootGenericTests.Run(Check)), ("hootmsx", () => HootMsxTests.Run(Check)), ("hoot88", () => HootPc88Tests.Run(Check)), ("hootx1", () => HootX1Tests.Run(Check)), ("hootneo", () => HootNeoGeoTests.Run(Check)), ("hoottaito", () => HootTaitoTests.Run(Check)), ("hoottaitoopm", () => HootTaitoOpmTests.Run(Check)), ("hoottoaplan", () => HootToaplanTests.Run(Check)), ("hootdeco65", () => HootDeco6502Tests.Run(Check)), ("hootsnk", () => HootSnkTests.Run(Check)), ("hootnichi", () => HootNichibutsuTests.Run(Check)), ("hootalpha", () => HootAlpha68kTests.Run(Check)), ("hootupl", () => HootUplTests.Run(Check)), ("hootcapopn", () => HootCapcomOpnTests.Run(Check)), ("hootatari1", () => HootAtariSys1Tests.Run(Check)), ("hootdeco69", () => HootDeco6809Tests.Run(Check)), ("hootns1", () => HootNamcoSys1Tests.Run(Check)), ("hootwsg", () => HootNamcoWsgTests.Run(Check)), ("hootfm7", () => HootFm7Tests.Run(Check)), ("hootf3", () => HootTaitoF3Tests.Run(Check)), ("hootns86", () => HootNamcoSys86Tests.Run(Check)), ("hootm62", () => HootIremM62Tests.Run(Check)), ("hootkonay", () => HootKonamiAyTests.Run(Check)), ("hootsj", () => HootTaitoSjTests.Run(Check)), ("hootmsm", () => HootTaitoMsmTests.Run(Check)), ("hoottopn", () => HootTaitoOpnTests.Run(Check)), ("hootns2", () => HootNamcoSys2Tests.Run(Check)), ("hootk53", () => HootKonami53260Tests.Run(Check)), ("hootk54", () => HootKonami54539Tests.Run(Check)), ("hoots18", () => HootSegaSystem18Tests.Run(Check)), ("hootgx", () => HootKonamiGxTests.Run(Check)), ("hoot2610", () => HootYm2610BoardTests.Run(Check)), ("hootk7232", () => HootKonamiK007232Tests.Run(Check)), ("hootih", () => HootKonamiIronHorseTests.Run(Check)), ("hootsnkopl", () => HootSnkOplTests.Run(Check)), ("hootbub", () => HootTaitoBubbleTests.Run(Check)), ("hootseibu", () => HootSeibuTests.Run(Check)), ("hootys", () => HootYunsungTests.Run(Check)), ("hootexed", () => HootCapcomPsgTests.Run(Check)), ("hoottecmo", () => HootTecmoTests.Run(Check)), ("hootopm", () => HootOpmBoardTests.Run(Check)), ("hootarcade", () => HootArcadeZ80Tests.Run(Check)), ("hootdeco", () => HootDecoTests.Run(Check)), ("hootms1", () => HootMegaSys1Tests.Run(Check)), ("hoots16", () => HootSegaSystem16Tests.Run(Check)), ("hootcps2", () => HootCps2Tests.Run(Check)), ("hootspcm", () => HootSegaPcmTests.Run(Check)), ("hootmd", () => HootMegaDriveTests.Run(Check)), ("hootx68", () => HootX68kTests.Run(Check)), ("pcat", () => PcAtTests.Run(Check)), ("player", () => PlayerTests.Run(Check)), ("piano", () => PianoTests.Run(Check)), ("p86", () => P86Tests.Run(Check)), ("eup", () => EupTests.Run(Check)), ("hvl", () => HvlTests.Run(Check)), ("pt3", () => Pt3Tests.Run(Check)), ("zxay", () => ZxTrackerTests.Run(Check)),
             };
             foreach (var (name, run) in suites) if (name.Contains(args[1], StringComparison.OrdinalIgnoreCase)) run();
             Console.WriteLine();
@@ -187,6 +224,12 @@ public static class Program
         {
             // modizer 대조 형식만 (docs/modizer-plan.md)
             ModizerFormatTests.Run(Check);
+            P86Tests.Run(Check);
+            EupTests.Run(Check);
+            MdxTests.Run(Check);
+            HvlTests.Run(Check);
+            Pt3Tests.Run(Check);
+            ZxTrackerTests.Run(Check);
             Console.WriteLine();
             Console.WriteLine("passed=" + passed + " failed=" + failed);
             return failed == 0 ? 0 : 1;
@@ -205,6 +248,7 @@ public static class Program
         SopTests.Run(Check);
         NukedTests.Run(Check);
         MidiTests.Run(Check);
+        PianoTests.Run(Check);
         TranscribeTests.Run(Check);
         SopComposeTests.Run(Check);
         FeatureTests.Run(Check);
@@ -260,6 +304,8 @@ public static class Program
         HootIremM62Tests.Run(Check);
         HootKonamiAyTests.Run(Check);
         HootTaitoSjTests.Run(Check);
+        HootTaitoMsmTests.Run(Check);
+        HootTaitoOpnTests.Run(Check);
         HootNamcoSys2Tests.Run(Check);
         HootKonami53260Tests.Run(Check);
         HootKonami54539Tests.Run(Check);
@@ -285,6 +331,11 @@ public static class Program
         HootX68kTests.Run(Check);
         PcAtTests.Run(Check);
         ModizerFormatTests.Run(Check);
+        P86Tests.Run(Check);
+        EupTests.Run(Check);
+        HvlTests.Run(Check);
+        Pt3Tests.Run(Check);
+        ZxTrackerTests.Run(Check);
         PlayerTests.Run(Check);
         RealFileTests.Run(Check);
         Console.WriteLine();

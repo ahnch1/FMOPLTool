@@ -6,107 +6,128 @@ using AdlibComposer.Formats;
 
 namespace AdlibComposer.Player;
 
-/// <summary>hoot 목록 한 줄의 상태 (색): 재생 가능 · 곡 파일(zip) 없음 · 곡 파일은 있지만 아직 재생 못 하는 기종.</summary>
-public enum HootMark { Normal, Missing, NotYet }
+/// <summary>hoot 목록의 한 단계: 맨 위 (제작사들) → 제작사 (장비들) → 장비 (게임들) → 게임 (곡들).</summary>
+public enum HootLevel { Root, Maker, Machine, Game }
 
-/// <summary>hoot 목록 줄이 가리키는 곳: 제작사 · 장비 · 게임 · 곡 번호 (단계까지만 채움, 곡이 아니면 Song = -1).</summary>
-public sealed class HootRef
+/// <summary>hoot 목록 트리의 한 곳 (<see cref="HootCatalog.Entries"/>로 그 아래 줄).</summary>
+public sealed class HootNode
 {
-    public string Maker, Machine;
-    public HootGame Game;
-    public int Song = -1;
+    public HootLevel Level { get; set; }
+    public string Maker { get; set; } = "";
+    public string Machine { get; set; } = "";
+    /// <summary>게임 단계의 게임.</summary>
+    public HootGame Game { get; set; }
+    /// <summary>이 곳 아래의 게임 모두.</summary>
+    public List<HootGame> Games { get; set; } = new List<HootGame>();
+}
+
+/// <summary>hoot 게임의 곡 하나 (목록 줄의 <see cref="FolderEntry.Tag"/>): 곡 번호 = 곡 목록에서 효과음 범위를 뺀 차례.</summary>
+public sealed class HootSongRef
+{
+    public HootGame Game { get; set; }
+    public int Index { get; set; }
 }
 
 /// <summary>
-/// 화면 없는 hoot 목록 (Windows Jukebox의 [hoot] 트리와 같은 기준): xml 폴더(제작사마다 .xml 하나: xml · xml_new …)를 읽어
-/// 제작사 → 장비 → 게임 → 곡 단계로 줄을 만든다. 아카이브 zip은 데이터 폴더(비면 xml 폴더의 위 폴더) 아래 모든 폴더에서 찾는다.
-/// <para>제작사 = xml 파일 이름, 장비 = 게임 이름 앞의 [기계] (없으면 driveralias type), 게임 = 나머지 이름, 곡 = titlelist의 title (range = 효과음은 뺀다).</para>
-/// <para>곡 재생: <see cref="Prepare"/>가 zip을 풀고 그 항목을 .hoot 파일로 써서 "항목.hoot::n" 경로를 준다.
-/// 흉내 낼 수 없는 항목 · 곡 파일이 zip에 없는 항목은 zip을 푼 폴더를 준다 (안의 KSS · NSF · SPC · MDX … 는 폴더 목록에서 그대로 재생).</para>
-/// <para>안드로이드는 대소문자를 가리는 파일 시스템: xml · zip 찾기는 대소문자 무시.</para>
+/// 화면 없는 hoot 목록 (Windows Hoot 페이지 트리와 같은 기준, 안드로이드 Jukebox가 쓴다):
+/// 목록 폴더(xml · xml_new …, 제작사마다 .xml)를 읽어 제작사 → 장비 → 게임 → 곡으로 줄을 만든다.
+/// 아카이브 zip은 데이터 폴더(비면 목록 폴더의 위 폴더) 아래 모든 폴더에서 찾는다 (archive="a,b"면 첫 zip a).
+/// <para>곡 재생: <see cref="Prepare"/>가 zip을 캐시에 풀고 그 게임 항목을 .hoot 파일로 쓴다 → <see cref="SongPaths"/>를 재생 목록으로.</para>
 /// </summary>
 public sealed class HootCatalog
 {
-    private static readonly EnumerationOptions AnyCase = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = true };
-    private static readonly EnumerationOptions AnyCaseDeep = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = true, RecurseSubdirectories = true };
-    private static readonly StringComparer Cmp = StringComparer.OrdinalIgnoreCase;
+    private readonly Dictionary<string, string> zips;
+    /// <summary>준비한 게임 → .hoot 파일 (곡 줄 경로를 바로 실제 경로로).</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<HootGame, string> prepared = new System.Collections.Concurrent.ConcurrentDictionary<HootGame, string>();
 
-    public string ListDir { get; private set; }
-    public string DataRoot { get; private set; }
-    public IReadOnlyList<HootGame> Games { get { return games; } }
-    /// <summary>읽지 못한 목록 파일 ("파일: 까닭").</summary>
-    public IReadOnlyList<string> Errors { get { return errors; } }
+    public string ListDir { get; }
+    public string DataRoot { get; }
+    public IReadOnlyList<HootGame> Games { get; }
+    /// <summary>맨 위 곳 (제작사들).</summary>
+    public HootNode Root { get; }
 
-    private List<HootGame> games = new List<HootGame>();
-    private readonly List<string> errors = new List<string>();
-    private Dictionary<string, string> zips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-    private HootCatalog() { }
-
-    /// <summary>
-    /// hoot 목록 폴더 읽기 (수 초 걸릴 수 있다: 뒤 스레드에서). data = 아카이브 zip을 찾는 폴더 (null · 빈 값 = xml 폴더의 위 폴더).
-    /// </summary>
-    public static HootCatalog Load(string listDir, string data = null)
+    private HootCatalog(string listDir, string dataRoot, List<HootGame> games, Dictionary<string, string> zips)
     {
-        var c = new HootCatalog { ListDir = listDir };
-        c.DataRoot = string.IsNullOrEmpty(data) ? Path.GetDirectoryName(listDir.TrimEnd('/', '\\')) ?? listDir : data;
-        foreach (var f in Directory.EnumerateFiles(listDir, "*.xml", AnyCase).OrderBy(x => x, Cmp))
-        {
-            try { c.games.AddRange(HootLists.ReadFile(f, Path.GetFileName(listDir.TrimEnd('/', '\\')), 0)); }
-            catch (Exception ex) { c.errors.Add(Path.GetFileName(f) + ": " + ex.Message); }
-        }
-        try
-        {
-            foreach (var f in Directory.EnumerateFiles(c.DataRoot, "*.zip", AnyCaseDeep))
-            {
-                string k = Path.GetFileNameWithoutExtension(f);
-                if (!c.zips.ContainsKey(k)) c.zips[k] = f;
-            }
-        }
-        catch (Exception) { }
-        return c;
+        ListDir = listDir;
+        DataRoot = dataRoot;
+        Games = games;
+        this.zips = zips;
+        Root = new HootNode { Level = HootLevel.Root, Games = games };
+    }
+
+    /// <summary>목록 폴더의 기본 데이터 폴더 = 위 폴더 (Hootarchive/xml_new → Hootarchive).</summary>
+    public static string DefaultDataRoot(string listDir)
+    {
+        string d = (listDir ?? "").TrimEnd('/', '\\');
+        return Path.GetDirectoryName(d) ?? d;
+    }
+
+    /// <summary>폴더에 hoot 목록(.xml)이 있는가.</summary>
+    public static bool IsListFolder(string dir)
+    {
+        try { return Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*.xml").Any(); }
+        catch (Exception) { return false; }
     }
 
     /// <summary>
-    /// 폴더가 hoot 목록 폴더인가: 그 안에 *.xml이 있으면 그 폴더, 아니면 아래 xml_new · xml 폴더 (hoot 배포본 맨 위를 골랐을 때). 없으면 null.
+    /// 목록 폴더를 읽고 데이터 폴더 아래 zip 색인을 만든다 (수 초 — 뒤 스레드에서). 읽지 못한 xml은 <paramref name="errors"/>에.
     /// </summary>
-    public static string FindListDir(string dir)
+    public static HootCatalog Load(string listDir, string dataRoot = null, List<string> errors = null)
     {
-        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return null;
-        try
+        if (!Directory.Exists(listDir)) throw new DirectoryNotFoundException("hoot 목록 폴더가 없습니다: " + listDir);
+        string root = string.IsNullOrEmpty(dataRoot) ? DefaultDataRoot(listDir) : dataRoot;
+        var games = HootLists.ReadFolder(listDir, null, 0, errors);
+        return new HootCatalog(listDir, root, games, IndexZips(root));
+    }
+
+    /// <summary>폴더 아래 모든 *.zip (이름 → 경로, 대소문자 무시, 같은 이름이면 먼저 찾은 것). 읽을 수 없는 폴더는 건너뛴다.</summary>
+    public static Dictionary<string, string> IndexZips(string root)
+    {
+        var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var queue = new Queue<string>();
+        if (Directory.Exists(root)) queue.Enqueue(root);
+        while (queue.Count > 0)
         {
-            foreach (var name in new[] { "xml_new", "xml" })
+            string cur = queue.Dequeue();
+            try
             {
-                var sub = Directory.EnumerateDirectories(dir, name, AnyCase).FirstOrDefault();
-                if (sub != null && HasXml(sub)) return sub;
+                foreach (var f in Directory.EnumerateFiles(cur, "*.zip"))
+                {
+                    string k = Path.GetFileNameWithoutExtension(f);
+                    if (!d.ContainsKey(k)) d[k] = f;
+                }
+                foreach (var s in Directory.EnumerateDirectories(cur)) queue.Enqueue(s);
             }
-            if (HasXml(dir)) return dir;
+            catch (Exception) { }
         }
-        catch (Exception) { }
-        return null;
+        return d;
     }
 
-    private static bool HasXml(string dir)
+    /// <summary>archive 값의 첫 zip 이름 ("rona_msx,fmpac_msx" → "rona_msx"). 뒤 zip들은 재생할 때 같은 폴더에서 (<see cref="HootArchive.Files"/>).</summary>
+    public static string FirstArchive(string archive)
     {
-        try { return Directory.EnumerateFiles(dir, "*.xml", AnyCase).Any(); } catch (Exception) { return false; }
+        string a = archive ?? "";
+        int c = a.IndexOf(',');
+        return (c >= 0 ? a.Substring(0, c) : a).Trim();
     }
 
-    // ---------------------------------------------------------------- 상태
+    /// <summary>게임의 아카이브 zip 경로 (없으면 null).</summary>
+    public string ZipOf(HootGame g)
+    {
+        string a = FirstArchive(g.Archive);
+        return a.Length > 0 && zips.TryGetValue(a, out var p) ? p : null;
+    }
 
-    /// <summary>게임의 곡 파일(아카이브 zip)이 있는가 (곡 목록이 비어도 없음으로 본다).</summary>
-    public bool Has(HootGame g) { return g.Titles.Count > 0 && g.Archive.Length > 0 && zips.ContainsKey(g.Archive); }
+    /// <summary>곡 파일(아카이브 zip)이 있는가 (곡 목록이 비어도 없음으로 본다).</summary>
+    public bool Has(HootGame g) { return g.Titles.Count > 0 && ZipOf(g) != null; }
 
+    /// <summary>이 앱이 재생하는 드라이버인가.</summary>
     public static bool Playable(HootGame g) { return HootArchive.PlayableGame(g.Driver, g.DriverType, g.Options.ContainsKey("midiout")); }
-
-    public HootMark MarkOf(HootGame g) { return !Has(g) ? HootMark.Missing : !Playable(g) ? HootMark.NotYet : HootMark.Normal; }
-
-    /// <summary>아카이브 zip 경로 (없으면 null).</summary>
-    public string ZipOf(HootGame g) { return g.Archive.Length > 0 && zips.TryGetValue(g.Archive, out var p) ? p : null; }
 
     public static string MakerOf(HootGame g) { return Path.GetFileNameWithoutExtension(g.File); }
     public static string MachineOf(HootGame g) { return g.Platform.Length > 0 ? g.Platform : g.AliasType.Length > 0 ? g.AliasType : "(기계 모름)"; }
 
-    /// <summary>게임 이름 ("[기계] " 뗀 것).</summary>
+    /// <summary>게임 이름에서 앞의 [기계]를 뗀 것.</summary>
     public static string GameText(HootGame g)
     {
         string n = g.Name;
@@ -118,147 +139,150 @@ public sealed class HootCatalog
         return n.Length > 0 ? n : "(이름 없음)";
     }
 
-    /// <summary>곡 수 (효과음 range 빼고).</summary>
+    /// <summary>게임 줄 색: 곡 파일 없음 = Missing, 아직 재생하지 못하는 기종 = Unsupported.</summary>
+    public EntryShade ShadeOf(HootGame g) { return !Has(g) ? EntryShade.Missing : !Playable(g) ? EntryShade.Unsupported : EntryShade.Normal; }
+
+    /// <summary>재생 곡 수 (효과음 범위 뺌).</summary>
     public static int SongCount(HootGame g) { return g.Titles.Count(t => !t.Code.StartsWith("range:")); }
 
-    /// <summary>찾기: 게임 이름 · 제작사 · 아카이브 · 별칭에 든 글자 (빈 값 = 전부).</summary>
-    public IEnumerable<HootGame> Filter(string query)
+    // ---------------------------------------------------------------- 목록 줄
+
+    /// <summary>
+    /// 한 곳의 아래 줄: 맨 위 → 제작사, 제작사 → 장비 (<see cref="EntryKind.Folder"/>, Tag = <see cref="HootNode"/>),
+    /// 장비 → 게임 (<see cref="EntryKind.Multi"/>, Tag = 게임 단계 <see cref="HootNode"/>),
+    /// 게임 → 곡 (<see cref="EntryKind.Track"/>, Tag = <see cref="HootSongRef"/>, Path = 아직 안 푼 자리 표시 "hoot:…" — <see cref="SongPaths"/>로 바꾼다)
+    /// + 효과음 범위 (<see cref="EntryKind.Note"/>, 누를 수 없음).
+    /// </summary>
+    public List<FolderEntry> Entries(HootNode node)
     {
-        string q = (query ?? "").Trim();
-        if (q.Length == 0) return games;
-        return games.Where(g => g.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || MakerOf(g).IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-            || g.Archive.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || g.Alias.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var l = new List<FolderEntry>();
+        switch (node.Level)
+        {
+            case HootLevel.Root:
+                foreach (var grp in node.Games.GroupBy(MakerOf, cmp).OrderBy(x => x.Key, cmp))
+                    l.Add(Group(grp.Key, new HootNode { Level = HootLevel.Maker, Maker = grp.Key, Games = grp.ToList() }));
+                break;
+            case HootLevel.Maker:
+                foreach (var grp in node.Games.GroupBy(MachineOf, cmp).OrderBy(x => x.Key, cmp))
+                    l.Add(Group(grp.Key, new HootNode { Level = HootLevel.Machine, Maker = node.Maker, Machine = grp.Key, Games = grp.ToList() }));
+                break;
+            case HootLevel.Machine:
+                foreach (var g in node.Games.OrderBy(GameText, cmp)) l.Add(GameEntry(g, GameText(g)));
+                break;
+            case HootLevel.Game:
+                l.AddRange(SongEntries(node.Game));
+                break;
+        }
+        return l;
     }
 
-    // ---------------------------------------------------------------- 단계
-
-    /// <summary>묶음 줄 오른쪽 글: "n" · 섞여 있으면 "n · 재생 p · 없음 m".</summary>
-    public string GroupDetail(IList<HootGame> list, out HootMark mark)
+    /// <summary>게임 하나의 곡 줄: 준비한 게임이면 경로 = "파일.hoot::번호", 아니면 자리 표시 "hoot:…".</summary>
+    public List<FolderEntry> SongEntries(HootGame g)
     {
+        var l = new List<FolderEntry>();
+        var shade = ShadeOf(g);
+        prepared.TryGetValue(g, out string hoot);
+        int i = 0;
+        foreach (var (code, text) in g.Titles)
+        {
+            if (code.StartsWith("range:"))
+            {
+                l.Add(new FolderEntry { Kind = EntryKind.Note, Path = "", Name = "효과음 " + code.Substring(6) + "  " + text, Detail = "효과음", Shade = EntryShade.Unsupported });
+                continue;
+            }
+            var r = new HootSongRef { Game = g, Index = i };
+            l.Add(new FolderEntry { Kind = EntryKind.Track, Path = hoot != null ? hoot + "::" + i : Placeholder(g, i), Name = code + "  " + text, Tag = r, Shade = shade });
+            i++;
+        }
+        return l;
+    }
+
+    private static string Placeholder(HootGame g, int i) { return "hoot:" + g.File + "#" + g.Index + "::" + i; }
+
+    private FolderEntry GameEntry(HootGame g, string name)
+    {
+        var shade = ShadeOf(g);
+        string state = shade == EntryShade.Missing ? (g.Titles.Count == 0 ? "곡 목록 없음" : "zip 없음") : shade == EntryShade.Unsupported ? "아직 못 함" : "";
+        return new FolderEntry
+        {
+            Kind = EntryKind.Multi,
+            Path = "hoot:" + g.File + "#" + g.Index,
+            Name = name,
+            Detail = SongCount(g) + "곡" + (state.Length > 0 ? " · " + state : ""),
+            Tag = new HootNode { Level = HootLevel.Game, Maker = MakerOf(g), Machine = MachineOf(g), Game = g, Games = new List<HootGame> { g } },
+            Shade = shade,
+        };
+    }
+
+    /// <summary>묶음 줄: 이름 + "n" 또는 "n · 재생 p · 없음 m". 모두 없으면 Missing, 재생할 게임이 없으면 Unsupported.</summary>
+    private FolderEntry Group(string name, HootNode node)
+    {
+        var list = node.Games;
         int missing = list.Count(g => !Has(g)), playable = list.Count(g => Has(g) && Playable(g));
         string counts = list.Count.ToString();
         if (playable > 0 && playable < list.Count) counts += " · 재생 " + playable;
         if (missing > 0 && missing < list.Count) counts += " · 없음 " + missing;
-        mark = missing == list.Count ? HootMark.Missing : playable == 0 ? HootMark.NotYet : HootMark.Normal;
-        return counts;
-    }
-
-    /// <summary>제작사 이름들 (이름 순).</summary>
-    public List<(string Name, List<HootGame> Games)> Makers(string query = null)
-    {
-        return Filter(query).GroupBy(MakerOf, Cmp).OrderBy(x => x.Key, Cmp).Select(x => (x.Key, x.ToList())).ToList();
-    }
-
-    /// <summary>제작사 하나의 장비들.</summary>
-    public List<(string Name, List<HootGame> Games)> Machines(string maker, string query = null)
-    {
-        return Filter(query).Where(g => Cmp.Equals(MakerOf(g), maker)).GroupBy(MachineOf, Cmp).OrderBy(x => x.Key, Cmp).Select(x => (x.Key, x.ToList())).ToList();
-    }
-
-    /// <summary>제작사 · 장비의 게임들 (이름 순). maker · machine이 null이면 거르지 않는다.</summary>
-    public List<HootGame> GamesOf(string maker, string machine, string query = null)
-    {
-        return Filter(query).Where(g => (maker == null || Cmp.Equals(MakerOf(g), maker)) && (machine == null || Cmp.Equals(MachineOf(g), machine)))
-            .OrderBy(GameText, Cmp).ToList();
-    }
-
-    /// <summary>게임의 곡들 (코드 · 제목, 효과음 range 빼고). 순서 번호 = "항목.hoot::번호"의 번호.</summary>
-    public static List<(string Code, string Title)> Songs(HootGame g)
-    {
-        return g.Titles.Where(t => !t.Code.StartsWith("range:")).ToList();
-    }
-
-    /// <summary>게임 설명 (여러 줄): 이름 · 드라이버 · 아카이브 · 재생 방식.</summary>
-    public string GameInfo(HootGame g)
-    {
-        string zip = g.Archive.Length == 0 ? "없음 (romlist archive 없음)" : g.Archive + ".zip" + (ZipOf(g) != null ? "" : " — 파일 없음");
-        var l = new List<string> { g.Name, "드라이버: " + g.Driver + (g.DriverType.Length > 0 ? " / " + g.DriverType : "") + " · 아카이브: " + zip };
-        if (!Playable(g)) l.Add("아직 재생 못 하는 기종 — 누르면 zip을 폴더 목록으로 엽니다");
-        else if (g.Options.ContainsKey("midiout")) l.Add("DOS 흉내 → MIDI (FM · MT-32)");
-        return string.Join("\n", l);
-    }
-
-    // ---------------------------------------------------------------- 목록 줄 (안드로이드 목록)
-
-    /// <summary>제작사 줄들.</summary>
-    public List<FolderEntry> MakerEntries()
-    {
-        return Makers().Select(m => Group(m.Name, m.Games, "🏢 ", new HootRef { Maker = m.Name })).ToList();
-    }
-
-    /// <summary>제작사 하나의 장비 줄들.</summary>
-    public List<FolderEntry> MachineEntries(string maker)
-    {
-        return Machines(maker).Select(m => Group(m.Name, m.Games, "🖥 ", new HootRef { Maker = maker, Machine = m.Name })).ToList();
-    }
-
-    /// <summary>게임 줄들: 제작사 · 장비 안 (query = null), 또는 찾기 결과 (제작사 · 장비를 오른쪽에).</summary>
-    public List<FolderEntry> GameEntries(string maker, string machine, string query = null)
-    {
-        bool search = !string.IsNullOrWhiteSpace(query);
-        return GamesOf(maker, machine, query).Select(g => new FolderEntry
+        return new FolderEntry
         {
-            Kind = EntryKind.Multi, Path = "", Name = GameText(g), Icon = "▸ ", Mark = MarkOf(g),
-            Detail = (search ? MakerOf(g) + " · " + MachineOf(g) + " · " : "") + SongCount(g),
-            Hoot = new HootRef { Maker = MakerOf(g), Machine = MachineOf(g), Game = g },
-        }).ToList();
+            Kind = EntryKind.Folder,
+            Path = "hoot:" + node.Maker + "/" + node.Machine,
+            Name = name,
+            Detail = counts,
+            Tag = node,
+            Shade = missing == list.Count ? EntryShade.Missing : playable == 0 ? EntryShade.Unsupported : EntryShade.Normal,
+        };
     }
 
-    /// <summary>게임의 곡 줄들. 준비한 항목 파일(prepared)이 있으면 그 곡 경로, 없으면 경로 없음 (누르면 <see cref="Prepare"/>).</summary>
-    public List<FolderEntry> SongEntries(HootGame g, string prepared)
+    /// <summary>
+    /// 찾기: <paramref name="node"/> 아래 게임 중 이름 · 제작사 · 아카이브 · 별칭에 낱말이 모두 든 것 (대소문자 무시) → 게임 줄 (이름 = 제작사 › 게임, 오른쪽 = 장비).
+    /// 게임 단계면 그 곡 줄 안에서 거른다.
+    /// </summary>
+    public List<FolderEntry> Search(HootNode node, string query, int max, out bool truncated)
     {
-        var paths = prepared != null ? SongPaths(prepared, g) : null;
-        var songs = Songs(g);
-        var mark = MarkOf(g);
+        truncated = false;
+        var words = (query ?? "").Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return Entries(node);
+        if (node.Level == HootLevel.Game) return SongFolder.Filter(SongEntries(node.Game), query);
+        var cmp = StringComparer.OrdinalIgnoreCase;
         var l = new List<FolderEntry>();
-        for (int i = 0; i < songs.Count; i++)
-            l.Add(new FolderEntry
-            {
-                Kind = EntryKind.Track, Path = paths != null && i < paths.Count ? paths[i] : "", Name = (i + 1).ToString("00") + "  " + songs[i].Title,
-                Detail = songs[i].Code, Mark = mark, Hoot = new HootRef { Maker = MakerOf(g), Machine = MachineOf(g), Game = g, Song = i },
-            });
+        foreach (var g in node.Games.OrderBy(MakerOf, cmp).ThenBy(GameText, cmp))
+        {
+            string hay = g.Name + " " + MakerOf(g) + " " + g.Archive + " " + g.Alias;
+            if (!words.All(w => hay.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+            if (l.Count >= max) { truncated = true; break; }
+            var e = GameEntry(g, MakerOf(g) + " › " + GameText(g));
+            e.Detail = MachineOf(g) + " · " + e.Detail;
+            l.Add(e);
+        }
         return l;
     }
 
-    private FolderEntry Group(string name, List<HootGame> list, string icon, HootRef r)
-    {
-        string detail = GroupDetail(list, out var mark);
-        return new FolderEntry { Kind = EntryKind.Folder, Path = "", Name = name, Icon = icon, Detail = detail, Mark = mark, Hoot = r };
-    }
-
-    // ---------------------------------------------------------------- 재생 준비
+    // ---------------------------------------------------------------- 재생
 
     /// <summary>
-    /// 곡 재생 준비: zip을 (아직이면) 캐시에 풀고 그 항목을 .hoot 파일로 쓴다 → 항목 파일 경로 (곡 = "경로::번호").
-    /// 흉내 낼 수 없는 항목이거나 곡 파일이 zip에 없으면 null이고 zipDir = 푼 폴더 (폴더 목록에서 열 것), note = 까닭.
-    /// zip이 없으면 예외 (FileNotFoundException).
+    /// 게임을 재생할 준비: 아카이브 zip을 캐시에 풀고 (처음이면 시간이 걸림) 게임 항목을 .hoot 파일로 쓴다 → 그 경로.
+    /// 못 하면 null + <paramref name="error"/>. 아직 재생하지 못하는 기종이면 null + <paramref name="zipToOpen"/> = 폴더처럼 열 zip (안의 KSS · NSF · SPC … 는 그대로 재생).
     /// </summary>
-    public string Prepare(HootGame g, out string zipDir, out string note)
+    public string Prepare(HootGame g, out string error, out string zipToOpen)
     {
-        zipDir = null; note = null;
-        string zip = ZipOf(g) ?? throw new FileNotFoundException("곡 파일이 없습니다: " + g.Archive + ".zip (" + DataRoot + " 아래)");
+        error = null;
+        zipToOpen = null;
+        string zip = ZipOf(g);
+        if (zip == null) { error = "곡 파일이 없습니다: " + (FirstArchive(g.Archive).Length > 0 ? FirstArchive(g.Archive) + ".zip (" + DataRoot + " 아래)" : "목록에 archive 없음"); return null; }
+        if (!Playable(g)) { error = g.Driver + " / " + g.DriverType + "는 아직 재생하지 못합니다 — zip을 폴더로 엽니다"; zipToOpen = zip; return null; }
         string dir = ZipFolder.Extract(zip);
-        if (!Playable(g))
-        {
-            zipDir = dir;
-            note = g.Driver + (g.DriverType.Length > 0 ? " / " + g.DriverType : "") + "는 아직 hoot 항목으로 재생하지 않습니다 — zip을 폴더로 엽니다";
-            return null;
-        }
         string missing = HootArchive.MissingRom(dir, g.Raw);
-        if (missing != null)
-        {
-            zipDir = dir;
-            note = "곡 파일이 zip에 없습니다 (" + missing + ") — zip을 폴더로 엽니다";
-            return null;
-        }
-        return HootArchive.WriteEntry(dir, g.Raw, g.Archive);
+        if (missing != null) { error = "곡 파일이 zip에 없습니다: " + missing + " — zip을 폴더로 엽니다"; zipToOpen = zip; return null; }
+        string path = HootArchive.WriteEntry(dir, g.Raw, FirstArchive(g.Archive));
+        prepared[g] = path;
+        return path;
     }
 
-    /// <summary>준비한 항목 파일의 곡 경로들 (순서대로) = 재생 목록. 곡 수는 엔진이 읽는 그대로 (제목 없이 range · bgm만 있는 항목도).</summary>
+    /// <summary>준비한 .hoot 파일의 곡 경로들 ("파일::번호", 곡 줄 차례) = 재생 목록.</summary>
     public static List<string> SongPaths(string hootFile, HootGame g)
     {
-        int n;
-        try { n = AdlibComposer.Audio.HootSongs.Tracks(hootFile).Count; } catch (Exception) { n = SongCount(g); }
+        int n = SongCount(g);
         var l = new List<string>(n);
         for (int i = 0; i < n; i++) l.Add(hootFile + "::" + i);
         return l;

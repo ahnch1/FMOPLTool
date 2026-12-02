@@ -37,5 +37,7 @@
     <ProjectReference Include="..\AdlibComposer.Audio\AdlibComposer.Audio.csproj" />
     <ProjectReference Include="..\AdlibComposer.Notation\AdlibComposer.Notation.csproj" />
     <ProjectReference Include="..\AdlibComposer.Audio.Windows\AdlibComposer.Audio.Windows.csproj" />
+    <!-- Piano 페이지: PianoSession (플랫폼 없는 건반 연주, 안드로이드와 같이 씀) -->
+    <ProjectReference Include="..\AdlibComposer.Player\AdlibComposer.Player.csproj" />
   </ItemGroup>
 </Project>

@@ -25,6 +25,12 @@ public static class ModizerFormatTests
         RadTest(check);
         D00Test(check);
         AdPlugSmallTest(check);
+        AdPlugM25Test(check);
+        AdPlugXadTest(check);
+        AdlTest(check);
+        A2mTest(check);
+        FmpTest(check);
+        PmdTest(check);
     }
 
     internal static string SampleDir()
@@ -818,5 +824,296 @@ public static class ModizerFormatTests
         var mp = new MtkPlayer();
         string trace = AdPlugHost.Trace(mp, mtk.ToArray(), 100);
         check("MTK (synthetic, uncompressed): title / author, plays a note", mp.Title == "Mtk Song" && mp.Author == "Mtk Author" && trace.Contains("b0 <- 2"), mp.Title + " / " + mp.Author);
+    }
+    // M2-5: LDS · LD0 · RIX · CFF · DMO (+ S3M 바탕) · SNG 둘 (Adlib Tracker · Faust Music Creator)
+    private static void AdPlugM25Test(Action<string, bool, string> check)
+    {
+        string mus = AdPlugTestDir("testmus");
+        byte[] songIns = mus != null && File.Exists(Path.Combine(mus, "SONG1.ins")) ? File.ReadAllBytes(Path.Combine(mus, "SONG1.ins")) : null;
+        var cases = new (string file, Func<OplPlayer> make)[]
+        {
+            ("loudness.lds", () => new LdsPlayer()),
+            ("GENORI.LD0", () => new LdsPlayer { NoMidi = true }),
+            ("RI051.RIX", () => new RixPlayer()),
+            ("SAILOR.CFF", () => new CffPlayer()),
+            ("adlibsp.s3m", () => new AdPlugS3mPlayer()),
+            ("fdance03.dmo", () => new DmoPlayer()),
+            ("REVELAT.SNG", () => new FmcPlayer()),
+            ("SONG1.sng", () => new AdtrackPlayer { Ins = songIns }),
+        };
+        foreach (var (file, make) in cases) AdPlugRef(check, make, file);
+        check("AdPlug M2-5 formats: ChipSongs knows .lds .ld0 .rix .cff .dmo", new[] { ".lds", ".ld0", ".rix", ".cff", ".dmo" }.All(e => ChipSongs.Extensions.Contains(e)), "");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var files = new[] { "loudness.lds", "GENORI.LD0", "RI051.RIX", "SAILOR.CFF", "fdance03.dmo", "REVELAT.SNG", "SONG1.sng", "PLAYMUS1.SNG" };
+        var want = new[] { "LDS", "LD0", "RIX", "CFF", "DMO", "SNG (Faust", "SNG (Adlib Tracker", "SNG (SNG File" };
+        for (int i = 0; i < files.Length; i++)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, files[i]));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith(want[i])) ok++;
+                else notes.Add(files[i] + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(files[i] + " " + e.Message); }
+        }
+        check("AdPlug M2-5: test songs load via ChipSongs (.sng picks the right one of three) and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M2-6: XAD 묶음 (BMF · FLASH · HYBRID · HYP · PSI · RAT) + 머리말 없는 BMF
+    private static void AdPlugXadTest(Action<string, bool, string> check)
+    {
+        var cases = new (string file, Func<OplPlayer> make)[]
+        {
+            ("bmf1_1.bmf", () => new XadBmfPlayer()),
+            ("bmf1_2.xad", () => new XadBmfPlayer()),
+            ("flash.xad", () => new XadFlashPlayer()),
+            ("hybrid.xad", () => new XadHybridPlayer()),
+            ("hyp.xad", () => new XadHypPlayer()),
+            ("psi1.xad", () => new XadPsiPlayer()),
+            ("rat.xad", () => new XadRatPlayer()),
+        };
+        foreach (var (file, make) in cases) AdPlugRef(check, make, file);
+        check("XAD: ChipSongs knows .xad .bmf", ChipSongs.Extensions.Contains(".xad") && ChipSongs.Extensions.Contains(".bmf"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var want = new[] { "BMF (xad: BMF", "XAD (xad: BMF", "XAD (xad: flash", "XAD (xad: Domark", "XAD (xad: hypnosis", "XAD (xad: psi", "XAD (xad: rat" };
+        for (int i = 0; i < cases.Length; i++)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, cases[i].file));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && v.SourceFormat.StartsWith(want[i])) ok++;
+                else notes.Add(cases[i].file + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(cases[i].file + " " + e.Message); }
+        }
+        check("XAD: test songs load via ChipSongs (header fmt picks the player) and sound", ok == cases.Length, ok + "/" + cases.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M2-7: ADL (Westwood v1 · v3 · v4, 부곡 여럿)
+    private static void AdlTest(Action<string, bool, string> check)
+    {
+        foreach (var f in new[] { "EOBSOUND.ADL", "DUNE19.ADL", "LOREINTR.ADL" }) AdPlugRef(check, () => new AdlPlayer(), f);
+        check("ADL: ChipSongs knows .adl (multi-track)", ChipSongs.Extensions.Contains(".adl"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        int ok = 0; var notes = new List<string>();
+        var files = new[] { "EOBSOUND.ADL", "DUNE19.ADL", "LOREINTR.ADL" };
+        var vers = new[] { 1, 3, 4 };
+        for (int i = 0; i < files.Length; i++)
+        {
+            try
+            {
+                string path = Path.Combine(mus, files[i]);
+                var list = ChipSongs.Tracks(path);
+                var v = ChipSongs.Load(path);
+                double r = Rms(Render(v, 2, 22050));
+                if (list.Count >= 1 && r > 50 && v.SourceFormat.StartsWith("ADL (Westwood v" + vers[i])) ok++;
+                else notes.Add(files[i] + " " + list.Count + " tracks, " + v.SourceFormat + " rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(files[i] + " " + e.Message); }
+        }
+        check("ADL: v1 / v3 / v4 test files list tracks, load via ChipSongs and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+        bool rejected = false;
+        try { var p = new AdlPlayer(); AdPlugHost.Trace(p, File.ReadAllBytes(Path.Combine(mus, "well.adl")), 10); }
+        catch (InvalidDataException) { rejected = true; }
+        check("ADL: Coktel Vision well.adl is not taken as Westwood", rejected, "");
+    }
+    // M2-3: A2M · A2T (AdLib Tracker 2)
+    private static void A2mTest(Action<string, bool, string> check)
+    {
+        AdPlugRef(check, () => new A2mOldPlayer(), "MARIO.A2M");
+        foreach (var f in new[] { "AB_JULIA.A2T", "fank5.a2m", "fm-troni.a2m" }) AdPlugRef(check, () => new A2mV2Player(), f);
+        check("A2M: ChipSongs knows .a2m .a2t", ChipSongs.Extensions.Contains(".a2m") && ChipSongs.Extensions.Contains(".a2t"), "");
+        string mus = AdPlugTestDir("testmus");
+        if (mus == null) return;
+        var files = new[] { "MARIO.A2M", "AB_JULIA.A2T", "fank5.a2m", "fm-troni.a2m" };
+        int ok = 0; var notes = new List<string>();
+        foreach (var f in files)
+        {
+            try
+            {
+                var v = ChipSongs.Load(Path.Combine(mus, f));
+                double r = Rms(Render(v, 2, 22050));
+                if (v.LengthSeconds > 1 && r > 50 && (v.SourceFormat.StartsWith("A2M") || v.SourceFormat.StartsWith("A2T"))) ok++;
+                else notes.Add(f + " " + v.SourceFormat + " " + v.LengthSeconds.ToString("0") + "s rms " + r.ToString("0"));
+            }
+            catch (Exception e) { notes.Add(f + " " + e.Message); }
+        }
+        check("A2M: test songs load via ChipSongs and sound", ok == files.Length, ok + "/" + files.Length + (notes.Count > 0 ? " — " + string.Join("; ", notes) : ""));
+    }
+    // M3-1: FMP (98fmplayer fmdriver_fmp.c 옮김) — hoot zip 안 실제 OPI · OVI
+    // 기준: 원본 fmdriver_fmp.c를 MSVC로 컴파일해 같은 타이머 흉내로 돌린 OPNA 쓰기 기록 (60초)의 SHA-256 앞 16자리.
+    // 2026-11-30 확인: 10개 zip의 FMP 곡 230개 모두 120초까지 기록이 줄마다 같음.
+    private static readonly (string zip, string song, string sha)[] FmpRefs =
+    {
+        ("annivers_98", "APPLE01.OPI", "bc13d6069b30abe2"),
+        ("f_crisis_98", "Fcrss_01.OPI", "a08b5725c5257543"),
+        ("ikochan_98", "IKO_01.OPI", "cd07825f6a9e2f5f"),
+        ("magjam_98", "JAM_01.OPI", "4c67e3d452a72ff4"),
+        ("pent_98", "ALLTHING.OPI", "a61621a538074647"),
+        ("qouji_98", "QOJI_01.OVI", "7b032f69b0425901"),
+        ("saintd_98", "WL_00.OPI", "2a1ef9f8ea811821"),
+        ("tiramisu_98", "Tir_01.OPI", "b2f348c92521d19f"),
+        ("yozakura_98", "Dm_01.OPI", "86a6ab2ec8e81d56"),
+        ("yuugiri_98", "DL_01.OVI", "d7ffcee06e3082cf"),
+    };
+
+    private static void FmpTest(Action<string, bool, string> check)
+    {
+        check("FMP: ChipSongs knows .opi .ovi .ozi", ChipSongs.Extensions.Contains(".opi") && ChipSongs.Extensions.Contains(".ovi") && ChipSongs.Extensions.Contains(".ozi"), "");
+        string inc = SopTests.FindDir("_incoming");
+        string dir = inc == null ? null : Path.Combine(inc, "Hootarchive", "pc98");
+        if (dir == null || !Directory.Exists(dir)) { Console.WriteLine("SKIP  FMP real files (_incoming/Hootarchive/pc98 not found)"); return; }
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, song, sha) in FmpRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip)).FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) continue;
+            tried++;
+            string trace = AdlibComposer.Formats.Fmp.FmpFormat.Trace(File.ReadAllBytes(f), null, 60);
+            string got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(trace))).ToLowerInvariant().Substring(0, 16);
+            if (got == sha) same++; else diffs.Add(zipName + "/" + song + " " + got);
+        }
+        check("FMP: OPNA writes identical to 98fmplayer fmdriver_fmp.c (60 s, " + tried + " songs)", tried > 0 && same == tried, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        int ok = 0, sounded = 0, rejected = 0; var notes = new List<string>();
+        foreach (var (zipName, _, _) in FmpRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            var songs = Directory.GetFiles(ZipFolder.Extract(zip)).Where(x => AdlibComposer.Formats.Fmp.FmpFormat.Extensions.Contains(Path.GetExtension(x).ToLowerInvariant())).OrderBy(x => x).Take(3).ToList();
+            foreach (var f in songs)
+            {
+                try
+                {
+                    var v = AdlibComposer.Formats.Fmp.FmpFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Fmp.FmpFormat.FindPcm(f), Path.GetFileNameWithoutExtension(f), out string info, 30, AdlibComposer.Formats.Pmd.PcFiles.Finder(f));
+                    sounded++;
+                    double r = Rms(Render(v, 10, 22050));
+                    if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
+                }
+                catch (InvalidDataException) { rejected++; }
+                catch (Exception e) { notes.Add(zipName + "/" + Path.GetFileName(f) + " " + e.GetType().Name + ": " + e.Message); }
+            }
+        }
+        check("FMP: real songs render to YM2608 VGM and sound (files without FMC/ELF mark rejected like 98fmplayer)", sounded > 0 && ok == sounded && notes.Count == 0,
+            ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
+    }
+
+    // M3-2: PMD (98fmplayer fmdriver_pmd.c 옮김) — hoot zip 안 실제 .M · .M2
+    // 기준: 원본 fmdriver_pmd.c + ppz8.c를 zig cc로 컴파일한 tests/refharness/pmd_harness.c 기록 (OPNA 쓰기 + PPZ8 호출, 60초, PPC 없이)의 SHA-256 앞 16자리.
+    // 2026-11-30 확인: zip 36개의 PMD 곡 811개가 120초까지 (PPC 있는 zip은 PPC 넣고) 기록이 줄마다 같음 (원본이 멈추는 MF98N03.M 1곡만 예외 — 멈춘 곳까지 같음).
+    private static readonly (string zip, string song, string sha)[] PmdRefs =
+    {
+        ("5venus_98", "5_01.M", "05aab30ba0ecbbbd"),
+        ("grnseed_98", "Gs_01.M", "d87c8ede5e473b8d"),
+        ("vangel_98", "VA_M01.M", "d0b1a7ff8f9277bb"),
+        ("goice_98", "GOICE_02.M", "6b786c94e9560d8f"),
+        ("filsnown_98", "FR_FM42.M", "7efc278b6db7a117"),
+        ("mjgensk1_98", "MF98N02.M", "14b204e02ab29ffe"),
+        ("imd_2_98", "ANI151.M", "fbe708bac8816108"),
+        ("sa2_98", "BGM01.M", "7216d15c7cf82d80"),
+        ("coco_98", "COCO_01.M", "38cb1a23efae6c68"),
+        ("kotohi_98", "M001.M", "e8ee1d0760f6f00a"),
+    };
+
+    // M3-3: PMDPPZ 곡 (PPZ8 파트) — 같은 기준 프로그램에 EVE.PZI를 넣은 기록. 2026-11-30: eveppz8_98의 65곡 모두 120초까지 줄마다 같음.
+    private static readonly (string song, string sha)[] PpzRefs = { ("EVE_01.M", "5b2f4746615bbc07"), ("EVE_20.M", "66bdde84c482da64") };
+    // ppz8.c 섞기 대조 (tests/refharness/ppz8_mixtest.c, 44,100Hz 3초, 출력 줄의 SHA-256 앞 16자리) — PZI · PVI 묶음 하나씩.
+    private static readonly (string zip, string bank, string sha)[] Ppz8MixRefs = { ("eveppz8_98", "EVE.PZI", "fc1e6fe7ae3c0ec8"), ("mforce98", "MF.PVI", "909a43ead0ea8fd7") };
+
+    private static string Sha16(string text)
+    {
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(text))).ToLowerInvariant().Substring(0, 16);
+    }
+
+    private static void PmdTest(Action<string, bool, string> check)
+    {
+        check("PMD: ChipSongs knows .m .m2 .mz", ChipSongs.Extensions.Contains(".m") && ChipSongs.Extensions.Contains(".m2") && ChipSongs.Extensions.Contains(".mz"), "");
+        string inc = SopTests.FindDir("_incoming");
+        string dir = inc == null ? null : Path.Combine(inc, "Hootarchive", "pc98");
+        if (dir == null || !Directory.Exists(dir)) { Console.WriteLine("SKIP  PMD real files (_incoming/Hootarchive/pc98 not found)"); return; }
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, song, sha) in PmdRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip), "*", SearchOption.AllDirectories).FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(zipName + "/" + song + " missing"); continue; }
+            tried++;
+            string trace = AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(f), null, 60);
+            string got = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(trace))).ToLowerInvariant().Substring(0, 16);
+            if (got == sha) same++; else diffs.Add(zipName + "/" + song + " " + got);
+        }
+        check("PMD: OPNA writes identical to 98fmplayer fmdriver_pmd.c (60 s, " + tried + " songs)", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        int ok = 0, sounded = 0, rejected = 0; var notes = new List<string>();
+        foreach (var zipName in new[] { "grnseed_98", "vangel_98", "5venus_98" })
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            var songs = Directory.GetFiles(ZipFolder.Extract(zip)).Where(x => AdlibComposer.Formats.Pmd.PmdFormat.Extensions.Contains(Path.GetExtension(x).ToLowerInvariant())).OrderBy(x => x).Take(2).ToList();
+            foreach (var f in songs)
+            {
+                try
+                {
+                    var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(f), AdlibComposer.Formats.Pmd.PcFiles.Finder(f), Path.GetFileNameWithoutExtension(f), out string info, 30);
+                    sounded++;
+                    double r = Rms(Render(v, 10, 22050));
+                    if (v.Ym2608Clock > 0 && r > 50) ok++; else notes.Add(zipName + "/" + Path.GetFileName(f) + " rms " + r.ToString("0") + " " + info);
+                }
+                catch (InvalidDataException) { rejected++; }
+                catch (Exception e) { notes.Add(zipName + "/" + Path.GetFileName(f) + " " + e.GetType().Name + ": " + e.Message); }
+            }
+        }
+        check("PMD: real songs render to YM2608 VGM and sound (PPC from song memo)", sounded > 0 && ok == sounded && notes.Count == 0,
+            ok + "/" + sounded + " sound, " + rejected + " rejected" + (notes.Count > 0 ? " — " + string.Join("; ", notes.Take(6)) : ""));
+        Ppz8Test(check, dir);
+    }
+
+    private static void Ppz8Test(Action<string, bool, string> check, string dir)
+    {
+        int same = 0, tried = 0; var diffs = new List<string>();
+        foreach (var (zipName, bank, sha) in Ppz8MixRefs)
+        {
+            string zip = Path.Combine(dir, zipName + ".zip");
+            if (!File.Exists(zip)) continue;
+            string f = Directory.GetFiles(ZipFolder.Extract(zip)).FirstOrDefault(x => string.Equals(Path.GetFileName(x), bank, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(bank + " missing"); continue; }
+            tried++;
+            string got = Sha16(Ppz8Tests.MixScript(File.ReadAllBytes(f)));
+            if (got == sha) same++; else diffs.Add(bank + " " + got);
+        }
+        check("PPZ8: mixer output identical to 98fmplayer ppz8.c (sinc, PZI + PVI banks, " + tried + ")", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        string eve = Path.Combine(dir, "eveppz8_98.zip");
+        if (!File.Exists(eve)) { Console.WriteLine("SKIP  PPZ8 PMDPPZ songs (eveppz8_98.zip not found)"); return; }
+        var files = Directory.GetFiles(ZipFolder.Extract(eve));
+        byte[] pzi = File.ReadAllBytes(files.First(x => string.Equals(Path.GetFileName(x), "EVE.PZI", StringComparison.OrdinalIgnoreCase)));
+        same = 0; tried = 0; diffs.Clear();
+        foreach (var (song, sha) in PpzRefs)
+        {
+            string f = files.FirstOrDefault(x => string.Equals(Path.GetFileName(x), song, StringComparison.OrdinalIgnoreCase));
+            if (f == null) { diffs.Add(song + " missing"); continue; }
+            tried++;
+            string got = Sha16(AdlibComposer.Formats.Pmd.PmdFormat.Trace(File.ReadAllBytes(f), null, 60, pzi));
+            if (got == sha) same++; else diffs.Add(song + " " + got);
+        }
+        check("PPZ8: PMDPPZ OPNA writes + PPZ8 calls identical to 98fmplayer (60 s, EVE.PZI, " + tried + " songs)", tried > 0 && same == tried && diffs.Count == 0, same + "/" + tried + (diffs.Count > 0 ? " — " + string.Join("; ", diffs) : ""));
+
+        string s1 = files.First(x => string.Equals(Path.GetFileName(x), "EVE_01.M", StringComparison.OrdinalIgnoreCase));
+        var v = AdlibComposer.Formats.Pmd.PmdFormat.Render(File.ReadAllBytes(s1), AdlibComposer.Formats.Pmd.PcFiles.Finder(s1), "EVE_01", out string info, 20);
+        double withPpz = Rms(Render(v, 10, 22050));
+        // 칩 수가 같아야 섞기 몫이 같다 → 빈 묶음 (PPZ8 칩은 있지만 소리 없음)과 비교
+        var ppz = v.Ppz8;
+        v.Ppz8 = new AdlibComposer.Formats.Fmp.Ppz8Data();
+        double without = Rms(Render(v, 10, 22050));
+        v.Ppz8 = ppz;
+        check("PPZ8: PMD song finds EVE.PZI from its memo and the PPZ8 parts are audible in the VGM", ppz != null && v.SourceFormat.Contains("PPZ EVE") && !v.SourceFormat.Contains("없음") && withPpz > without * 1.05,
+            v.SourceFormat + " rms " + withPpz.ToString("0") + " vs " + without.ToString("0") + " with an empty PPZ8 bank — " + info);
     }
 }

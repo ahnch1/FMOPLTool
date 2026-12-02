@@ -138,8 +138,10 @@ public sealed class MidiPlayer : IDisposable
     {
         song = s;
         options = opts ?? new PlaybackOptions();
+        // MT-32 에뮬레이터: 신디를 MT-32로 골랐거나, FM인데 곡이 MT-32용일 때만 (Windows · 8-bit을 고르면 그 소리로 — MT-32 곡은 음색 번호를 GM에 맞춤)
         ActiveSynth = Synth == MidiSynth.Mt32 ? MidiSynth.Fm : Synth;
-        if (Module == MidiModule.Mt32 && Mt32 != null && Mt32.IsOpen) ActiveSynth = MidiSynth.Mt32;
+        bool emu = Mt32 != null && Mt32.IsOpen;
+        if (emu && (Synth == MidiSynth.Mt32 || (Synth == MidiSynth.Fm && Module == MidiModule.Mt32))) ActiveSynth = MidiSynth.Mt32;
         else if (ActiveSynth == MidiSynth.Windows && !OpenWindows()) ActiveSynth = MidiSynth.Fm;
         ResetChip();
         mode = s.Standard == MidiStandard.Mt32 ? MidiStandard.None : s.Standard;
@@ -180,6 +182,16 @@ public sealed class MidiPlayer : IDisposable
         playing = false;
         AllNotesOff();
         SendAllOff();
+    }
+
+    /// <summary>
+    /// 실시간 MIDI 메시지 하나 (Piano 페이지: 건반 · 프로그램 체인지 · 볼륨). 곡 이벤트와 같은 길로 낸다 (FM · Windows · MT-32 · 8-bit).
+    /// 재생 중(<see cref="Start"/>한 살아 있는 곡)일 때만.
+    /// </summary>
+    public void LiveEvent(int status, int data1, int data2)
+    {
+        if (!playing || status < 0x80 || status >= 0xF0) return;
+        Apply(new MidiEvent { Tick = (int)tick, Status = (byte)status, Data1 = (byte)(data1 & 127), Data2 = (byte)(data2 & 127) });
     }
 
     public void ApplySpeed() { SetTempo(tempo); }

@@ -1,7 +1,7 @@
 # FMOPLTool 할 일 (2026-11-21, v2.2.0 기준)
 
 - 이 파일 = **해야 할 일**과 **남겨 둔 일**(보류)을 체크박스로. 끝난 일의 자세한 내용 · 진단 명령 · 원인 분석은 [`hoot-status.md`](hoot-status.md), 사용법 · 구조는 [`../README.md`](../README.md).
-- hoot 원본 소스 대조 · 무음 정리 작업 노트 (v2.3.0~v2.3.28, 규칙 · 도구 · 남은 원인 · 다음 할 일): `docs/hoot-reconcile-notes.md`
+- hoot 재생 계획 (다음 단계 H1~ · 남은 무음 원인 · 규칙 · 진단 도구 · v2.3.0~v2.3.28 원본 소스 대조 기록): [`hoot-plan.md`](hoot-plan.md)
 - 옛 할 일 기록(v1.x ~ v2.0 진행 일지)은 `_incoming/Todo.md`(git에 안 들어감)에 그대로 둔다.
 - 두 PC에서 푸시한다 → 작업 시작 전에 `git fetch` 후 `main..origin/main` 확인.
 
@@ -117,7 +117,9 @@
 - [x] 타이토 volfied 1 · 12곡 — v2.3.26 `HootTaitoOpm` Volfied 배치
 - [x] 타이토 darius 1 · 19곡 — v2.3.27 `HootTaitoOpm` Darius 배치 (YM2203 둘), 18곡 (ADPCM Z80 아직)
 - [x] 타이토 mlanding 1 · 7곡 — v2.3.28 `HootTaitoOpm` Rastan 배치
-- [ ] 타이토 남은 형식: flstory 5 · nycaptor 3 · msisaac · lsasquad · buggychl (Z80 + AY + MSM5232 — 새 칩), tnzs 2 · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz · kicknrun · kikikai (YM2203 계열),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
+- [x] 타이토 Z80 + AY + MSM5232: flstory 5 · nycaptor 3 · msisaac · buggychl — v2.5.11 `HootTaitoMsm` + 새 칩 `Msm5232` (10 / 10, 426 / 449곡)
+- [x] 타이토 YM2203 래치 보드: lsasquad (YM2203 + AY) · kabukiz — v2.5.12 `HootTaitoOpn` (2 / 2, 20곡)
+- [ ] 타이토 남은 형식: tnzs 2 · kageki · chukatai · plumppop · insectx (옛 tnzs 보드 — 서브 CPU, 공유 RAM 요청) · kicknrun · kikikai (사운드 CPU, 공유 RAM 요청) (YM2203 계열), arkanoid (AY — 메인 CPU),  ashnojoe ·  lkage · halleysc 2 · darkmist · panicr · cybertnk · bshark (68000 사운드) · mmpanic 2 · funkyfig · chaknpop · arkanoid · empcity · kurikint · fhawk · daikaiju · flipull · galastrm
 - [x] 코나미 K053260 11 · 616곡 — v2.1.43 `HootKonami53260` + K053260 칩, 606곡
 - [x] 코나미 K054539 Z80 판 (054539 4 · 054539x2 6) · 267곡 — v2.1.44 `HootKonami54539` + K054539 칩, 266곡
 - [ ] 아이렘 M92 (m92) 16 — V35 (x86 계열) + YM2151 + **GA20**
@@ -193,8 +195,8 @@
 - [ ] 곡 길이 자동 (KSS · NSF · HES는 m3u 없으면 2분): 무음 · 되풀이 감지
 - [ ] 칩 음량 맞추기 (N163 · FDS · 아케이드 칩 사이 비율)
 - [ ] VRC7 내장 악기 표를 emu2413 원본과 대조
-- [ ] modizer 대조 형식 추가 — 계획 · 진행은 [`modizer-plan.md`](modizer-plan.md) (M1-1 GYM v2.4.0 · M1-2 NSFE v2.4.1 · M1-3 SAP v2.4.2 · M1-4 MGS · BGM · MPK · OPX v2.4.3 · M1-5 SGC v2.4.4 · M1-6 LHA · YM · VTX · PSG v2.4.5 · M1-7 PSF · QSF v2.4.6 · M2-1 RAD v2.4.7 · M2-2 D00 v2.4.8 · M2-4 작은 AdPlug 형식 12가지 v2.4.9)
-- [ ] 형식: .ay (ZX · CPC) · ~~.ym (아타리 ST, LHA 풀기 필요)~~ (v2.4.5, 특수 효과는 아직) · ~~D00~~ (v2.4.8) · ~~RAD~~ (v2.4.7) · A2M (AdLib 트래커)
+- [ ] modizer 대조 형식 추가 — 계획 · 진행은 [`modizer-plan.md`](modizer-plan.md) (M1-1 GYM v2.4.0 · M1-2 NSFE v2.4.1 · M1-3 SAP v2.4.2 · M1-4 MGS · BGM · MPK · OPX v2.4.3 · M1-5 SGC v2.4.4 · M1-6 LHA · YM · VTX · PSG v2.4.5 · M1-7 PSF · QSF v2.4.6 · M2-1 RAD v2.4.7 · M2-2 D00 v2.4.8 · M2-4 작은 AdPlug 형식 12가지 v2.4.9 · M2-5 LDS · RIX · CFF · DMO · SNG 둘 v2.4.14 · M2-6 XAD 묶음 v2.4.15 · M2-7 Westwood ADL v2.4.16 · M2-3a A2M 옛 판 v2.4.17 · M2-3b A2M 판 9~14 · A2T v2.4.18 · M3-1 FMP v2.4.19 · M3-2 PMD v2.4.20 · M3-3 PPZ8 v2.4.21)
+- [ ] 형식: .ay (ZX · CPC) · ~~.ym (아타리 ST, LHA 풀기 필요)~~ (v2.4.5, 특수 효과는 아직) · ~~D00~~ (v2.4.8) · ~~RAD~~ (v2.4.7) · ~~A2M · A2T (AdLib 트래커)~~ (v2.4.17~18)
 - [ ] 형식: ~~SAP (6502 + POKEY)~~ (v2.4.2) · SID (6502 + SID)
 - [ ] VGM 듀얼 칩 나머지: YM2151 둘째 칩 (YM2203 v2.1.25 · AY-3-8910 v2.1.38은 됨) (3.1의 robokid · gaiden · taitosj에 필요)
 - [ ] 칩 곡 VGM 내보내기 (KSS · NSF · HES · S98 → .vgm, 0xD7 확장은 경고)
@@ -217,6 +219,10 @@
 - [x] A9 세로 화면: 목록 5줄 · 표시 방식 + 가사 + 표시 화면 · 속도 · 키 · MIDI 신디 · 거친 음색 · 그 시절 스피커 — v2.3.37 (기기 확인)
 - [x] 모노 / 스테레오 선택 (거친 음색 · 그 시절 스피커 왼쪽, Windows · 안드로이드) — v2.3.38
 - [x] Jukebox 뱅크 줄에 [뱅크 선택…] · [강제 사용] (Windows), 설정의 뱅크 폴더 줄 뺌 — v2.3.39
+- [x] A10 파일 검색: 가로 화면 목록 위 검색 칸 (하위 폴더까지 이름으로, 곡 목록 안에서는 거르기) — v2.4.10
+- [x] A11 가로 데크 새 배치: 믹서 · 악보 위아래 (왼쪽) | 곡 정보 · 조작 (오른쪽) / 가사 / 건반, 가로 화면 표시 방식 단추 뺌 — v2.4.11
+- [x] A12 고친 BNK가 반영되지 않던 것 (뱅크 캐시 · APK 자산 복사) + MT-32 ROM 메모리 (GC 뒤 Reset에서 죽음) — v2.4.12
+- [x] 기본 뱅크 STANDARD.BNK 교체 (2,890 → 24,321개, Windows · 안드로이드 공용) — v2.4.13
 
 ---
 

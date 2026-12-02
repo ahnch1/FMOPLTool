@@ -170,7 +170,7 @@ internal sealed class HootTree : UserControl
     /// <summary>게임의 곡 파일(아카이브 zip)이 있는가 (곡 목록이 비어도 없음으로 본다).</summary>
     private bool Has(HootGame g)
     {
-        return g.Titles.Count > 0 && g.Archive.Length > 0 && zipIndex != null && zipIndex.ContainsKey(g.Archive);
+        return g.Titles.Count > 0 && Arch(g).Length > 0 && zipIndex != null && zipIndex.ContainsKey(Arch(g));
     }
 
     /// <summary>
@@ -195,6 +195,9 @@ internal sealed class HootTree : UserControl
         n.Nodes.Add(new TreeNode(""));   // 펼침 표시 (펼칠 때 채움)
         return n;
     }
+
+    /// <summary>찾을 아카이브 zip = archive의 첫 이름 ("rona_msx,fmpac_msx" → rona_msx, 뒤 zip은 재생할 때 같은 폴더에서 — <see cref="HootArchive.Files"/>).</summary>
+    private static string Arch(HootGame g) { return HootMissing.Archives(g).FirstOrDefault() ?? ""; }
 
     private static string MakerOf(HootGame g) { return Path.GetFileNameWithoutExtension(g.File); }
     private static string MachineOf(HootGame g) { return g.Platform.Length > 0 ? g.Platform : g.AliasType.Length > 0 ? g.AliasType : "(기계 모름)"; }
@@ -277,7 +280,7 @@ internal sealed class HootTree : UserControl
                 var n = new TreeNode(code + "  " + text)
                 {
                     ImageKey = "song", SelectedImageKey = "song", Tag = tag, ForeColor = GameColor(g),
-                    ToolTipText = !Has(g) ? "곡 파일 없음: " + g.Archive + ".zip" : Playable(g) ? "두 번 클릭 / Enter: 재생" : "아직 재생하지 못하는 기종 (두 번 클릭: zip을 Jukebox의 폴더 목록에서 열기)",
+                    ToolTipText = !Has(g) ? "곡 파일 없음: " + Arch(g) + ".zip" : Playable(g) ? "두 번 클릭 / Enter: 재생" : "아직 재생하지 못하는 기종 (두 번 클릭: zip을 Jukebox의 폴더 목록에서 열기)",
                 };
                 node.Nodes.Add(n);
             }
@@ -287,7 +290,7 @@ internal sealed class HootTree : UserControl
 
     private string GameTip(HootGame g)
     {
-        string zip = g.Archive.Length == 0 ? "없음 (romlist archive 없음)" : g.Archive + ".zip" + (zipIndex != null && zipIndex.TryGetValue(g.Archive, out var zp) ? " — " + zp : " — 파일 없음");
+        string zip = g.Archive.Length == 0 ? "없음 (romlist archive 없음)" : g.Archive + ".zip" + (zipIndex != null && zipIndex.TryGetValue(Arch(g), out var zp) ? " — " + zp : " — 파일 없음");
         var l = new List<string> { g.Name, "드라이버: " + g.Driver + (g.DriverType.Length > 0 ? " / " + g.DriverType : ""), "아카이브: " + zip };
         if (g.Titles.Count == 0) l.Add("곡 목록(titlelist) 없음");
         if (g.Alias.Length > 0) l.Add("별칭: " + g.Alias + (g.AliasType.Length > 0 ? " (" + g.AliasType + ")" : ""));
@@ -364,10 +367,10 @@ internal sealed class HootTree : UserControl
     {
         var s = (SongTag)node.Tag;
         var g = s.Game;
-        string zip = FindZip(g.Archive);
+        string zip = FindZip(Arch(g));
         if (zip == null)
         {
-            AppLog.Warn("hoot", "아카이브를 찾지 못했습니다: " + g.Archive + ".zip", "찾은 곳: " + dataRoot + " 아래 모든 폴더 (Preferences → Hoot의 데이터 폴더)");
+            AppLog.Warn("hoot", "아카이브를 찾지 못했습니다: " + Arch(g) + ".zip", "찾은 곳: " + dataRoot + " 아래 모든 폴더 (Preferences → Hoot의 데이터 폴더)");
             return;
         }
         if (!Playable(g))
@@ -389,7 +392,7 @@ internal sealed class HootTree : UserControl
                 ZipRequested?.Invoke(zip);
                 return;
             }
-            hoot = HootArchive.WriteEntry(dir, g.Raw, g.Archive);
+            hoot = HootArchive.WriteEntry(dir, g.Raw, Arch(g));
         }
         catch (Exception ex) { AppLog.Error("hoot", "zip을 열 수 없습니다: " + Path.GetFileName(zip), ex); return; }
         finally { Cursor = old; }

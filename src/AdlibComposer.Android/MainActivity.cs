@@ -21,7 +21,7 @@ namespace AdlibComposer.Droid;
 /// <para>데크: 제목 · 형식 · 게임 정보, 위치 막대(끌어서 이동), 이전 · 재생/일시정지 · 정지 · 다음, 다음 곡 자동 · 반복.</para>
 /// <para>곡 열기 · 폴더 읽기는 뒤 스레드에서 (hoot 항목은 곡을 미리 렌더해서 몇 초 걸릴 수 있다). 그동안 화면은 재생 판을 건드리지 않는다.</para>
 /// </summary>
-[Activity(Label = "@string/app_name", MainLauncher = true, Theme = "@android:style/Theme.Material.NoActionBar", LaunchMode = LaunchMode.SingleTask,
+[Activity(Label = "@string/app_name", MainLauncher = true, Theme = "@android:style/Theme.Material.Light.NoActionBar", LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden)]
 public class MainActivity : Activity
 {
@@ -107,19 +107,19 @@ public class MainActivity : Activity
     private void BuildUi()
     {
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        root.SetBackgroundColor(Color.ParseColor("#1E2228"));
+        root.SetBackgroundColor(Win.NavBack);   // 위 탭 줄 · 상태 표시줄 밑 = Windows 탭 줄처럼 어둡게
 
         // 위 막대: [위로] [저장소] [데모] 경로
         var bar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         bar.SetGravity(GravityFlags.CenterVertical);
         bar.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
-        bar.AddView(SmallButton("▲ 위로", delegate { GoUp(); }));
-        bar.AddView(SmallButton("저장소", delegate { if (HasStorageAccess()) OpenRoot(StorageRoot, "저장소"); else RequestStorageAccess(); }));
-        bar.AddView(SmallButton("데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); }));
-        bar.AddView(SmallButton("hoot", delegate { OpenHoot(); }));
-        bar.AddView(SmallButton("⚙ 설정", delegate { ShowSettings(); }));
+        bar.AddView(Win.NavButton(this, "▲ 위로", delegate { GoUp(); }));
+        bar.AddView(Win.NavButton(this, "저장소", delegate { if (HasStorageAccess()) OpenRoot(StorageRoot, "저장소"); else RequestStorageAccess(); }));
+        bar.AddView(Win.NavButton(this, "데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); }));
+        bar.AddView(Win.NavButton(this, "hoot", delegate { OpenHoot(); }));
+        bar.AddView(Win.NavButton(this, "⚙ 설정", delegate { ShowSettings(); }));
         pathText = new TextView(this) { TextSize = 14 };
-        pathText.SetTextColor(Color.ParseColor("#AEB6C2"));
+        pathText.SetTextColor(Win.NavMuted);
         pathText.SetSingleLine(true);
         pathText.Ellipsize = Android.Text.TextUtils.TruncateAt.Start;
         pathText.SetPadding(Dp(8), 0, 0, 0);
@@ -127,21 +127,26 @@ public class MainActivity : Activity
         root.AddView(bar);
 
         body = new LinearLayout(this);
-        root.AddView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
+        body.SetBackgroundColor(WideDeck.Back);   // Windows 창 바탕 (밝은 회색)
+        body.SetPadding(Dp(6), Dp(6), 0, 0);
+        root.AddView(body,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
 
         // 목록
         listBox = new FrameLayout(this);
-        listBox.SetBackgroundColor(Color.ParseColor("#262B33"));
+        listBox.SetBackgroundColor(WideDeck.Panel);
         list = new ListView(this);
+        list.Divider = new Android.Graphics.Drawables.ColorDrawable(Color.ParseColor("#ECECEC"));
+        list.DividerHeight = 1;
         adapter = new EntryAdapter(this);
         list.Adapter = adapter;
         list.ItemClick += (s, e) => OnEntry(e.Position);
         listBox.AddView(list);
         emptyText = new TextView(this) { TextSize = 16, Gravity = GravityFlags.Center };
-        emptyText.SetTextColor(Color.ParseColor("#8A93A0"));
+        emptyText.SetTextColor(Color.ParseColor("#6E6E6E"));
         listBox.AddView(emptyText, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
         listPane = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        listPane.SetBackgroundColor(Color.ParseColor("#262B33"));
+        listPane.Background = Win.Rect(this, WideDeck.Panel, Win.Border);
+        listPane.SetPadding(1, 1, 1, 1);
         BuildSearchRow();
         listPane.AddView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         listPane.AddView(listBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
@@ -150,10 +155,10 @@ public class MainActivity : Activity
         // 데크
         deck = new LinearLayout(this) { Orientation = Orientation.Vertical };
         deck.SetPadding(Dp(20), Dp(16), Dp(20), Dp(16));
-        titleText = DeckText(24, "#FFFFFF");
+        titleText = DeckText(24, "#1B1B1B");
         titleText.Text = "곡 없음";
-        infoText = DeckText(14, "#AEB6C2");
-        detailText = DeckText(14, "#8A93A0");
+        infoText = DeckText(14, "#555555");
+        detailText = DeckText(14, "#6E6E6E");
         deck.AddView(titleText);
         deck.AddView(infoText);
         deck.AddView(detailText);
@@ -171,8 +176,8 @@ public class MainActivity : Activity
         deck.AddView(seek);
 
         var times = new LinearLayout(this);
-        posText = DeckText(18, "#FFFFFF");
-        lenText = DeckText(18, "#AEB6C2");
+        posText = DeckText(18, "#1B1B1B");
+        lenText = DeckText(18, "#555555");
         lenText.Gravity = GravityFlags.End;
         times.AddView(posText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         times.AddView(lenText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
@@ -209,9 +214,9 @@ public class MainActivity : Activity
         JukeboxPrefs.Changed += () => syncPortraitSound();
         deck.AddView(sound);
 
-        statusText = DeckText(13, "#E0A060");
+        statusText = DeckText(13, "#B26A00");
         deck.AddView(statusText);
-        loadText = DeckText(12, "#6E7784");
+        loadText = DeckText(12, "#808080");
         deck.AddView(loadText);
         // 세로 화면 표시 묶음 (목록과 데크 사이): 표시 방식 단추 · 가사 · Implay / Ocplay / 노래방 / Cyberfunk
         stageP = new JukeboxStage(this, () => busy, 92);
@@ -256,9 +261,9 @@ public class MainActivity : Activity
         searchBox.InputType = Android.Text.InputTypes.ClassText;
         // 가로 화면 키보드가 전체 화면 입력 칸으로 바뀌지 않게 (목록이 보이도록)
         searchBox.ImeOptions = Android.Views.InputMethods.ImeAction.Search | (Android.Views.InputMethods.ImeAction)Android.Views.InputMethods.ImeFlags.NoExtractUi;
-        searchBox.SetTextColor(Color.White);
-        searchBox.SetHintTextColor(Color.ParseColor("#8A93A0"));
-        searchBox.SetBackgroundColor(Color.ParseColor("#171B20"));
+        searchBox.SetTextColor(WideDeck.Text);
+        searchBox.SetHintTextColor(Color.ParseColor("#6E6E6E"));
+        searchBox.Background = Win.Rect(this, Win.FieldFace, Win.Border);
         searchBox.SetPadding(Dp(10), Dp(8), Dp(10), Dp(8));
         runSearch = RunSearch;
         searchBox.TextChanged += delegate
@@ -331,12 +336,12 @@ public class MainActivity : Activity
         Refresh();
     }
 
-    /// <summary>목록 한 줄 높이 (EntryAdapter 줄: 위아래 12dp + 17sp 글자 한 줄 + 구분선).</summary>
+    /// <summary>목록 한 줄 높이 (EntryAdapter 줄: 위아래 9dp + 15sp 글자 한 줄 + 구분선).</summary>
     private int ListRowHeight()
     {
-        var probe = new TextView(this) { TextSize = 17, Text = "가" };
+        var probe = new TextView(this) { TextSize = 15, Text = "가" };
         probe.Measure(View.MeasureSpec.MakeMeasureSpec(0, MeasureSpecMode.Unspecified), View.MeasureSpec.MakeMeasureSpec(0, MeasureSpecMode.Unspecified));
-        return probe.MeasuredHeight + Dp(24) + Math.Max(1, list.DividerHeight);
+        return probe.MeasuredHeight + Dp(18) + Math.Max(1, list.DividerHeight);
     }
 
     /// <summary>세로 데크의 [이름] [−] 값 [+].</summary>
@@ -344,12 +349,12 @@ public class MainActivity : Activity
     {
         var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         row.SetGravity(GravityFlags.CenterVertical);
-        var cap = DeckText(15, "#AEB6C2");
+        var cap = DeckText(15, "#555555");
         cap.Text = caption;
         cap.SetPadding(0, 0, Dp(6), 0);
         row.AddView(cap);
         row.AddView(SmallButton(minus, delegate { step(-1); Refresh(); }));
-        var v = DeckText(16, "#5FD3C6");
+        var v = DeckText(16, "#12857A");
         v.Gravity = GravityFlags.Center;
         v.SetMinWidth(Dp(60));
         v.SetTypeface(Typeface.Monospace, TypefaceStyle.Bold);
@@ -392,7 +397,7 @@ public class MainActivity : Activity
         {
             var h = new TextView(this) { Text = t, TextSize = 17 };
             h.SetTypeface(null, TypefaceStyle.Bold);
-            h.SetTextColor(Color.ParseColor("#5FD3C6"));
+            h.SetTextColor(Color.ParseColor("#12857A"));
             h.SetPadding(0, P(14), 0, P(4));
             box.AddView(h);
             return h;
@@ -400,7 +405,7 @@ public class MainActivity : Activity
         TextView Note(string t)
         {
             var n = new TextView(this) { Text = t, TextSize = 13 };
-            n.SetTextColor(Color.ParseColor("#AEB6C2"));
+            n.SetTextColor(Color.ParseColor("#555555"));
             box.AddView(n);
             return n;
         }
@@ -492,19 +497,21 @@ public class MainActivity : Activity
         ApplyOrientation();
     }
 
+    /// <summary>Windows 모양 버튼 (흰 면 + 회색 테두리).</summary>
     private Button SmallButton(string text, EventHandler click)
     {
-        var b = new Button(this) { Text = text, TextSize = 14 };
-        b.SetAllCaps(false);
-        b.Click += click;
+        var b = Win.Button(this, text, click, false, 14);
+        b.SetMinimumHeight(Dp(38));
         return b;
     }
 
     private Button BigButton(string text, EventHandler click)
     {
-        var b = new Button(this) { Text = text, TextSize = 26 };
-        b.SetMinWidth(Dp(72));
-        b.Click += click;
+        var b = Win.Button(this, text, click, false, 24);
+        b.SetMinimumWidth(Dp(72));
+        b.SetMinimumHeight(Dp(52));
+        var lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(3), RightMargin = Dp(3) };
+        b.LayoutParameters = lp;
         return b;
     }
 
@@ -1031,12 +1038,12 @@ public class MainActivity : Activity
                 float d = owner.Resources.DisplayMetrics.Density;
                 row = new LinearLayout(owner);
                 row.SetGravity(GravityFlags.CenterVertical);
-                row.SetPadding((int)(14 * d), (int)(12 * d), (int)(14 * d), (int)(12 * d));
-                name = new TextView(owner) { TextSize = 17 };
+                row.SetPadding((int)(10 * d), (int)(9 * d), (int)(10 * d), (int)(9 * d));
+                name = new TextView(owner) { TextSize = 15 };
                 name.SetSingleLine(true);
                 name.Ellipsize = Android.Text.TextUtils.TruncateAt.Middle;
-                detail = new TextView(owner) { TextSize = 13 };
-                detail.SetTextColor(Color.ParseColor("#8A93A0"));
+                detail = new TextView(owner) { TextSize = 12 };
+                detail.SetTextColor(Color.ParseColor("#6E6E6E"));
                 detail.SetPadding((int)(8 * d), 0, 0, 0);
                 row.AddView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
                 row.AddView(detail);
@@ -1048,8 +1055,8 @@ public class MainActivity : Activity
             name.Text = icon + e.Name;
             bool now = playing != null && e.IsPlayable && e.Path == playing;
             // hoot: 곡 파일(zip) 없음 = 빨강, 아직 재생하지 못하는 기종 = 회색
-            name.SetTextColor(Color.ParseColor(now ? "#FFC860" : e.Shade == EntryShade.Missing ? "#E57373" : e.Shade == EntryShade.Unsupported ? "#7E8794"
-                : e.IsPlayable || e.Kind == EntryKind.Multi ? "#FFFFFF" : "#C8D0DA"));
+            name.SetTextColor(Color.ParseColor(now ? "#0A7C70" : e.Shade == EntryShade.Missing ? "#C62828" : e.Shade == EntryShade.Unsupported ? "#9E9E9E"
+                : e.IsPlayable || e.Kind == EntryKind.Multi ? "#1B1B1B" : "#333333"));
             name.SetTypeface(null, now ? TypefaceStyle.Bold : TypefaceStyle.Normal);
             detail.Text = e.Detail;
             return row;

@@ -75,9 +75,10 @@ internal sealed class JukeboxStage : LinearLayout
         cyber = new CyberView(c);
         if (wide)
         {
-            // 믹서 (채널 줄) 위 · 작은 악보 아래. 노래방 · Cyberfunk는 가로 데크에서 쓰지 않는다
-            AddView(mixer, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 3) { BottomMargin = Dp(6) });
-            AddView(ocView, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 2));
+            // Windows Jukebox처럼 믹서 (채널 줄) 왼쪽 · 피아노롤 + 음량 막대 오른쪽. 노래방 · Cyberfunk는 가로 데크에서 쓰지 않는다
+            Orientation = Orientation.Horizontal;
+            AddView(mixer, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1) { RightMargin = Dp(6) });
+            AddView(ocView, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
         }
         else
         {
@@ -109,7 +110,7 @@ internal sealed class JukeboxStage : LinearLayout
         ocView.Visibility = m == JukeboxPrefs.Ocplay ? ViewStates.Visible : ViewStates.Gone;
         karaoke.Visibility = m == JukeboxPrefs.Karaoke ? ViewStates.Visible : ViewStates.Gone;
         cyber.Visibility = m == JukeboxPrefs.Cyber ? ViewStates.Visible : ViewStates.Gone;
-        for (int i = 0; i < modeButtons.Length; i++) modeButtons[i].SetBackgroundColor(i == m ? WideDeck.Accent : Color.ParseColor("#3A414B"));
+        for (int i = 0; i < modeButtons.Length; i++) Win.SetAccent(modeButtons[i], i == m);
         if (m == JukeboxPrefs.Karaoke && shownMode != m) karaoke.Reload(s.Path);
         if (m == JukeboxPrefs.Cyber) cyber.Invalidate();
         shownMode = m;

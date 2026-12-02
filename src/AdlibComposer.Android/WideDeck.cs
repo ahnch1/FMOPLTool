@@ -12,11 +12,11 @@ using Android.Widget;
 namespace AdlibComposer.Droid;
 
 /// <summary>
-/// 가로 화면 재생 데크 = Windows Jukebox 배치 (안드로이드 기본 뷰 + 직접 그리기, 외부 라이브러리 없음):
+/// 가로 화면 재생 데크 = Windows Jukebox 배치 · 모양 (밝은 바탕 · 흰 상자 · 테두리 버튼, 안드로이드 기본 뷰 + 직접 그리기, 외부 라이브러리 없음):
 /// <code>
-///   [소리 막대 · ⚙ 설정]
-///   [채널 믹서 (채널마다 한 줄)        | 곡 정보: 상태 줄 · 제목 · 형식 · 게임 정보   ]
-///   [작은 악보 · 세로 음량 막대 (Ocplay) | 조작: 진행 막대 / ⏮ −5초 ▶ ■ +5초 ⏭ · 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화]
+///   [소리 막대 · 🎹 Piano · ⚙ 설정]
+///   [곡 정보: 상태 줄 · 제목 · 형식 · 게임 정보 | 조작: ⏮ ◁5초 ▶ ■ 5초▷ ⏭ · 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화 / 진행 막대]
+///   [채널 믹서 (채널마다 한 줄)                | 피아노롤 · 세로 음량 막대 (Ocplay)]
 ///   [가사]
 ///   [건반 C0 ~ B8: 채널마다 울리는 음을 채널 색으로]
 /// </code>
@@ -25,16 +25,16 @@ namespace AdlibComposer.Droid;
 /// </summary>
 internal sealed class WideDeck : LinearLayout
 {
-    // 색 (앱의 어두운 바탕에 맞춤)
-    internal static readonly Color Back = Color.ParseColor("#1E2228");
-    internal static readonly Color Panel = Color.ParseColor("#2A3039");
-    internal static readonly Color Inset = Color.ParseColor("#171B20");
-    internal static readonly Color Text = Color.ParseColor("#E6EAF0");
-    internal static readonly Color Muted = Color.ParseColor("#7D8794");
-    internal static readonly Color Lcd = Color.ParseColor("#5FD3C6");
+    // 색 = Windows 프로그램의 밝은 모양 (회색 바탕 · 흰 상자 · 진한 글자 · 청록 강조)
+    internal static readonly Color Back = Color.ParseColor("#F0F0F0");
+    internal static readonly Color Panel = Color.ParseColor("#FFFFFF");
+    internal static readonly Color Inset = Color.ParseColor("#FFFFFF");
+    internal static readonly Color Text = Color.ParseColor("#1B1B1B");
+    internal static readonly Color Muted = Color.ParseColor("#6E6E6E");
+    internal static readonly Color Lcd = Color.ParseColor("#12857A");
     internal static readonly Color Accent = Color.ParseColor("#26A69A");
-    internal static readonly Color Warn = Color.ParseColor("#E0675A");
-    internal static readonly Color MeterOff = Color.ParseColor("#2C333C");
+    internal static readonly Color Warn = Color.ParseColor("#D14B3D");
+    internal static readonly Color MeterOff = Color.ParseColor("#E1E1E1");
 
     /// <summary>채널 색 = Windows 보이스 색 기본값 (11색, 넘으면 돌려 씀).</summary>
     internal static readonly Color[] VoiceColors =
@@ -63,59 +63,79 @@ internal sealed class WideDeck : LinearLayout
         this.busy = busy;
         Orientation = Orientation.Vertical;
         SetBackgroundColor(Back);
-        SetPadding(Dp(10), Dp(4), Dp(10), Dp(6));
+        SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
 
-        // ---------------------------------------------------------------- 맨 위 막대: 음색 · 스피커 · 원래 소리 | MIDI 신디 · 모듈 | 설정 (Windows ControlBar)
-        var bar = new FlowRow(c, Dp(14), Dp(0));
+        // ---------------------------------------------------------------- 맨 위 막대: 음색 · 스피커 · 원래 소리 | MIDI 신디 · 모듈 | Piano · 설정 (Windows ControlBar)
+        var bar = new FlowRow(c, Dp(12), Dp(0));
         syncSound = SoundControls.Add(c, bar);
-        bar.AddView(DeckButton(c, "🎹 Piano", delegate { PianoRequested?.Invoke(); }));   // 터치 건반 (PianoActivity)
-        var settingsButton = DeckButton(c, "⚙ 설정", delegate { SettingsRequested?.Invoke(); });
-        bar.AddView(settingsButton);
+        bar.AddView(Win.Button(c, "🎹 Piano", delegate { PianoRequested?.Invoke(); }));   // 터치 건반 (PianoActivity)
+        bar.AddView(Win.Button(c, "⚙ 설정", delegate { SettingsRequested?.Invoke(); }));
         AddView(bar, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(4) });
 
-        // ---------------------------------------------------------------- 가운데: 믹서 · 악보 (왼쪽) | 곡 정보 · 조작 (오른쪽)
-        var middle = new LinearLayout(c) { Orientation = Orientation.Horizontal };
-        AddView(middle, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
+        // ---------------------------------------------------------------- 위: 곡 정보 (왼쪽) | 조작 (오른쪽) — Windows Jukebox 윗줄
+        var upper = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        AddView(upper, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
 
-        stage = new JukeboxStage(c, busy, 0, true);
-        middle.AddView(stage, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 55) { RightMargin = Dp(6) });
-
-        // 오른쪽: 넘치면 (작은 화면) 위아래로 넘겨 본다
-        var right = new LinearLayout(c) { Orientation = Orientation.Vertical };
-        var rightScroll = new ScrollView(c) { FillViewport = true };
-        rightScroll.AddView(right, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
-        middle.AddView(rightScroll, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 45));
-
-        var info = Box(c);
-        statusRow = Label(c, 12, Lcd, true);
+        var info = Win.Box(c);
+        statusRow = Mono(c, 12, Text);
         statusRow.SetSingleLine(true);
         statusRow.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
-        titleText = Label(c, 19, Accent, true);
+        titleText = Label(c, 18, Accent, true);
         titleText.SetSingleLine(true);
         titleText.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
-        titleText.SetPadding(0, Dp(4), 0, Dp(2));
-        infoText = Label(c, 13, Text, false);
-        detailText = Label(c, 13, Muted, false);
-        statusLine = Label(c, 13, Color.ParseColor("#E0A060"), false);
+        titleText.Gravity = GravityFlags.Center;
+        infoText = Mono(c, 12, Text);
+        infoText.Gravity = GravityFlags.Center;
+        detailText = Mono(c, 12, Muted);
+        detailText.Gravity = GravityFlags.Center;
+        statusLine = Label(c, 12, Color.ParseColor("#B26A00"), false);
         statusLine.Visibility = ViewStates.Gone;
         noteText = Label(c, 11, Muted, false);
         noteText.Text = "믹서: 왼쪽 칸 = 켜기/끄기 · 길게 = 그 채널만 · − + = 채널 음높이";
         lyricsFileText = Label(c, 12, Muted, false);
-        info.AddView(InsetBox(statusRow));
-        info.AddView(titleText);
-        info.AddView(infoText);
-        info.AddView(detailText);
-        info.AddView(lyricsFileText);
-        info.AddView(statusLine);
-        info.AddView(noteText);
-        right.AddView(info, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
+        AddRow(info, Win.Field(statusRow));
+        AddRow(info, Win.Field(titleText));
+        AddRow(info, Win.Field(infoText));
+        AddRow(info, Win.Field(detailText));
+        AddRow(info, lyricsFileText);
+        AddRow(info, statusLine);
+        AddRow(info, noteText);
+        upper.AddView(info, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1) { RightMargin = Dp(6) });
 
-        var ctl = Box(c);
-        // 진행 막대 + 시간
+        var ctl = Win.Box(c);
+        // 재생 버튼 + 다음 곡 자동 · 반복
+        var transport = new FlowRow(c, Dp(4), Dp(4));
+        transport.AddView(Win.Button(c, "⏮", delegate { PrevSong?.Invoke(); }));
+        transport.AddView(Win.Button(c, "◁ 5초", delegate { if (!busy()) S.SeekBy(-5); }));
+        playButton = Win.Button(c, "▶ 재생", delegate { PlayPause?.Invoke(); }, true);
+        playButton.SetMinimumWidth(Dp(96));
+        transport.AddView(playButton);
+        transport.AddView(Win.Button(c, "■ 정지", delegate { StopPressed?.Invoke(); }));
+        transport.AddView(Win.Button(c, "5초 ▷", delegate { if (!busy()) S.SeekBy(5); }));
+        transport.AddView(Win.Button(c, "⏭", delegate { NextSong?.Invoke(); }));
+        AutoNext = new CheckBox(c) { Text = "다음 곡 자동", TextSize = 13 };
+        Repeat = new CheckBox(c) { Text = "반복 재생", TextSize = 13 };
+        AutoNext.SetTextColor(Text);
+        Repeat.SetTextColor(Text);
+        transport.AddView(AutoNext);
+        transport.AddView(Repeat);
+        ctl.AddView(transport);
+
+        // 속도 · 키 · 볼륨 · 초기화
+        var adjust = new FlowRow(c, Dp(10), Dp(4));
+        adjust.SetPadding(0, Dp(6), 0, 0);
+        adjust.AddView(Stepper(c, "속도", "느리게", "빠르게", out speedValue, d => { if (!busy()) S.SetSpeed(Math.Round(S.Options.Speed * 100 + d * 5) / 100.0); }));
+        adjust.AddView(Stepper(c, "키", "♂ 남성", "여성 ♀", out keyValue, d => { if (!busy()) S.SetKey(S.Options.Transpose + d); }));
+        adjust.AddView(Stepper(c, "볼륨", "−", "+", out volValue, d => { if (!busy()) S.SetGain(Math.Round(S.Options.Gain * 10 + d) / 10.0); }));
+        adjust.AddView(Win.Button(c, "⟳ 초기화", delegate { if (!busy()) S.ResetAdjustments(); }));
+        ctl.AddView(adjust);
+
+        // 진행 막대 + 시간 (Windows처럼 맨 아래)
         var seekRow = new LinearLayout(c) { Orientation = Orientation.Horizontal };
         seekRow.SetGravity(GravityFlags.CenterVertical);
-        posText = Label(c, 14, Lcd, true);
-        lenText = Label(c, 14, Lcd, true);
+        seekRow.SetPadding(0, Dp(8), 0, 0);
+        posText = Mono(c, 13, Lcd);
+        lenText = Mono(c, 13, Lcd);
         posText.Text = lenText.Text = "00:00";
         seek = new SeekBar(c) { Max = 1000 };
         seek.StartTrackingTouch += delegate { SeekDragging = true; };
@@ -125,44 +145,27 @@ internal sealed class WideDeck : LinearLayout
             if (!busy() && S.HasSong) S.Seek(seek.Progress / 1000.0 * S.LengthSeconds);
         };
         seek.ProgressChanged += (o, e) => { if (e.FromUser) posText.Text = Clock(e.Progress / 1000.0 * S.LengthSeconds); };
-        seekRow.AddView(InsetBox(posText));
+        seekRow.AddView(Win.Field(posText));
         seekRow.AddView(seek, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
-        seekRow.AddView(InsetBox(lenText));
+        seekRow.AddView(Win.Field(lenText));
         ctl.AddView(seekRow);
+        upper.AddView(ctl, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
 
-        // 재생 버튼 + 다음 곡 자동 · 반복
-        var transport = new FlowRow(c, Dp(4), Dp(2));
-        transport.SetPadding(0, Dp(6), 0, 0);
-        transport.AddView(DeckButton(c, "⏮", delegate { PrevSong?.Invoke(); }));
-        transport.AddView(DeckButton(c, "−5초", delegate { if (!busy()) S.SeekBy(-5); }));
-        playButton = DeckButton(c, "▶ 재생", delegate { PlayPause?.Invoke(); });
-        playButton.SetBackgroundColor(Accent);
-        transport.AddView(playButton);
-        transport.AddView(DeckButton(c, "■ 정지", delegate { StopPressed?.Invoke(); }));
-        transport.AddView(DeckButton(c, "+5초", delegate { if (!busy()) S.SeekBy(5); }));
-        transport.AddView(DeckButton(c, "⏭", delegate { NextSong?.Invoke(); }));
-        AutoNext = new CheckBox(c) { Text = "다음 곡 자동", TextSize = 13 };
-        Repeat = new CheckBox(c) { Text = "반복 재생", TextSize = 13 };
-        transport.AddView(AutoNext);
-        transport.AddView(Repeat);
-        ctl.AddView(transport);
-
-        // 속도 · 키 · 볼륨 · 초기화
-        var adjust = new FlowRow(c, Dp(10), Dp(2));
-        adjust.SetPadding(0, Dp(4), 0, 0);
-        adjust.AddView(Stepper(c, "속도", "느리게", "빠르게", out speedValue, d => { if (!busy()) S.SetSpeed(Math.Round(S.Options.Speed * 100 + d * 5) / 100.0); }));
-        adjust.AddView(Stepper(c, "키", "♂", "♀", out keyValue, d => { if (!busy()) S.SetKey(S.Options.Transpose + d); }));
-        adjust.AddView(Stepper(c, "볼륨", "−", "+", out volValue, d => { if (!busy()) S.SetGain(Math.Round(S.Options.Gain * 10 + d) / 10.0); }));
-        adjust.AddView(DeckButton(c, "초기화", delegate { if (!busy()) S.ResetAdjustments(); }));
-        ctl.AddView(adjust);
-        right.AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        // ---------------------------------------------------------------- 가운데: 채널 믹서 (왼쪽) | 피아노롤 · 음량 막대 (오른쪽)
+        stage = new JukeboxStage(c, busy, 0, true);
+        AddView(stage, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
 
         // ---------------------------------------------------------------- 아래: 가사 (건반 바로 위) · 건반
-        AddView(stage.LyricsBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(76)) { BottomMargin = Dp(6) });
+        AddView(stage.LyricsBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(68)) { BottomMargin = Dp(6) });
         keys = new KeyboardView(c);
         AddView(keys, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         JukeboxPrefs.Changed += () => syncSound();
+    }
+
+    private void AddRow(LinearLayout box, View v)
+    {
+        box.AddView(v, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(3) });
     }
 
     public event Action SettingsRequested;
@@ -237,40 +240,21 @@ internal sealed class WideDeck : LinearLayout
 
     private int Dp(int v) { return (int)(v * Resources.DisplayMetrics.Density + 0.5f); }
 
-    private LinearLayout Box(Context c)
-    {
-        var b = new LinearLayout(c) { Orientation = Orientation.Vertical };
-        b.SetBackgroundColor(Panel);
-        b.SetPadding(Dp(10), Dp(8), Dp(10), Dp(8));
-        return b;
-    }
-
-    private View InsetBox(TextView t)
-    {
-        t.SetBackgroundColor(Inset);
-        t.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
-        return t;
-    }
-
     private static TextView Label(Context c, float size, Color color, bool bold)
     {
         var t = new TextView(c) { TextSize = size };
         t.SetTextColor(color);
-        if (bold) t.SetTypeface(Typeface.Monospace, TypefaceStyle.Bold);
+        if (bold) t.SetTypeface(Typeface.Default, TypefaceStyle.Bold);
         return t;
     }
 
-    private Button DeckButton(Context c, string text, EventHandler click)
+    /// <summary>고정폭 글자 (Windows Jukebox의 상태 · 정보 칸처럼).</summary>
+    private static TextView Mono(Context c, float size, Color color)
     {
-        var b = new Button(c) { Text = text, TextSize = 14 };
-        b.SetAllCaps(false);
-        b.SetMinWidth(0);
-        b.SetMinimumWidth(Dp(44));
-        b.SetMinHeight(0);
-        b.SetMinimumHeight(Dp(40));
-        b.SetPadding(Dp(10), 0, Dp(10), 0);
-        b.Click += click;
-        return b;
+        var t = new TextView(c) { TextSize = size };
+        t.SetTextColor(color);
+        t.SetTypeface(Typeface.Monospace, TypefaceStyle.Normal);
+        return t;
     }
 
     /// <summary>[이름] [−] 값 [+] (속도 · 키 · 볼륨).</summary>
@@ -278,16 +262,17 @@ internal sealed class WideDeck : LinearLayout
     {
         var row = new LinearLayout(c) { Orientation = Orientation.Horizontal };
         row.SetGravity(GravityFlags.CenterVertical);
-        var cap = Label(c, 13, Muted, false);
+        var cap = Label(c, 13, Text, false);
         cap.Text = caption;
-        cap.SetPadding(0, 0, Dp(4), 0);
+        cap.SetPadding(0, 0, Dp(6), 0);
         row.AddView(cap);
-        row.AddView(DeckButton(c, minus, delegate { step(-1); }));
-        var v = Label(c, 14, Lcd, true);
+        row.AddView(Win.Button(c, minus, delegate { step(-1); }));
+        var v = Mono(c, 13, Lcd);
         v.Gravity = GravityFlags.Center;
-        v.SetMinWidth(Dp(50));
-        row.AddView(v);
-        row.AddView(DeckButton(c, plus, delegate { step(1); }));
+        v.SetMinWidth(Dp(48));
+        Win.Field(v);
+        row.AddView(v, new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(2), RightMargin = Dp(2) });
+        row.AddView(Win.Button(c, plus, delegate { step(1); }));
         value = v;
         return row;
     }
@@ -365,7 +350,7 @@ internal sealed class MixerView : View
         this.deck = deck;
         d = c.Resources.DisplayMetrics.Density;
         gestures = new GestureDetector(c, new Listener(this));
-        SetBackgroundColor(WideDeck.Panel);
+        Background = Win.Rect(c, WideDeck.Panel, Win.Border);
     }
 
     private float RowH { get { return 36 * d; } }
@@ -415,16 +400,16 @@ internal sealed class MixerView : View
             if (c.Box.Bottom < 0 || c.Box.Top > Height) continue;
             var row = Rows[i];
             bool playing = row.Note >= 0 && !row.Muted;
-            Fill(canvas, c.Box, WideDeck.Inset);
+            Win.DrawField(canvas, paint, c.Box, row.Muted ? Color.ParseColor("#F6F6F6") : WideDeck.Panel, Win.Border);
 
             // 켜기/끄기 칸: 켜짐 = 채널 색 (울리면 밝게, 쉬면 옅게), 끔 = 회색 + OFF
-            Color sel = row.Muted ? WideDeck.MeterOff : playing ? row.Color : Blend(row.Color, WideDeck.Inset, row.Used ? 0.45f : 0.75f);
+            Color sel = row.Muted ? WideDeck.MeterOff : playing ? row.Color : Blend(row.Color, Color.White, row.Used ? 0.35f : 0.7f);
             Fill(canvas, c.Select, sel);
             if (row.Muted) CenterText(canvas, c.Select, "OFF", WideDeck.Warn, 10 * d);
             CenterText(canvas, c.Label, row.Label, row.Used ? WideDeck.Text : WideDeck.Muted, 14 * d);
 
             // 악기 (찾지 못한 악기는 빨강 + 취소선, 안 쓰는 채널은 흐리게) + 오른쪽에 울리는 음
-            Fill(canvas, c.Inst, Color.ParseColor("#101317"));
+            Win.DrawField(canvas, paint, c.Inst, Win.FieldFace, Win.Border);
             string inst = string.IsNullOrEmpty(row.Instrument) ? "—" : row.Instrument.ToUpperInvariant();
             string note = row.Note >= 0 ? NoteHelper.Name(row.Note) : "";
             paint.TextSize = 13 * d;
@@ -445,8 +430,9 @@ internal sealed class MixerView : View
             if (c.Meter.Width() > 0) DrawMeter(canvas, c.Meter, row.Muted ? 0 : row.Level);
 
             // 음높이 [−] +00 [+]
-            Fill(canvas, c.Minus, WideDeck.MeterOff);
-            Fill(canvas, c.Plus, WideDeck.MeterOff);
+            Win.DrawField(canvas, paint, c.Minus, Win.ButtonFace, Win.ButtonBorder);
+            Win.DrawField(canvas, paint, c.Plus, Win.ButtonFace, Win.ButtonBorder);
+            Win.DrawField(canvas, paint, c.Pitch, Win.FieldFace, Win.Border);
             CenterText(canvas, c.Minus, "−", WideDeck.Text, 16 * d);
             CenterText(canvas, c.Plus, "+", WideDeck.Text, 16 * d);
             string pt = (row.Pitch < 0 ? "−" : "+") + Math.Abs(row.Pitch).ToString("00");
@@ -457,7 +443,7 @@ internal sealed class MixerView : View
     /// <summary>40칸 막대: 켜진 칸 = 청록 (끝 20%는 짙게), 꺼진 칸 = 어두운 회색.</summary>
     private void DrawMeter(Canvas canvas, RectF r, float level)
     {
-        Fill(canvas, r, Color.ParseColor("#101317"));
+        Win.DrawField(canvas, paint, r, Win.FieldFace, Win.Border);
         float gap = 2 * d;
         float inX = r.Left + 3 * d, inW = r.Width() - 6 * d;
         float seg = (inW - gap * (Segments - 1)) / Segments;
@@ -559,7 +545,7 @@ internal sealed class KeyboardView : View
     private static readonly bool[] Black = { false, true, false, true, false, false, true, false, true, false, true, false };
     private readonly Paint paint = new Paint();
 
-    public KeyboardView(Context c) : base(c) { SetBackgroundColor(WideDeck.Panel); }
+    public KeyboardView(Context c) : base(c) { Background = Win.Rect(c, WideDeck.Panel, Win.Border); }
 
     protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
     {
@@ -576,17 +562,20 @@ internal sealed class KeyboardView : View
         float pad = 6 * d;
         float left = pad, top = pad, width = Width - pad * 2, height = Height - pad * 2;
         float kw = width / WhiteKeys;
+        // 건반 사이 줄 (Windows 건반처럼 흰 건반 + 회색 경계)
+        paint.Color = Color.ParseColor("#9A9A9A");
+        canvas.DrawRect(left - 1, top - 1, left + width, top + height + 1, paint);
         // 흰 건반
         int wi = 0;
         for (int n = Low; n <= High; n++)
         {
             if (Black[n % 12]) continue;
             float x = left + wi * kw;
-            paint.Color = Lit.TryGetValue(n, out var col) ? col : Color.ParseColor("#C9CED6");
+            paint.Color = Lit.TryGetValue(n, out var col) ? col : Color.White;
             canvas.DrawRect(x, top, x + kw - 1, top + height, paint);
             if (n % 12 == 0 && !Lit.ContainsKey(n))
             {
-                paint.Color = Color.ParseColor("#7D8794");
+                paint.Color = Color.ParseColor("#808080");
                 paint.TextSize = Math.Min(11 * d, kw * 0.8f);
                 paint.TextAlign = Paint.Align.Center;
                 canvas.DrawText("C" + (n / 12 - 1), x + kw / 2, top + height - 3 * d, paint);
@@ -600,7 +589,7 @@ internal sealed class KeyboardView : View
         {
             if (!Black[n % 12]) { wi++; continue; }
             float x = left + wi * kw - kw * 0.32f;
-            paint.Color = Lit.TryGetValue(n, out var col) ? col : Color.ParseColor("#22262C");
+            paint.Color = Lit.TryGetValue(n, out var col) ? col : Color.ParseColor("#1A1A1A");
             canvas.DrawRect(x, top, x + kw * 0.64f, top + height * 0.6f, paint);
         }
     }

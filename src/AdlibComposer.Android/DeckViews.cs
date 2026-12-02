@@ -76,7 +76,7 @@ internal sealed class LyricsView : View
     public LyricState State;
     private readonly Paint paint = new Paint(PaintFlags.AntiAlias);
 
-    public LyricsView(Context c) : base(c) { SetBackgroundColor(WideDeck.Panel); }
+    public LyricsView(Context c) : base(c) { Background = Win.Rect(c, WideDeck.Panel, Win.Border); }
 
     protected override void OnDraw(Canvas canvas)
     {
@@ -95,7 +95,7 @@ internal sealed class LyricsView : View
             paint.Color = WideDeck.Muted;
             canvas.DrawText("가사 파일(.ISS)이 없습니다", r.CenterX(), r.CenterY(), paint);
             paint.TextSize = 11 * d;
-            paint.Color = Color.ParseColor("#596270");
+            paint.Color = Color.ParseColor("#9A9A9A");
             canvas.DrawText("NO LYRICS DATA LOADED", r.CenterX(), r.CenterY() + next, paint);
             paint.TextAlign = Paint.Align.Left;
             return;
@@ -115,7 +115,7 @@ internal sealed class OcplayView : View
     private List<MixerRow> rows = new List<MixerRow>();
     private readonly Paint paint = new Paint();
 
-    public OcplayView(Context c) : base(c) { SetBackgroundColor(WideDeck.Panel); }
+    public OcplayView(Context c) : base(c) { Background = Win.Rect(c, WideDeck.Panel, Win.Border); }
 
     public void Clear() { notes.Clear(); Invalidate(); }
 
@@ -205,7 +205,7 @@ internal sealed class OcplayView : View
             for (int s = 0; s < segments; s++)
             {
                 float y = inner.Bottom - (s + 1) * segH - s * d;
-                paint.Color = s < on ? (s == on - 1 ? Color.Rgb(226, 52, 44) : row.Color) : Color.Rgb(70, 76, 84);
+                paint.Color = s < on ? (s == on - 1 ? Color.Rgb(226, 52, 44) : row.Color) : Color.Rgb(205, 205, 205);
                 c.DrawRect(x + d, y, x + colW - 2 * d, y + segH, paint);
             }
         }

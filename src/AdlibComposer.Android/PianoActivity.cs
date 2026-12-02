@@ -18,7 +18,7 @@ namespace AdlibComposer.Droid;
 /// 위 1/3 = 모드 (GM · MT-32 · BNK) · 드럼 · 악기 · 옥타브 · 볼륨 · 세기 + 정보, 가운데 1/3 = 친 음 악보, 아래 1/3 = 터치 건반 (여러 손가락 · 미끄러지기).
 /// 소리 = Jukebox 소리 설정 (원래 소리 = OPL3 FM, 8-bit 칩), MT-32 모드는 MT-32 에뮬레이터 (ROM이 없으면 GM 대응). 블루투스 · USB 키보드도 Windows와 같은 키.
 /// </summary>
-[Activity(Label = "Piano", Theme = "@android:style/Theme.Material.NoActionBar", ScreenOrientation = ScreenOrientation.SensorLandscape,
+[Activity(Label = "Piano", Theme = "@android:style/Theme.Material.Light.NoActionBar", ScreenOrientation = ScreenOrientation.SensorLandscape,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden | ConfigChanges.Keyboard)]
 public class PianoActivity : Activity
 {
@@ -109,7 +109,7 @@ public class PianoActivity : Activity
         top.AddView(scroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 62));
 
         var info = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        info.SetBackgroundColor(WideDeck.Panel);
+        info.Background = Win.Rect(this, WideDeck.Panel, Win.Border);
         info.SetPadding(Dp(12), Dp(6), Dp(12), Dp(6));
         bigText = Caption("—");
         bigText.TextSize = 30;
@@ -119,7 +119,7 @@ public class PianoActivity : Activity
         info.AddView(bigText);
         instText = Caption("");
         instText.TextSize = 15;
-        instText.SetTextColor(Color.White);
+        instText.SetTextColor(WideDeck.Text);
         instText.SetSingleLine(true);
         info.AddView(instText);
         soundText = Caption("");
@@ -257,14 +257,9 @@ public class PianoActivity : Activity
 
     private Button SmallButton(string text, EventHandler click)
     {
-        var b = new Button(this) { Text = text, TextSize = 14 };
-        b.SetAllCaps(false);
-        b.SetMinWidth(0);
+        var b = Win.Button(this, text, click, false, 14);
         b.SetMinimumWidth(Dp(44));
-        b.SetMinHeight(0);
-        b.SetMinimumHeight(Dp(40));
-        b.SetPadding(Dp(10), 0, Dp(10), 0);
-        b.Click += click;
+        b.SetMinimumHeight(Dp(38));
         return b;
     }
 

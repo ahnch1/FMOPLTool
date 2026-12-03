@@ -333,7 +333,7 @@ public static class HootSongs
             v = HootTaitoOpm.Render(e, dir, code);
             what = "타이토 YM2151 사운드 보드 · 명령 0x" + code.ToString("X2");
         }
-        else if (driver == "taito")
+        else if (driver == "taito" || HootTaito.Handles(driver, e.Type))
         {
             // hoot 타이토 YM2610 보드: 사운드 보드 (Z80 + YM2610 + TC0140SYT)에서 사운드 ROM을 돌려 미리 렌더
             v = HootTaito.Render(e, dir, code);

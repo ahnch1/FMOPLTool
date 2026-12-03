@@ -26,8 +26,9 @@ public static class HootTaito
 
     public static bool Handles(string driver, string type)
     {
-        return string.Equals((driver ?? "").Trim(), "taito", StringComparison.OrdinalIgnoreCase)
-            && Types.Contains((type ?? "").Trim().ToLowerInvariant());
+        string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
+        if (d == "easttechnology" && t == "gigandes") return true;   // MAME taito_x gigandes = 타이토 X 사운드 (Z80 + YM2610 + TC0140SYT)
+        return d == "taito" && Types.Contains(t);
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -71,6 +72,7 @@ public static class HootTaito
         var m = new Machine(Join(code, 0x8000), Join(a, 0), b.Count > 0 ? Join(b, 0) : null, ym2610b);
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
+        if (t == "gigandes") m.KindByte = 0;   // 음악 (실험: 10h = 효과음 쪽은 조용)
         m.RunSeconds(1);
         // 타이토 사운드 드라이버 (Kitaro · F2 계열): 처음엔 소리가 꺼져 있고 68000이 명령 EFh (소리 켬)를 보내야 곡을 낸다 — 처리 코드가 있으면 먼저 보낸다
         if (FindBytes(m.Rom, 0xFE, 0xEF, 0xC0, 0x3E)) { m.Send(0xEF, 0); m.RunSeconds(0.2); m.SoundOn = true; }
@@ -127,6 +129,8 @@ public static class HootTaito
 
         /// <summary>곡 명령을 어느 포트로 보낼지: 2 = 포트 2 · 3 (곡), 0 = 포트 0 · 1.</summary>
         public int CommandPort = 0;
+        /// <summary>곡 번호를 포트 2 · 3에 두고 이 종류 바이트를 포트 0 · 1로 (-1 = 안 씀). Gigandes: 0 · 1 바이트의 bit4 = 0 음악 / 1 효과음, 번호는 2 · 3에서 읽음.</summary>
+        public int KindByte = -1;
 
         /// <summary>곡 명령 보내기: 68000처럼 포트 2 · 3 (또는 0 · 1)에 낮은 · 높은 니블.</summary>
         public void Play(int code)
@@ -135,6 +139,7 @@ public static class HootTaito
             Log.Clear();
             Log.AddRange(init);
             playStart = Cpu.Cycles;
+            if (KindByte >= 0) { Send(code, 2); Send(KindByte, 0); return; }
             if (code > 0xFF) Send(code >> 8, 2);   // 2바이트 코드 (fx1a 등): 위 바이트 = 포트 2 · 3
             Send(code, CommandPort);
         }

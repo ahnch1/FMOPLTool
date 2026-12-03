@@ -70,6 +70,7 @@ public static class HootArchive
                 || t == "lsasquad" || t == "kabukiz";   // Z80 + YM2203 (+ AY) (HootTaitoOpn)
             case "seibu": return t == "raiden" || t == "raiden2";
             case "yunsung": return t == "nmg5" || t == "pclubys";                                          // Z80 + YM3812 + OKIM6295 (HootYunsung)                                                          // Z80 + YM3812 + OKIM6295 (HootSeibu)
+            case "easttechnology": return t == "gigandes";                                             // 타이토 X 사운드 (HootTaito)
             case "dooyong": return t == "superx";                                                        // Z80 + YM2151 + OKIM6295 (HootOpmBoard.DooyongSuperX)
             case "atlus": return t == "blazeon" || t == "wingforc";                                       // 카네코 Z80 + YM2151 (+ OKIM6295) (HootOpmBoard)
             case "raizing": return t == "bgaregga";                                                      // Z80 + YM2151 + OKIM6295 (HootOpmBoard.RaizingGaregga)
@@ -91,8 +92,9 @@ public static class HootArchive
                 || t == "053260"                                                                           // Z80 + YM2151 + K053260 (HootKonami53260)
                 || t == "054539" || t == "054539x2"                                                        // Z80 + (YM2151) + K054539 × 1~2 (HootKonami54539)
                 || t == "systemgx";                                                                        // 68000 + K054539 × 2 (HootKonamiGx)
-            case "videosystem": return t == "turbofrc" || t == "aerofgt" || t == "welltris" || t == "fromanc2";                                 // Z80 + YM2610 (HootYm2610Board)
-            case "psikyo": return t == "gunbird";                                                         // Z80 + YM2610 (HootYm2610Board)
+            case "videosystem": return t == "turbofrc" || t == "aerofgt" || t == "welltris" || t == "fromanc2"
+                || t == "fromanc4" || t == "taotaido" || t == "f1gp" || t == "pipedrm" || t == "inufuku";   // v2.5.16 (HootYm2610Board)                                 // Z80 + YM2610 (HootYm2610Board)
+            case "psikyo": return t == "gunbird" || t == "sengoku";                                                         // Z80 + YM2610 (HootYm2610Board)
             case "atari": return t == "system1";                                                         // 6502 + YM2151 + POKEY (HootAtariSys1, TMS5220 없음)
             case "megadrive": return t == "generic_z80" || t == "iyinc" || t == "1c00" || t == "koei";
             case "x68k": return t == "generic" || t == "mxdrv";   // mxdrv = data 줄 (곡 코드 = offset)의 MDX를 Mdx로

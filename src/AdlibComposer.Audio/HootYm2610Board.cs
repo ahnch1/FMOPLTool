@@ -28,6 +28,10 @@ public static class HootYm2610Board
         public int Ym, BankPort, BankShift, Latch, RamStart, RamEnd, WindowStart, WindowOffset;
         /// <summary>뱅크 0이 시작하는 영역 자리 (turbofrc = 10000h — MAME configure_entries(…, &amp;RAM[0x10000], 0x8000)).</summary>
         public int BankBase;
+        /// <summary>뱅크 포트 하나 더 (F-1 Grand Prix: 00h = f1gp, 0Ch = f1gp2 — MAME는 둘 다 맵에 둠, -1 = 없음).</summary>
+        public int BankPort2 = -1;
+        /// <summary>뱅크 값 마스크 (MAME set_entry(data &amp; n)). F-1 Grand Prix = 1 (Part II의 code ROM은 128KB라 2 · 3이면 ROM 밖).</summary>
+        public int BankMask = 3;
     }
 
     public static readonly Layout Turbofrc = new Layout { Name = "Video System (Turbo Force)", CpuClock = 5000000, Ym = 0x18, BankPort = 0x00, BankShift = 0, Latch = 0x14, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x10000 };
@@ -36,13 +40,24 @@ public static class HootYm2610Board
     public static readonly Layout Welltris = new Layout { Name = "Video System (Welltris)", CpuClock = 5000000, Ym = 0x08, BankPort = 0x00, BankShift = 0, Latch = 0x10, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0 };
     // MAME fromanc2 (Taisen Idol-Mahjong Final Romance 2 · R): Z80 8MHz, ROM 0000h~DFFFh, RAM E000h~FFFFh, 명령 00h, YM 08h, ADPCM ROM 하나를 A · B가 같이
     public static readonly Layout Fromanc2 = new Layout { Name = "Video System (Final Romance 2)", CpuClock = 8000000, Ym = 0x08, BankPort = 0x100, BankShift = 0, Latch = 0x00, RamStart = 0xE000, RamEnd = 0x10000, WindowStart = 0x10000, WindowOffset = 0 };
+    // MAME f1gp sound_map · sound_io_map (F-1 Grand Prix · Part II): Z80 20MHz/4, RAM 7800h, 뱅크 8000h (포트 00h · 0Ch & 1, 영역 8000h부터), 명령 14h (NMI), YM 18h
+    public static readonly Layout F1gp = new Layout { Name = "Video System (F-1 Grand Prix)", CpuClock = 5000000, Ym = 0x18, BankPort = 0x00, BankPort2 = 0x0C, BankMask = 1, BankShift = 0, Latch = 0x14, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x8000 };
+    // MAME pipedrm sound_portmap (Pipe Dream): Z80 14.318MHz/4, 뱅크 04h (& 1, 영역 10000h부터), 명령 16h (NMI), 받음 17h, YM 18h
+    public static readonly Layout Pipedrm = new Layout { Name = "Video System (Pipe Dream)", CpuClock = 14318181 / 4.0, Ym = 0x18, BankPort = 0x04, BankMask = 1, BankShift = 0, Latch = 0x16, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x10000 };
+    // MAME inufuku sound_io_map (Sukusuku Inufuku): Z80 8MHz, 뱅크 00h (영역 처음부터), 명령 04h (NMI, 같은 자리 쓰기 = 받음), YM 08h
+    public static readonly Layout Inufuku = new Layout { Name = "Video System (Sukusuku Inufuku)", CpuClock = 8000000, Ym = 0x08, BankPort = 0x00, BankShift = 0, Latch = 0x04, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0 };
+    // MAME psikyo sngkace_sound_io_map (Samurai Aces): Z80 32MHz/8, YM 00h, 뱅크 04h (영역 처음부터), 명령 08h (NMI), 받음 0Ch
+    public static readonly Layout Sngkace = new Layout { Name = "Psikyo (Samurai Aces)", CpuClock = 4000000, Ym = 0x00, BankPort = 0x04, BankShift = 0, Latch = 0x08, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0 };
     public static readonly Layout Gunbird = new Layout { Name = "Psikyo (Gunbird)", CpuClock = 4000000, Ym = 0x04, BankPort = 0x00, BankShift = 4, Latch = 0x08, RamStart = 0x8000, RamEnd = 0x8200, WindowStart = 0x8200, WindowOffset = 0x200 };
 
     public static Layout LayoutOf(string driver, string type)
     {
         string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
-        if (d == "videosystem") return t == "turbofrc" ? Turbofrc : t == "aerofgt" ? Aerofgt : t == "welltris" ? Welltris : t == "fromanc2" ? Fromanc2 : null;
-        if (d == "psikyo") return t == "gunbird" ? Gunbird : null;
+        if (d == "videosystem") return t == "turbofrc" ? Turbofrc : t == "aerofgt" ? Aerofgt : t == "welltris" ? Welltris : t == "fromanc2" ? Fromanc2
+            : t == "fromanc4" ? Fromanc2                    // MAME fromanc4 = fromanc2_base sound_map 그대로
+            : t == "taotaido" ? Aerofgt                     // MAME taotaido sound_port_map: YM 00h · 뱅크 04h · 받음 08h · 명령 0Ch = Aero Fighters와 같음 (Z80 5MHz)
+            : t == "f1gp" ? F1gp : t == "pipedrm" ? Pipedrm : t == "inufuku" ? Inufuku : null;
+        if (d == "psikyo") return t == "gunbird" ? Gunbird : t == "sengoku" ? Sngkace : null;
         return null;
     }
 
@@ -200,7 +215,7 @@ public static class HootYm2610Board
                 if (((port - L.Ym) & 1) == 0) addr[p] = v; else YmWrite(p, addr[p], v);
                 return;
             }
-            if (port == L.BankPort) { bank = (v >> L.BankShift) & 3; return; }
+            if (port == L.BankPort || port == L.BankPort2) { bank = (v >> L.BankShift) & L.BankMask; return; }
             if (port == L.Latch || port == 0x08 || port == 0x0C || port == 0x14) return;   // 받음 확인 (pending clear)
             OtherPorts.TryGetValue(0x100 | port, out int c); OtherPorts[0x100 | port] = c + 1;
         }

@@ -58,12 +58,12 @@ public static class HootTaitoTests
         string root = SopTests.FindDir("_incoming");
         string folder = root == null ? null : Path.Combine(root, "Hootarchive", "roms");
         if (folder == null || !Directory.Exists(folder)) { Console.WriteLine("SKIP  hoot taito real files (_incoming/Hootarchive/roms not found)"); return; }
-        foreach (var arc in new[] { "topland", "tetrist", "ninjaw" })
+        foreach (var arc in new[] { "topland", "tetrist", "ninjaw", "gigandes" })
         {
             string zip = Path.Combine(folder, arc + ".zip");
             if (!File.Exists(zip)) { Console.WriteLine("SKIP  hoot taito " + arc + " (zip not found)"); continue; }
             string dir = ZipFolder.Extract(zip);
-            var hoot = Directory.GetFiles(dir, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => x.Driver == "taito");
+            var hoot = Directory.GetFiles(dir, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => HootTaito.Handles(x.Driver, x.Type));
             if (hoot == null) { check("hoot taito " + arc + ": .hoot entry", false, "none"); continue; }
             var r = (sound: false, cause: "", note: "");
             int code = 0;

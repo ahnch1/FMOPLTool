@@ -61,7 +61,7 @@ public static class HootOpmBoardTests
         string root = SopTests.FindDir("_incoming");
         string folder = root == null ? null : Path.Combine(root, "Hootarchive", "roms");
         if (folder == null || !Directory.Exists(folder)) { Console.WriteLine("SKIP  hoot opm board real files (_incoming/Hootarchive/roms not found)"); return; }
-        foreach (var arc in new[] { "forgottn", "ddragon2", "ddragon3", "fstarfrc", "ginkun", "riot", "bionicc", "dbz", "dbz2", "ultraman", "superx", "blazeon", "wingforc", "nslasher", "bgaregga", "agallet", "sailormn", "metmqstr" })
+        foreach (var arc in new[] { "forgottn", "ddragon2", "ddragon3", "fstarfrc", "ginkun", "riot", "bionicc", "dbz", "dbz2", "ultraman", "superx", "blazeon", "wingforc", "nslasher", "bgaregga", "agallet", "sailormn", "metmqstr", "mazinger", "hotdogst", "plegends", "powerins", "macross2", "tdragon2", "manybloc", "airbustr", "djboy", "hvyunit", "lastduel", "madgear", "argus", "valtric", "butasan", "momoko", "skyfox" })
         {
             string zip = Path.Combine(folder, arc + ".zip");
             if (!File.Exists(zip)) { Console.WriteLine("SKIP  hoot opm board " + arc + " (zip not found)"); continue; }
@@ -104,7 +104,8 @@ public static class HootOpmBoardTests
         if (pcq != null) Console.WriteLine("  PCQ:" + string.Concat(pcq.Split(',').Select(q => { m.PcCount.TryGetValue(Convert.ToInt32(q, 16), out int c); return " " + q + "=" + c; })));
         else if (m.PcCount != null) Console.WriteLine("  PC: " + string.Join(" ", m.PcCount.OrderByDescending(x => x.Value).Take(24).Select(x => x.Key.ToString("X4") + ":" + x.Value)));
         if (Environment.GetEnvironmentVariable("HOOT_REGS") != null) Console.WriteLine("  regs: " + string.Join(" ", m.Log.GroupBy(x => x.chip * 256 + x.reg).OrderByDescending(g => g.Count()).Take(30).Select(g => g.Key.ToString("X3") + ":" + g.Count())));
-        int fm = m.Log.Count(x => x.chip == 0 && x.reg == 0x08 && (x.val & 0x78) != 0);
+        int fm = m.L.Opn ? m.Log.Count(x => (x.chip == 0 || x.chip == 3) && ((x.reg == 0x28 && (x.val & 0xF0) != 0) || (x.reg >= 0x08 && x.reg <= 0x0A && (x.val & 0x1F) != 0)))   // YM2203: FM 키온 28h · SSG 음량
+            : m.Log.Count(x => x.chip == 0 && x.reg == 0x08 && (x.val & 0x78) != 0);
         int pcm = m.OkiStarts;
         bool sound = fm >= 16 || pcm >= 2;   // 멈춤 · 짧은 효과음 말고 곡다운 것
         string cause = sound ? "sound" : m.Missing.Count > 0 ? "missing-file" : m.Log.Count == 0 ? (m.Irqs == 0 ? "no-irq" : "no-chip-writes") : "writes-no-keyon";

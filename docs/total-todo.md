@@ -6,11 +6,11 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.16** (`Directory.Build.props`).
-- hoot 재생 안 됨: **564** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16).
-- **다음 할 일: U1-c YM2203 (+ OKI) 보드** (아래 3절 체크리스트). 그 뒤 U1-d → U1-e → … (total-plan 2절 P1 표 순서).
-- 짬이 나면: f1gp2 무음 (3절 U1-b 남김), U1-a2.
+- 마지막 버전: **v2.5.17** (`Directory.Build.props`).
+- hoot 재생 안 됨: **544** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17).
+- **다음 할 일: U1-d YM3812 보드** (아래 3절 체크리스트). 그 뒤 U1-e → U1-f → … (total-plan 2절 P1 표 순서).
+- 짬이 나면: f1gp2 · tharrier 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
 
@@ -52,12 +52,16 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-c YM2203 (+ OKI) 보드 (약 30항목) — 다음
-- 대상 (total-plan P1 표): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst,
-  upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk).
-- 먼저: `py -3 -I docs/hoot-unplayable.py > unplay.txt` 뒤 `py -3 -I docs/hoot-chiplist.py unplay.txt _incoming/Hootarchive YM2203` — 이름에 칩 이름이 든 재생 안 되는 항목의 형식 · archive · rom 종류 · 곡 수 (unplay.txt는 커밋하지 말 것).
-- 기존 클래스 후보: `HootCapcomOpn` (Z80 + YM2203 × 2), `HootGaiden` (YM2203 × 2 + OKI), `HootTaitoOpn`. Z80 아닌 사운드 CPU (nmk004 = TLCS-90 MCU)는 HLE 필요 — 뒤로.
+### U1-d YM3812 보드 (12항목) — 다음
+- 대상 (total-plan P1 표): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16.
+- 먼저: `py -3 -I docs/hoot-unplayable.py > unplay.txt` 뒤 `py -3 -I docs/hoot-chiplist.py unplay.txt _incoming/Hootarchive YM3812`.
+- 기존 클래스: `HootToaplan` (토아플랜 1 · Twin Cobra, Z80 + YM3812), `HootYunsung` (Z80 + YM3812 + OKI). 배치가 많으면 `HootOpmBoard`에 YM3812 모드를 더하는 것도 방법 (U1-c의 Opn 모드처럼: 타이머 02h~04h, VGM 5Ah).
+- MAME 맵 모으기: 하위 에이전트 (sonnet)에게 세트 이름 목록을 주고 "사운드 CPU 맵 · 포트 · 래치 방식 · IRQ · 칩 클럭 · OKI 뱅크 함수 원문"을 표로 받으면 빠름 (U1-c 때 24세트 5분).
 - 기록: (아직 시작 안 함)
+
+### U1-c 남김
+- **tharrier 무음** (upl tharrier, archive tharrier, code "12" 64KB): 곡 명령 뒤 PC가 8248h (데이터 자리)에 붙어 8초 내내 그 PC만 셈 (`HOOT_PC=1`). 부팅: F3 ED 56 C3 9F 00, IRQ 38h = 포트 00h (YM 상태) bit0 보고 갈라짐. 같은 형식 manybloc은 소리 남 → 배치보다는 곡 데이터 · 뱅크 문제일 수 있음. 다음: 8248h로 뛰는 곳 찾기 (`HOOT_PCR=8000,8300`), MAME tharrier 사운드 롬 영역 (0x10000?) · 디코드 여부 확인.
+- 못 한 것: nmk nmk004 × 3 (TLCS-90 MCU), upl ninjakid2 (MC8123 암호 — key 롬 있음), sega angelkds · spcpostn (포트 80h~83h 4바이트 우편함, hoot 명령 자리 모름), 타이토 L System (fhawk = pc060ha 통신 → HootTaito 방식, kurikint = MB8421 공유 RAM, flipull · cachat · horshoes · palamed = 소리가 메인 Z80), konami (bladestl · combatsc · ddribble · labyrunr = 메인 CPU 6809/6309 쪽, U1-e).
 
 ### U1-b 남김
 - **f1gp2 무음** (type f1gp, archive f1gp2, code rom5.v4 128KB): 부팅 뒤 PC가 CCCC로 달아남, irq 28,621 / 8초, 쓰기 21. 확인한 것: 리셋 ED 56 F3 31 00 80 (SP 8000h), ISR 38h = YM 상태 포트 18h bit1로 타이머 A/B 갈라 27h에 1Fh/2Fh, NMI 66h = 7801h 고리 버퍼, 본 고리 9Fh (7A1Eh · 780Ch · 780Dh 플래그). BankMask=1 넣어도 같음. 다음: HootYm2610Board.Machine에 PC 세기 (HootOpmBoard의 `PcCount`처럼) 넣어 어디서 달아나는지 — 스택이 RAM 밖으로 가는지 (IRQ 중첩: ISR가 `ei` 뒤 `reti`, 타이머 주기가 너무 짧을 수 있음 → TimerAPeriod 계산 (144 × (1024−TA) / 8MHz)과 MAME ym2610 타이머 비교).
@@ -70,6 +74,15 @@
 - raizing mahou × 2 (sstriker 같은 보드).
 
 ## 4. 단계 기록
+
+### U1-c — YM2203 (+ OKI) 보드 (v2.5.17) 끝
+- 방법: `HootOpmBoard`에 YM2203 모드. `Layout.Opn` (타이머 24h~27h 72 / 1152 분주, VGM 55h), `Ym2` (둘째 YM2203, 로그 chip 3, VGM A5h, 타이머 무시), `YmIo` (YM만 포트), `MemChips` (포트 보드에서 메모리로 받는 칩 자리), `BankWindow` (Mad Gear 5000h), `OkiPin7Low`, `Oki2SharesRom` (DJ Boy), `LatchOnYm2PortA` (Momoko), `YmStatus` (Mazinger 52h), `PcmShift` (Hotdog Storm 40000h), OKI 뱅크 `Nmk112` (포트 8개, 두 칩 모두 구절 표 페이징) · `HighPlus1` (tharrier). ROM 자리 (FixedEnd 아래) 메모리 쓰기는 버림.
+- 20항목: 564 → 544. 시험 `--test hootopm` 49개 (tharrier 뺌).
+- 알아낸 것:
+  - Mazinger: 부팅 뒤 55h 인사 (NMI 1E2h에서 C001h = 0이면 55h를 기다림), 본 고리가 포트 52h (YM 상태 읽기)의 타이머 플래그를 폴링. IRQ 38h = RETI.
+  - Hotdog Storm: 포트 30h 바이트 = 명령 종류 (73h · 6Dh = 음악 · 62h), 40h = 번호. hoot 코드 0x6D03은 위 바이트가 종류 → 30h에 위, 40h에 아래 (Metamoqester와 반대). hoot pcm offset 40000h = MAME 0.
+  - NMK112 기본 page_mask = 두 칩 모두 페이징 (MAME nmk112.h `set_page_mask`는 반전 저장).
+  - 하위 에이전트로 MAME 맵 24세트 정리 (사운드 CPU · 래치 · IRQ · 칩 · 뱅크 함수) → 그대로 배치로 옮김. 폴링 전용 (래치 IRQ 없음): nmk16 · lastduel · madgear · argus 계열 · momoko · skyfox. 래치 NMI: 케이브 · 카네코.
 
 ### U1-b — YM2610 보드 (v2.5.16) 끝
 - 더한 것: videosystem fromanc4 (= Fromanc2 배치) · taotaido (= Aerofgt 배치, MAME 맵이 같음) · f1gp (새 F1gp: 뱅크 포트 00h · 0Ch, 영역 8000h부터, & 1) · pipedrm (새: 뱅크 04h & 1 영역 10000h, 명령 16h, 받음 17h, YM 18h, Z80 3.58MHz) · inufuku (새: 뱅크 00h, 명령 04h, YM 08h, Z80 8MHz), psikyo sengoku (새 Sngkace: YM 00h, 뱅크 04h, 명령 08h), easttechnology gigandes (`HootTaito.Handles`에 추가, HootSongs는 `driver == "taito" || HootTaito.Handles`). 572 → 564.

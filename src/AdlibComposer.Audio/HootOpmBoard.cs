@@ -33,6 +33,10 @@ public static class HootOpmBoard
         High,
         /// <summary>레이징 GAL (NMK112처럼): 자리 0~2, 한 바이트 = 64KB 칸 둘 (아래 4비트 = 칸 n, 위 4비트 = 칸 n+1), 구절 표도 칸마다 (MAME raizing_oki_bankswitch_w).</summary>
         Raizing,
+        /// <summary>NMK112 (포트 8개: 자리 bit2 = 칩, &amp; 3 = 64KB 칸, 값 = ROM 64KB 쪽, 두 칩 모두 구절 표도 쪽마다 — MAME nmk112.cpp 기본 page_mask).</summary>
+        Nmk112,
+        /// <summary>00000h~1FFFFh 고정, 값 n → 20000h~3FFFFh = ROM 20000h + n × 20000h, 값 3은 무시 (MAME nmk16 tharrier_okibank_w).</summary>
+        HighPlus1,
     }
 
     /// <summary>보드 배치.</summary>
@@ -68,6 +72,26 @@ public static class HootOpmBoard
         public bool YmIrq = true;
         /// <summary>YM2151 CT1 · CT2 (레지스터 1Bh bit6 · 7) = OKI 1 · 2 256KB 뱅크 (MAME fghthist sound_bankswitch_w).</summary>
         public bool YmCtOkiBank;
+        /// <summary>FM이 YM2203 (OPN): 타이머 24h~27h (A = 72 × (1024 − TA) / 클럭, B = 1152 × (256 − TB) / 클럭), 상태 = <see cref="Ym"/> 읽기, VGM 55h · A5h. 아니면 YM2151.</summary>
+        public bool Opn;
+        /// <summary>둘째 YM2203 자리 (-1 = 없음). 타이머는 IRQ에 안 이음 (첫 칩만).</summary>
+        public int Ym2 = -1;
+        /// <summary>YM2203 · 둘째 YM2203만 I/O 포트, 나머지는 메모리 (Task Force Harrier · Argus 계열).</summary>
+        public bool YmIo;
+        /// <summary><see cref="Io"/>여도 메모리로 받는 칩 자리 (NMK Macross II: 뱅크 E001h · 래치 F000h는 메모리, 칩은 포트).</summary>
+        public int[] MemChips;
+        /// <summary>뱅크 창 크기 (보통 4000h, Mad Gear = 8000h~CFFFh 5000h).</summary>
+        public int BankWindow = 0x4000;
+        /// <summary>OKI 핀7 낮음 (÷165).</summary>
+        public bool OkiPin7Low;
+        /// <summary>둘째 OKI가 첫째 ROM을 같이 씀 (DJ Boy oki_l · oki_r).</summary>
+        public bool Oki2SharesRom;
+        /// <summary>래치를 둘째 YM2203 포트 A (레지스터 0Eh 읽기)로 읽음 (Momoko 120%).</summary>
+        public bool LatchOnYm2PortA;
+        /// <summary>YM 상태를 읽는 다른 자리 (-1 = Ym). Mazinger: 쓰기 50h · 51h, 읽기 52h · 53h.</summary>
+        public int YmStatus = -1;
+        /// <summary>hoot rom pcm offset에서 뺄 값 (Hotdog Storm: hoot는 OKI ROM을 40000h에 둠, MAME는 0).</summary>
+        public int PcmShift;
         /// <summary>hoot rom code offset에서 뺄 값 (Battle Garegga: hoot는 8000h에 둠).</summary>
         public int CodeShift;
         public double CpuClock = 3579545, YmClock = 3579545, OkiClock = 1056000, Oki2Clock;
@@ -115,6 +139,40 @@ public static class HootOpmBoard
     // 포트 30h · 40h 명령 (NMI), 50h · 51h YM2151 (IRQ), 60h · 80h OKI 1 · 2, 70h · 90h OKI 뱅크 (& 7). Z80 8MHz, YM 4MHz, OKI 2MHz
     public static readonly Layout CaveMetamoqester = new Layout { Name = "Cave Metamoqester", Io = true, FixedEnd = 0x4000, BankStart = 0x4000, BankReg = 0x00, BankBase = 0, BankMask = 0xF, RamStart = 0xE000, RamEnd = 0x10000, Ym = 0x50, Oki = 0x60, OkiBankReg = 0x70, Oki2 = 0x80, Oki2BankReg = 0x90, OkiBank = OkiBanking.Halves, OkiBankMask = 7, Latch = 0x30, LatchHi = 0x40, LatchNmi = true, ZeroReads = new[] { 0x20 }, CpuClock = 8000000, YmClock = 4000000, OkiClock = 2000000 };
 
+    // ---- YM2203 보드 (U1-c, v2.5.17) — MAME 사운드 맵 ----
+    // 케이브 cave.cpp mazinger: ROM ~3FFFh + 뱅크 4000h (포트 00h & 7), RAM C000h~C7FFh · F800h~FFFFh, 30h 명령 (NMI), 50h · 51h YM2203 (상태 52h), 70h OKI, 74h OKI 뱅크 (아래 · 위 128KB). Z80 · YM 4MHz, OKI 1.056MHz
+    public static readonly Layout CaveMazinger = new Layout { Name = "Cave Mazinger Z", Opn = true, Io = true, FixedEnd = 0x4000, BankStart = 0x4000, BankReg = 0x00, BankBase = 0, BankMask = 7, RamStart = 0xC000, RamEnd = 0x10000, Ym = 0x50, Oki = 0x70, OkiBankReg = 0x74, OkiBank = OkiBanking.Halves, OkiBankMask = 0x33, Latch = 0x30, LatchNmi = true, Handshake = 0x55, YmStatus = 0x52, ZeroReads = new[] { 0x53 }, CpuClock = 4000000, YmClock = 4000000, OkiClock = 1056000 };
+    // (Mazinger: 부팅 뒤 메인이 55h를 보내야 받음 (NMI 1E2h), 본 고리가 52h 타이머 플래그를 폴링)
+    // 케이브 hotdogst: ROM ~3FFFh + 뱅크 4000h (00h & 0Fh), RAM E000h~, 30h · 40h 16비트 명령 (NMI), 50h YM2203, 60h OKI, 70h OKI 뱅크. Z80 · YM 4MHz, OKI 2MHz
+    public static readonly Layout CaveHotdogStorm = new Layout { Name = "Cave Hotdog Storm", Opn = true, Io = true, FixedEnd = 0x4000, BankStart = 0x4000, BankReg = 0x00, BankBase = 0, BankMask = 0xF, RamStart = 0xE000, RamEnd = 0x10000, Ym = 0x50, Oki = 0x60, OkiBankReg = 0x70, OkiBank = OkiBanking.Halves, OkiBankMask = 0x33, Latch = 0x40, LatchHi = 0x30, LatchNmi = true, PcmShift = 0x40000, ZeroReads = new[] { 0x20 }, CpuClock = 4000000, YmClock = 4000000, OkiClock = 2000000 };   // hoot 코드 위 바이트 (6Dh = 음악) → 30h, 아래 = 곡 번호 → 40h
+    // 케이브 pwrinst2 (Power Instinct Legends): ROM ~7FFFh + 뱅크 8000h (80h & 7), RAM E000h~, 00h · 08h OKI × 2, 10h~17h NMK112, 40h YM2203, 60h 명령 위 · 70h 아래 (NMI). Z80 8MHz, YM 4MHz, OKI 3MHz 핀7 낮음
+    public static readonly Layout CavePowerInstinct2 = new Layout { Name = "Cave Power Instinct 2", Opn = true, Io = true, FixedEnd = 0x8000, BankStart = 0x8000, BankReg = 0x80, BankBase = 0, BankMask = 7, RamStart = 0xE000, RamEnd = 0x10000, Ym = 0x40, Oki = 0x00, Oki2 = 0x08, OkiBankReg = 0x10, OkiBank = OkiBanking.Nmk112, Latch = 0x70, LatchHi = 0x60, LatchNmi = true, CpuClock = 8000000, YmClock = 4000000, OkiClock = 3000000, OkiPin7Low = true };
+    // NMK nmk16 powerins: ROM ~BFFFh, RAM C000h~DFFFh, 명령 E000h (메모리, 폴링), 포트 00h YM2203 (IRQ), 80h · 88h OKI × 2, 90h~97h NMK112. Z80 6MHz, YM 1.5MHz, OKI 4MHz 핀7 낮음
+    public static readonly Layout NmkPowerInstinct = new Layout { Name = "NMK Power Instinct", Opn = true, Io = true, MemChips = new[] { 0xE000 }, FixedEnd = 0xC000, RamStart = 0xC000, RamEnd = 0xE000, Ym = 0x00, Oki = 0x80, Oki2 = 0x88, OkiBankReg = 0x90, OkiBank = OkiBanking.Nmk112, Latch = 0xE000, CpuClock = 6000000, YmClock = 1500000, OkiClock = 4000000, OkiPin7Low = true };
+    // NMK nmk16 macross2 · tdragon2: ROM ~7FFFh + 뱅크 8000h (E001h & 7, 메모리), RAM C000h~DFFFh, 명령 F000h (메모리, 폴링), 포트는 powerins와 같음
+    public static readonly Layout NmkMacross2 = new Layout { Name = "NMK Macross II", Opn = true, Io = true, MemChips = new[] { 0xE001, 0xF000 }, FixedEnd = 0x8000, BankStart = 0x8000, BankReg = 0xE001, BankBase = 0, BankMask = 7, RamStart = 0xC000, RamEnd = 0xE000, Ym = 0x00, Oki = 0x80, Oki2 = 0x88, OkiBankReg = 0x90, OkiBank = OkiBanking.Nmk112, Latch = 0xF000, CpuClock = 6000000, YmClock = 1500000, OkiClock = 4000000, OkiPin7Low = true };
+    // NMK nmk16 tharrier · manybloc: ROM ~BFFFh, RAM C000h~C7FFh, 명령 F000h (폴링), F400h · F500h OKI × 2, F600h · F700h OKI 뱅크 (위 128KB, +1), 포트 00h YM2203. Z80 4.9152MHz (manybloc 3MHz), YM 1.5MHz, OKI 4MHz 핀7 낮음
+    public static readonly Layout NmkTaskForceHarrier = new Layout { Name = "NMK Task Force Harrier", Opn = true, YmIo = true, FixedEnd = 0xC000, RamStart = 0xC000, RamEnd = 0xC800, Ym = 0x00, Oki = 0xF400, Oki2 = 0xF500, OkiBankReg = 0xF600, Oki2BankReg = 0xF700, OkiBank = OkiBanking.HighPlus1, Latch = 0xF000, CpuClock = 4915200, YmClock = 1500000, OkiClock = 4000000, OkiPin7Low = true };
+    // 카네코 airbustr: ROM ~7FFFh + 뱅크 8000h (00h & 7), RAM C000h~DFFFh, 02h YM2203, 04h OKI, 06h 명령 (NMI). Z80 6MHz, YM 3MHz, OKI 3MHz 핀7 낮음
+    public static readonly Layout KanekoAirBuster = new Layout { Name = "Kaneko Air Buster", Opn = true, Io = true, FixedEnd = 0x8000, BankStart = 0x8000, BankReg = 0x00, BankBase = 0, BankMask = 7, RamStart = 0xC000, RamEnd = 0xE000, Ym = 0x02, Oki = 0x04, Latch = 0x06, LatchNmi = true, CpuClock = 6000000, YmClock = 3000000, OkiClock = 3000000, OkiPin7Low = true };
+    // 카네코 djboy: 같은 뱅크 · RAM, 02h YM2203, 04h 명령 (NMI), 06h · 07h OKI × 2 (같은 ROM). OKI 1.5MHz 핀7 낮음
+    public static readonly Layout KanekoDjBoy = new Layout { Name = "Kaneko DJ Boy", Opn = true, Io = true, FixedEnd = 0x8000, BankStart = 0x8000, BankReg = 0x00, BankBase = 0, BankMask = 7, RamStart = 0xC000, RamEnd = 0xE000, Ym = 0x02, Oki = 0x06, Oki2 = 0x07, Oki2SharesRom = true, Latch = 0x04, LatchNmi = true, CpuClock = 6000000, YmClock = 3000000, OkiClock = 1500000, OkiPin7Low = true };
+    // 카네코 hvyunit: 뱅크 00h & 3, RAM C000h~C7FFh, 02h YM2203, 04h 명령 (NMI), OKI 없음
+    public static readonly Layout KanekoHeavyUnit = new Layout { Name = "Kaneko Heavy Unit", Opn = true, Io = true, FixedEnd = 0x8000, BankStart = 0x8000, BankReg = 0x00, BankBase = 0, BankMask = 3, RamStart = 0xC000, RamEnd = 0xC800, Ym = 0x02, Oki = -1, Latch = 0x04, LatchNmi = true, CpuClock = 6000000, YmClock = 3000000 };
+    // 캡콤 lastduel: ROM ~DFFFh, RAM E000h~E7FFh, E800h · F000h YM2203 × 2, F800h 명령 (폴링). Z80 · YM 3.579545MHz
+    public static readonly Layout CapcomLastDuel = new Layout { Name = "Capcom Last Duel", Opn = true, FixedEnd = 0xE000, RamStart = 0xE000, RamEnd = 0xE800, Ym = 0xE800, Ym2 = 0xF000, Oki = -1, Latch = 0xF800, CpuClock = 3579545, YmClock = 3579545 };
+    // 캡콤 madgear: ROM ~7FFFh + 뱅크 8000h~CFFFh (F00Ah & 1, ROM 8000h부터 4000h 단위), RAM D000h~D7FFh, F000h · F002h YM2203 × 2, F004h OKI, F006h 명령. OKI 1MHz 핀7 높음
+    public static readonly Layout CapcomMadGear = new Layout { Name = "Capcom Mad Gear", Opn = true, FixedEnd = 0x8000, BankStart = 0x8000, BankWindow = 0x5000, BankReg = 0xF00A, BankBase = 0x8000, BankMask = 1, RamStart = 0xD000, RamEnd = 0xD800, Ym = 0xF000, Ym2 = 0xF002, Oki = 0xF004, Latch = 0xF006, CpuClock = 3579545, YmClock = 3579545, OkiClock = 1000000 };
+    // 잘레코 argus · valtric: ROM ~7FFFh, RAM 8000h~87FFh, 명령 C000h (폴링), 포트 00h YM2203 (IRQ), (valtric 80h 둘째). Z80 5MHz, YM 1.5MHz
+    public static readonly Layout JalecoArgus = new Layout { Name = "Jaleco Argus", Opn = true, YmIo = true, FixedEnd = 0x8000, RamStart = 0x8000, RamEnd = 0x8800, Ym = 0x00, Oki = -1, Latch = 0xC000, CpuClock = 5000000, YmClock = 1500000 };
+    public static readonly Layout JalecoValtric = new Layout { Name = "Jaleco Valtric", Opn = true, YmIo = true, FixedEnd = 0x8000, RamStart = 0x8000, RamEnd = 0x8800, Ym = 0x00, Ym2 = 0x80, Oki = -1, Latch = 0xC000, CpuClock = 5000000, YmClock = 1500000 };
+    // 잘레코 butasan: ROM ~BFFFh, RAM C000h~C7FFh, 명령 E000h, 포트 00h · 80h YM2203 × 2
+    public static readonly Layout JalecoButasan = new Layout { Name = "Jaleco Butasan", Opn = true, YmIo = true, FixedEnd = 0xC000, RamStart = 0xC000, RamEnd = 0xC800, Ym = 0x00, Ym2 = 0x80, Oki = -1, Latch = 0xE000, CpuClock = 5000000, YmClock = 1500000 };
+    // 잘레코 momoko: ROM ~7FFFh, RAM 8000h~87FFh, A000h · C000h YM2203 × 2, 명령 = 둘째 YM 포트 A, IRQ 없음 (폴링). Z80 2.5MHz, YM 1.25MHz
+    public static readonly Layout JalecoMomoko = new Layout { Name = "Jaleco Momoko 120%", Opn = true, FixedEnd = 0x8000, RamStart = 0x8000, RamEnd = 0x8800, Ym = 0xA000, Ym2 = 0xC000, Oki = -1, Latch = -1, LatchOnYm2PortA = true, YmIrq = false, CpuClock = 2500000, YmClock = 1250000 };
+    // 잘레코 skyfox (Exerizer): ROM ~7FFFh, RAM 8000h~87FFh, A000h · C000h YM2203 × 2, B000h 명령, IRQ 없음. Z80 · YM 1.789772MHz
+    public static readonly Layout JalecoSkyFox = new Layout { Name = "Jaleco Sky Fox", Opn = true, FixedEnd = 0x8000, RamStart = 0x8000, RamEnd = 0x8800, Ym = 0xA000, Ym2 = 0xC000, Oki = -1, Latch = 0xB000, YmIrq = false, CpuClock = 1789772, YmClock = 1789772 };
+
     public static Layout LayoutOf(string driver, string type)
     {
         string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
@@ -132,6 +190,22 @@ public static class HootOpmBoard
         if (d == "raizing" && t == "bgaregga") return RaizingGaregga;
         if (d == "banpresto" && t == "agallet") return CaveSailorMoon;
         if (d == "banpresto" && t == "metmqstr") return CaveMetamoqester;
+        if (d == "banpresto" && t == "mazinger") return CaveMazinger;
+        if (d == "marble" && t == "hotdogst") return CaveHotdogStorm;
+        if (d == "atlus" && t == "pwrinst2") return CavePowerInstinct2;
+        if (d == "atlus" && t == "pwrinst1") return NmkPowerInstinct;
+        if ((d == "banpresto" && t == "macross2") || (d == "nmk" && t == "tdragon2")) return NmkMacross2;
+        if (d == "upl" && t == "tharrier") return NmkTaskForceHarrier;
+        if (d == "kaneko" && t == "airbuster") return KanekoAirBuster;
+        if (d == "kaneko" && t == "djboy") return KanekoDjBoy;
+        if (d == "kaneko" && t == "hvyunit") return KanekoHeavyUnit;
+        if (d == "capcom" && t == "lastduel") return CapcomLastDuel;
+        if (d == "capcom" && t == "madgear") return CapcomMadGear;
+        if (d == "jaleco" && t == "argus") return JalecoArgus;
+        if (d == "jaleco" && t == "valtric") return JalecoValtric;
+        if (d == "jaleco" && t == "butasan") return JalecoButasan;
+        if (d == "jaleco" && t == "momoko") return JalecoMomoko;
+        if (d == "jaleco" && t == "exerizer") return JalecoSkyFox;
         return null;
     }
 
@@ -157,7 +231,7 @@ public static class HootOpmBoard
         {
             var list = type == "code" ? code : type == "pcm" || type == "pcm1" || type == "adpcm" || type == "adpcm1" ? pcm : type == "pcm2" || type == "adpcm2" ? pcm2 : null;
             if (list == null) { unsupported.Add(type); continue; }
-            long off = type == "code" ? off0 - layout.CodeShift : off0;
+            long off = type == "code" ? off0 - layout.CodeShift : off0 - layout.PcmShift;
             if (off < 0) { unsupported.Add(type + " offset " + off0); continue; }
             var d = file(text);
             if (d == null) { missing.Add(text); continue; }
@@ -171,7 +245,8 @@ public static class HootOpmBoard
             foreach (var (off, d) in parts) Array.Copy(d, 0, r, off, d.Length);
             return r;
         }
-        var m = new Machine(layout, Join(code, 0x10000), Join(pcm, 0), Join(pcm2, 0));
+        var p1 = Join(pcm, 0);
+        var m = new Machine(layout, Join(code, 0x10000), p1, layout.Oki2SharesRom ? p1 : Join(pcm2, 0));
         if (Environment.GetEnvironmentVariable("HOOT_PCR") != null) m.PcCount = new Dictionary<int, int>();   // 진단: 부팅부터 PC 세기
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
@@ -193,7 +268,8 @@ public static class HootOpmBoard
         public int Nmis, Irqs, LatchReads, OkiStarts;
         public Dictionary<int, int> PcCount;
 
-        private int bank, latch, ymAddr;
+        private int bank, latch, ymAddr, ym2Addr;
+        private readonly int[] lastOpn = Enumerable.Repeat(-1, 0x200).ToArray();
         private bool latchFull;
         private long playStart = -1;
         private readonly byte[] ymRegs = new byte[256];
@@ -219,7 +295,8 @@ public static class HootOpmBoard
             latch = L.IdleLatch;
             Cpu = new Z80(this);
             Cpu.PC = 0; Cpu.SP = 0xFFFF; Cpu.Im = 1;
-            if (L.OkiBank == OkiBanking.Raizing) { oki[0].Nmk = oki[1].Nmk = true; oki[0].NmkTable = oki[1].NmkTable = true; }
+            oki[0].Pin7 = oki[1].Pin7 = !L.OkiPin7Low;
+            if (L.OkiBank == OkiBanking.Raizing || L.OkiBank == OkiBanking.Nmk112) { oki[0].Nmk = oki[1].Nmk = true; oki[0].NmkTable = oki[1].NmkTable = true; }
             else if (L.OkiBank != OkiBanking.Whole) { oki[0].Nmk = oki[1].Nmk = true; }
         }
 
@@ -254,8 +331,8 @@ public static class HootOpmBoard
         }
 
         // YM2151 타이머: A = 64 × (1024 − TA) / 클럭, B = 1024 × (256 − TB) / 클럭
-        private long TimerAPeriod { get { return Math.Max(1, (long)(64.0 * (1024 - timerA) / L.YmClock * L.CpuClock)); } }
-        private long TimerBPeriod { get { return Math.Max(1, (long)(1024.0 * (256 - timerB) / L.YmClock * L.CpuClock)); } }
+        private long TimerAPeriod { get { return Math.Max(1, (long)((L.Opn ? 72.0 : 64.0) * (1024 - timerA) / L.YmClock * L.CpuClock)); } }
+        private long TimerBPeriod { get { return Math.Max(1, (long)((L.Opn ? 1152.0 : 1024.0) * (256 - timerB) / L.YmClock * L.CpuClock)); } }
 
         private bool IrqLine { get { return (L.YmIrq && timerFlags != 0) || (L.LatchIrq && latchFull); } }
 
@@ -295,14 +372,14 @@ public static class HootOpmBoard
         {
             a &= 0xFFFF;
             if (a < L.FixedEnd) return a < Rom.Length ? Rom[a] : (byte)0xFF;
-            if (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + 0x4000)
+            if (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + L.BankWindow)
             {
                 long at = L.BankBase + (long)bank * 0x4000 + (a - L.BankStart);
                 return Rom[at % Rom.Length];
             }
             int ra = RamIndex(a);
             if (ra >= 0) return Ram[ra];
-            return L.Io ? (byte)0xFF : ChipRead(a);
+            return L.Io && (L.MemChips == null || Array.IndexOf(L.MemChips, a) < 0) ? (byte)0xFF : ChipRead(a);
         }
 
         public void Write(int a, byte v)
@@ -310,11 +387,13 @@ public static class HootOpmBoard
             a &= 0xFFFF;
             int ra = RamIndex(a);
             if (ra >= 0) { Ram[ra] = v; return; }
-            if (!L.Io) ChipWrite(a, v);
+            if (a < L.FixedEnd) return;   // ROM 자리 쓰기는 버림 (YmIo의 포트 번호와 겹치지 않게)
+            if (!L.Io || (L.MemChips != null && Array.IndexOf(L.MemChips, a) >= 0)) ChipWrite(a, v);
         }
 
-        public byte In(int port) { return L.Io ? ChipRead(port & 0xFF) : (byte)0xFF; }
-        public void Out(int port, byte v) { if (L.Io) ChipWrite(port & 0xFF, v); }
+        public byte In(int port) { port &= 0xFF; return L.Io || (L.YmIo && IsYmPort(port)) ? ChipRead(port) : (byte)0xFF; }
+        public void Out(int port, byte v) { port &= 0xFF; if (L.Io || (L.YmIo && IsYmPort(port))) ChipWrite(port, v); }
+        private bool IsYmPort(int p) { return p == L.Ym || p == L.Ym + 1 || (L.Ym2 >= 0 && (p == L.Ym2 || p == L.Ym2 + 1)); }
 
         private int RamIndex(int a)
         {
@@ -325,7 +404,9 @@ public static class HootOpmBoard
 
         private byte ChipRead(int a)
         {
-            if (a == L.Ym || a == L.Ym + 1) return (byte)(timerFlags & 3);   // YM2151 상태 (바쁨 없음)
+            if (a == L.Ym || (!L.Opn && a == L.Ym + 1) || (L.YmStatus >= 0 && a == L.YmStatus)) return (byte)(timerFlags & 3);   // 상태 (바쁨 없음)
+            if (L.LatchOnYm2PortA && a == L.Ym2 + 1 && ym2Addr == 0x0E) { LatchReads++; return (byte)latch; }
+            if (L.Opn && (a == L.Ym + 1 || (L.Ym2 >= 0 && (a == L.Ym2 || a == L.Ym2 + 1)))) return 0;
             if (a == L.Oki) return OkiStatus(0);
             if (L.Oki2 >= 0 && a == L.Oki2) return OkiStatus(1);
             if (a == L.Latch) { LatchReads++; if (L.LatchAck < 0) latchFull = false; return (byte)latch; }
@@ -339,6 +420,8 @@ public static class HootOpmBoard
         {
             if (a == L.Ym) { ymAddr = v; return; }
             if (a == L.Ym + 1) { YmWrite(ymAddr, v); return; }
+            if (L.Ym2 >= 0 && a == L.Ym2) { ym2Addr = v; return; }
+            if (L.Ym2 >= 0 && a == L.Ym2 + 1) { OpnEmit(3, ym2Addr, v); return; }
             if (a == L.Oki) { OkiWrite(0, v); return; }
             if (L.Oki2 >= 0 && a == L.Oki2) { OkiWrite(1, v); return; }
             if (a == L.BankReg) { bank = v & L.BankMask; return; }
@@ -351,6 +434,7 @@ public static class HootOpmBoard
                 SetPage(0, n + 1, (v >> 4) & 15);
                 return;
             }
+            if (L.OkiBankReg >= 0 && L.OkiBank == OkiBanking.Nmk112 && a >= L.OkiBankReg && a < L.OkiBankReg + 8) { int n = a - L.OkiBankReg; SetPage(n >> 2, n & 3, v); return; }
             if (a == L.OkiBankReg) { OkiBankWrite(0, v); return; }
             if (L.Oki2BankReg >= 0 && a == L.Oki2BankReg) { OkiBankWrite(1, v); return; }
         }
@@ -362,6 +446,7 @@ public static class HootOpmBoard
             {
                 case OkiBanking.Whole: WholeBank(chip, v); break;
                 case OkiBanking.High: SetPage(chip, 2, v * 2); SetPage(chip, 3, v * 2 + 1); break;
+                case OkiBanking.HighPlus1: v &= 3; if (v != 3) { SetPage(chip, 2, (v + 1) * 2); SetPage(chip, 3, (v + 1) * 2 + 1); } break;
                 case OkiBanking.Halves:
                     {
                         int lo = v & 15, hi = (v >> 4) & 15;
@@ -387,30 +472,56 @@ public static class HootOpmBoard
             Emit(1 + chip, 0x10 + slot, page);
         }
 
+        /// <summary>타이머 제어 (YM2151 14h = YM2203 27h: bit0 · 1 = A · B 돌림, 2 · 3 = 플래그 켬, 4 · 5 = 플래그 지움).</summary>
+        private void TimerControl(int v)
+        {
+            int old = timerCtl;
+            timerCtl = v;
+            if ((v & 0x10) != 0) timerFlags &= ~1;
+            if ((v & 0x20) != 0) timerFlags &= ~2;
+            if ((v & 1) != 0 && (old & 1) == 0) nextTimerA = Cpu.Cycles + TimerAPeriod; else if ((v & 1) == 0) nextTimerA = long.MaxValue;
+            if ((v & 2) != 0 && (old & 2) == 0) nextTimerB = Cpu.Cycles + TimerBPeriod; else if ((v & 2) == 0) nextTimerB = long.MaxValue;
+        }
+
         private void Emit(int chip, int reg, int val)
         {
             if (playStart < 0) playStart = Cpu.Cycles;
             Log.Add((Math.Max(0, (Cpu.Cycles - playStart) * VgmSong.Rate / L.CpuClock), chip, reg, val));
         }
 
+        /// <summary>YM2203 쓰기 기록 (chip 0 = 첫째, 3 = 둘째). 같은 값 다시 쓰기는 버림 (키온 28h · SSG 엔벨로프 0Dh · 주파수 A0h~AEh는 둠). 둘째 칩 타이머 24h~26h는 버림.</summary>
+        private void OpnEmit(int chip, int reg, int v)
+        {
+            if (chip == 3 && reg >= 0x24 && reg <= 0x26) return;
+            if (reg == 0x27) v &= 0xC0;   // 3채널 모드 비트만
+            int k = (chip == 3 ? 0x100 : 0) | reg;
+            bool keep = reg == 0x28 || reg == 0x0D || reg == 0x27 || (reg >= 0xA0 && reg <= 0xAE);
+            if (!keep && lastOpn[k] == v) return;
+            lastOpn[k] = v;
+            Emit(chip, reg, v);
+        }
+
         private void YmWrite(int reg, int v)
         {
             ymRegs[reg] = (byte)v;
+            if (L.Opn)
+            {
+                switch (reg)
+                {
+                    case 0x24: timerA = (timerA & 3) | (v << 2); return;
+                    case 0x25: timerA = (timerA & 0x3FC) | (v & 3); return;
+                    case 0x26: timerB = v; return;
+                    case 0x27: TimerControl(v); OpnEmit(0, reg, v); return;
+                }
+                OpnEmit(0, reg, v);
+                return;
+            }
             switch (reg)
             {
                 case 0x10: timerA = (timerA & 3) | (v << 2); return;
                 case 0x11: timerA = (timerA & 0x3FC) | (v & 3); return;
                 case 0x12: timerB = v; return;
-                case 0x14:
-                    {
-                        int old = timerCtl;
-                        timerCtl = v;
-                        if ((v & 0x10) != 0) timerFlags &= ~1;
-                        if ((v & 0x20) != 0) timerFlags &= ~2;
-                        if ((v & 1) != 0 && (old & 1) == 0) nextTimerA = Cpu.Cycles + TimerAPeriod; else if ((v & 1) == 0) nextTimerA = long.MaxValue;
-                        if ((v & 2) != 0 && (old & 2) == 0) nextTimerB = Cpu.Cycles + TimerBPeriod; else if ((v & 2) == 0) nextTimerB = long.MaxValue;
-                        return;
-                    }
+                case 0x14: TimerControl(v); return;
                 case 0x1B:
                     if (L.YmCtOkiBank) { WholeBank(0, (v >> 6) & 1); WholeBank(1, (v >> 7) & 1); }
                     break;
@@ -463,9 +574,10 @@ public static class HootOpmBoard
         public VgmSong ToVgm(double seconds, double fade)
         {
             var w = new VgmWriter { System = L.Name + " (hoot)", Notes = "hoot " + L.Name };
-            w.SetClock(VgmWriter.ClockYm2151, L.YmClock);
+            if (L.Opn) w.SetClock(VgmWriter.ClockYm2203, L.YmClock, L.Ym2 >= 0 ? 0x40000000u : 0);   // bit30 = YM2203 둘
+            else w.SetClock(VgmWriter.ClockYm2151, L.YmClock);
             bool o1 = Pcm.Length > 0, o2 = Pcm2.Length > 0 && L.Oki2 >= 0;
-            if (o1 || o2) w.SetClock(VgmWriter.ClockOkim6295, L.OkiClock, 0x80000000u | (o1 && o2 ? 0x40000000u : 0));   // 핀7 높음 (÷132)
+            if (o1 || o2) w.SetClock(VgmWriter.ClockOkim6295, L.OkiClock, (L.OkiPin7Low ? 0 : 0x80000000u) | (o1 && o2 ? 0x40000000u : 0));   // bit31 = 핀7 높음 (÷132)
             void Block(byte[] data, bool second)
             {
                 var cmd = new byte[7 + 8 + data.Length];
@@ -497,7 +609,8 @@ public static class HootOpmBoard
                 if (x.chip == 2 && !o2) continue;
                 long ts = (long)Math.Min(total2, Math.Max(0, x.t));
                 if (ts > at) { w.Wait(ts - at); at = ts; }
-                if (x.chip == 0) w.Write(0x54, x.reg, x.val);
+                if (x.chip == 0) w.Write(L.Opn ? (byte)0x55 : (byte)0x54, x.reg, x.val);
+                else if (x.chip == 3) w.Write(0xA5, x.reg, x.val);
                 else w.Write(0xB8, x.chip == 2 && o1 ? x.reg | 0x80 : x.reg, x.val);
             }
             if ((long)total2 > at) w.Wait((long)total2 - at);

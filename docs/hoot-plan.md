@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-03, v2.5.16)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-04, v2.5.17)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,354 재생 가능 · 564 안 됨**.
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,374 재생 가능 · 544 안 됨**.
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **417 / 1,329** | 3절 U1 · U4 · U5 |
+| roms (아케이드) | **397 / 1,329** | 3절 U1 · U4 · U5 |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 15 / 3,258 | amd98 6 · rashin 5 · soundorchestra 3 · burai 1 |
 | fm7 | 9 / 38 | fm7 · fm77av xanadu · xanadu2 5, mucomfm ys · ysav 3 |
@@ -40,7 +40,8 @@
   - YM2151 + OKI (`HootOpmBoard`) 남은 것: raizing mahou × 2 · batrider, toaplan truxton2 · enmadaio · tp × 3, technosoft hyperduel, tatsumi apache3, jaleco lomakai, capcom sf1 (+ MSM5205), tad cabal, technos ddragon, sega system24 × 4, atari gauntlet × 2
   - [x] **U1-b (v2.5.16)** YM2610 7항목: videosystem fromanc4 (= fromanc2 배치) · taotaido (= aerofgt 배치) · f1gp · pipedrm · inufuku, psikyo sengoku (samuraia), easttechnology gigandes (타이토 X 사운드 — 포트 0 · 1 = 종류 바이트 0, 곡 번호는 포트 2 · 3). f1gp2 (같은 f1gp 형식)는 아직 조용.
   - YM2610 남은 것 (원래 목록): videosystem f1gp × 2 · fromanc4 · pipedrm · inufuku · taotaido, psikyo sengoku, easttechnology gigandes, taito spacegun · 2mindril · bshark (Z 시스템, 68000 사운드? — 맵 확인)
-  - YM2203 (+ OKI): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst, upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk)
+  - [x] **U1-c (v2.5.17)** YM2203 20항목 (`HootOpmBoard` Opn 모드): banpresto mazinger · macross2, marble hotdogst, atlus pwrinst1 · pwrinst2, nmk tdragon2, upl tharrier (manybloc), kaneko airbuster · djboy · hvyunit, capcom lastduel · madgear, jaleco argus · valtric · butasan × 2 · momoko · exerizer. tharrier 자체는 아직 조용.
+  - YM2203 남은 것 (원래 목록): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst, upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk)
   - YM3812 (`HootToaplan` · `HootYunsung`): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16
   - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · gx400 × 5 — K5289 없이)
   - Z80 + AY × 2~3 옛 보드 약 25: tehkan bombjack · pbaction · swimmer × 2 · worldcup × 2 · starforce × 3 (SN), tecmo solomon, nichibutsu magmax · cop01 · tubep, toaplan tigerh · perfrman · slapfght × 2, capcom higemaru · sonson · 1942, dataeast btime · disco, sega calorie, snk mainsnk × 2, taito chaknpop · arkanoid, nintendo popeye, bootleg masao, technos excthour · bigprowr, jaleco fcombat, universal mrdo (SN), sega bankp · combh (SN × 3)

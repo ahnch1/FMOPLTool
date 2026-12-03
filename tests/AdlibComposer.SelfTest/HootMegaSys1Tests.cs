@@ -26,7 +26,7 @@ public static class HootMegaSys1Tests
         m.Play(0x5A);
         m.RunSeconds(0.01);
         check("hoot megasys1: command via IRQ 4 autovector (040001h)", m.Ram[1] == 0x5A && m.LatchIrqs == 1, m.Ram[1].ToString("X2") + ", PC " + m.Cpu.PC.ToString("X6"));
-        check("hoot megasys1: playable type", HootArchive.Playable("jaleco", "megasys1") && !HootArchive.Playable("jaleco", "argus"), "");
+        check("hoot megasys1: playable type", HootArchive.Playable("jaleco", "megasys1") && !HootMegaSys1.Handles("jaleco", "argus") && HootOpmBoard.Handles("jaleco", "argus"), "");   // argus = Z80 + YM2203 (HootOpmBoard, v2.5.17)
 
         string root = SopTests.FindDir("_incoming");
         string folder = root == null ? null : Path.Combine(root, "Hootarchive", "roms");

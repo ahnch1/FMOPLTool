@@ -1,6 +1,7 @@
 # 전체 계획 — hoot 재생 + modizer 형식 (2026-12-03, v2.5.15)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
+> 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
 > 목표: **재생 안 되는 파일을 줄여 마무리**. 음질 · 무음 손보기 (hoot H4~H7)는 맨 뒤.
 
 ## 1. 지금 상태
@@ -141,6 +142,7 @@ hoot는 P1~P5 **약 45단계로 580 → 140 안팎**. 남는 140 = 메가드라�
 
 ## 4. 작업 방식
 
+- 단계를 끝내면 [`total-todo.md`](total-todo.md)의 지금 위치 · 단계 기록도 같은 커밋에.
 - 단계 = 커밋 하나, `Directory.Build.props` 판 올림, README · 해당 plan 파일 · 이 파일의 체크 갱신, SelfTest 통과 후 커밋. 시작 전에 `git fetch` (두 PC).
 - hoot 형식을 Playable에 더하면 푼 zip 표시 숫자를 올린다 (hoot-plan 5절). 단계 끝에 `docs/hoot-unplayable.py`로 줄어든 수를 1절 표에 적는다.
 - 항목 수가 많은 묶음 (U1)은 MAME 맵을 표로 옮기는 반복 일이므로, 드라이버 파일 여러 개를 한 번에 읽어 배치 표를 만드는 쪽으로.

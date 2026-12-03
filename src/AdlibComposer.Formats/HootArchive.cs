@@ -43,7 +43,8 @@ public static class HootArchive
             case "dataeast": return t == "thndzone" || t == "thunderzone" || t == "supbtime" || t == "deco32" || t == "wolffang" || t == "generic"   // HuC6280 + YM2151 + OKIM6295 × 2
                 || t == "midres"   // HuC6280 + YM3812 + YM2203 + OKIM6295 (HootDeco midres 배치)
                 || t == "cobracom" || t == "drgninja" || t == "karnov" || t == "triothep" || t == "lastmisn" || t == "makyosen"    // 6502 + YM2203 + YM3812/YM3526 (+ OKIM6295) (HootDeco6502)
-                || t == "brkthru" || t == "exprraid";                                                      // 6809 + YM2203 + YM3526 (HootDeco6809)
+                || t == "brkthru" || t == "exprraid"                                                       // 6809 + YM2203 + YM3526 (HootDeco6809)
+                || t == "nslasher";                                                                        // Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard.NightSlashers)
             case "jaleco": return t == "megasys1";                                                       // 68000 + YM2151 + OKIM6295 × 2
             case "sega": return t == "system1" || t == "system16a" || t == "system16b"                   // Z80 + SN76489 × 2 / Z80 + YM2151 + uPD7759
                 || t == "system18" || t == "system32"                                                      // Z80 + YM3438 × 2 + RF5C68 (HootSegaSystem18)
@@ -69,6 +70,9 @@ public static class HootArchive
                 || t == "lsasquad" || t == "kabukiz";   // Z80 + YM2203 (+ AY) (HootTaitoOpn)
             case "seibu": return t == "raiden" || t == "raiden2";
             case "yunsung": return t == "nmg5" || t == "pclubys";                                          // Z80 + YM3812 + OKIM6295 (HootYunsung)                                                          // Z80 + YM3812 + OKIM6295 (HootSeibu)
+            case "dooyong": return t == "superx";                                                        // Z80 + YM2151 + OKIM6295 (HootOpmBoard.DooyongSuperX)
+            case "atlus": return t == "blazeon" || t == "wingforc";                                       // 카네코 Z80 + YM2151 (+ OKIM6295) (HootOpmBoard)
+            case "raizing": return t == "bgaregga";                                                      // Z80 + YM2151 + OKIM6295 (HootOpmBoard.RaizingGaregga)
             case "upl": return t == "robokid";                                                           // Z80 + YM2203 × 2 (HootUpl, VGM 듀얼 YM2203)
             case "alpha": return t == "68k2";                                                             // Z80 + YM2203 + YM2413 + DAC (HootAlpha68k)
             case "nichibutsu": return t == "terracre" || t == "terraf";                                  // Z80 + YM3526/YM3812 + DAC (HootNichibutsu)
@@ -80,6 +84,7 @@ public static class HootArchive
                 || t == "system2"                                                                          // 6809 + YM2151 + C140 (HootNamcoSys2)
                 || t == "system86" || t == "wsg63701";                                                     // HD63701 MCU + (YM2151) + CUS30 (HootNamcoSys86)
             case "banpresto": return t == "dbz" || t == "ultraman"                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard 배치)
+                || t == "agallet" || t == "metmqstr"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
                 || t == "godzilla" || t == "sdgndmps";                                                     // 세이부 사운드 + YM2151 (HootSeibu raiden2)
             case "konami": return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
                 || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)

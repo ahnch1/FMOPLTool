@@ -57,7 +57,7 @@ public static class HootDecoTests
         w.Write(0xB8, 0x80, 0x78); w.Wait(100);
         var dual = VgmFormat.Read(w.ToArray());
         check("VGM dual OKIM6295 (clock bit30) read", dual.Okim6295Clock2 == 1000000 && dual.OkiPin7 && dual.ChipSummary.Contains("×2"), dual.ChipSummary);
-        check("hoot deco: playable types", HootArchive.Playable("dataeast", "thndzone") && HootArchive.Playable("dataeast", "deco32") && HootDeco.Handles("dataeast", "midres") && !HootArchive.Playable("dataeast", "nslasher"), "");
+        check("hoot deco: playable types", HootArchive.Playable("dataeast", "thndzone") && HootArchive.Playable("dataeast", "deco32") && HootDeco.Handles("dataeast", "midres") && HootArchive.Playable("dataeast", "nslasher") && HootOpmBoard.Handles("dataeast", "nslasher") && !HootDeco.Handles("dataeast", "nslasher"), "");
     }
 
     private static void Real(Action<string, bool, string> check)

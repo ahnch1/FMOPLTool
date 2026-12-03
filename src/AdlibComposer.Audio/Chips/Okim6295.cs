@@ -5,7 +5,8 @@ namespace AdlibComposer.Audio.Chips;
 /// <summary>
 /// OKI MSM6295: 4채널 4비트 ADPCM (OKI/Dialogic 방식), 소리 데이터는 바깥 ROM (VGM 데이터 블록 0x8B).
 /// 샘플레이트 = 클럭 / 132 (핀7 높음) 또는 / 165. 명령: 1xxxxxxx = 소리 번호 고르기 → 다음 바이트 위 4비트 = 채널, 아래 4비트 = 감쇠, 0xxxx000 = 채널 멈춤.
-/// <para>VGM 0xB8 칸: 0x00 명령, 0x0C 핀7, 0x0F 뱅크 (256KB 단위).</para>
+/// <para>VGM 0xB8 칸: 0x00 명령, 0x0C 핀7, 0x0F 뱅크 (256KB 단위), 0x0E NMK112 뱅크 켬 (bit7 = 구절 표도 64KB마다 따로), 0x10~0x13 NMK112 뱅크 (64KB 칸마다 ROM 64KB 쪽 번호).
+/// NMK112 읽기는 libvgm okim6295.c (BSD-3-Clause, Mirko Buffoni · Aaron Giles · Valley Bell)와 같게.</para>
 /// </summary>
 public sealed class Okim6295 : ISoundChip
 {
@@ -14,6 +15,8 @@ public sealed class Okim6295 : ISoundChip
     private readonly double clock;
     private bool pin7;
     private int bank;
+    private int nmkMode;
+    private readonly int[] nmkBank = new int[4];
     private int pendingPhrase = -1;
     private readonly Voice[] v = { new Voice(), new Voice(), new Voice(), new Voice() };
     private readonly bool[] mute = new bool[4];
@@ -68,10 +71,16 @@ public sealed class Okim6295 : ISoundChip
     public void Reset()
     {
         foreach (var x in v) { x.Playing = false; x.Signal = 0; x.Step = 0; x.Prev = 0; }
-        pendingPhrase = -1; bank = 0;
+        pendingPhrase = -1; bank = 0; nmkMode = 0; Array.Clear(nmkBank, 0, 4);
     }
 
-    private int Rom(int a) { a += bank * 0x40000; return a >= 0 && a < rom.Length ? rom[a] : 0; }
+    private int Rom(int a)
+    {
+        if (nmkMode == 0) a += bank * 0x40000;
+        else if (a < 0x400 && (nmkMode & 0x80) != 0) a = (a & 0x3FF) | (nmkBank[(a >> 8) & 3] << 16);   // 구절 표: 100h마다 그 64KB 칸의 뱅크
+        else a = (a & 0xFFFF) | (nmkBank[(a >> 16) & 3] << 16);
+        return a >= 0 && a < rom.Length ? rom[a] : 0;
+    }
 
     public void Write(int port, int r, int val)
     {
@@ -81,6 +90,8 @@ public sealed class Okim6295 : ISoundChip
             case 0x00: Command(val); break;
             case 0x0C: pin7 = val != 0; break;
             case 0x0F: bank = val; break;
+            case 0x0E: nmkMode = val; break;
+            case 0x10: case 0x11: case 0x12: case 0x13: nmkBank[r & 3] = val; break;
         }
     }
 

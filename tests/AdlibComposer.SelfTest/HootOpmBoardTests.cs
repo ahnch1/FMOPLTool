@@ -61,7 +61,7 @@ public static class HootOpmBoardTests
         string root = SopTests.FindDir("_incoming");
         string folder = root == null ? null : Path.Combine(root, "Hootarchive", "roms");
         if (folder == null || !Directory.Exists(folder)) { Console.WriteLine("SKIP  hoot opm board real files (_incoming/Hootarchive/roms not found)"); return; }
-        foreach (var arc in new[] { "forgottn", "ddragon2", "ddragon3", "fstarfrc", "ginkun", "riot", "bionicc", "dbz", "dbz2", "ultraman" })
+        foreach (var arc in new[] { "forgottn", "ddragon2", "ddragon3", "fstarfrc", "ginkun", "riot", "bionicc", "dbz", "dbz2", "ultraman", "superx", "blazeon", "wingforc", "nslasher", "bgaregga", "agallet", "sailormn", "metmqstr" })
         {
             string zip = Path.Combine(folder, arc + ".zip");
             if (!File.Exists(zip)) { Console.WriteLine("SKIP  hoot opm board " + arc + " (zip not found)"); continue; }
@@ -75,8 +75,20 @@ public static class HootOpmBoardTests
                 foreach (var t in hoot.Titles) Console.WriteLine("  " + arc + " 0x" + t.Code.ToString("X2") + " " + Measure(hoot, dir, t.Code, 8).note + " | " + t.Title);
                 continue;
             }
-            foreach (var t in hoot.Titles.Take(6)) { code = t.Code; r = Measure(hoot, dir, code, 8); if (r.sound) break; }
+            var codes = hoot.Titles.Count > 0 ? hoot.Titles.Take(6).Select(t => t.Code) : Enumerable.Range(1, 6);   // 곡 목록 없음 (Super-X · Sailor Moon) = 1~6
+            foreach (var c in codes) { code = c; r = Measure(hoot, dir, code, 8); if (r.sound) break; }
             check("hoot opm board " + arc + " (" + hoot.Type + "): song 0x" + code.ToString("X2") + " makes sound in 8 s", r.sound, r.note);
+            if (arc == "nslasher" || arc == "agallet" || arc == "bgaregga" || arc == "wingforc")   // 두 OKI · 64KB 쪽 뱅크 VGM
+            {
+                var v = HootOpmBoard.Render(hoot, dir, code, 4, 0);
+                bool two = arc == "nslasher" || arc == "agallet";
+                check("hoot opm board " + arc + ": VGM YM2151 + OKIM6295" + (two ? " x 2" : ""), v.Ym2151Clock > 0 && v.Okim6295Clock > 0 && (!two || v.ChipSummary.Contains("2")) && v.UnsupportedChips.Count == 0, v.ChipSummary);
+                var pl = new VgmPlayer(); pl.Start(v, 0, null);
+                double sum = 0; int n = 44100 * 4;
+                for (int i = 0; i < n; i++) { pl.Step(); pl.Generate(out double l, out double rr); sum += l * l + rr * rr; }
+                double rms = Math.Sqrt(sum / (2 * n));
+                check("hoot opm board " + arc + ": VGM plays (rms > 300)", rms > 300, rms.ToString("0.0000"));
+            }
         }
     }
 
@@ -107,7 +119,7 @@ public static class HootOpmBoardTests
         string list = HootArchive.FindListDir(Path.Combine(folder, "x.zip"));
         var idx = list != null ? HootArchive.Index(list) : new Dictionary<string, List<string>>();
         var zips = Directory.GetFiles(folder, "*.zip")
-            .Where(z => idx.TryGetValue(Path.GetFileNameWithoutExtension(z), out var xs) && xs.Any(x => x.Contains("type=\"cps1\"") || x.Contains("type=\"ddragon2\"") || x.Contains("type=\"ddragon3\"") || x.Contains("type=\"ctribe\"")))
+            .Where(z => idx.TryGetValue(Path.GetFileNameWithoutExtension(z), out var xs) && xs.Any(x => x.Contains("type=\"cps1\"") || x.Contains("type=\"ddragon2\"") || x.Contains("type=\"ddragon3\"") || x.Contains("type=\"ctribe\"") || new[] { "superx", "blazeon", "wingforc", "nslasher", "bgaregga", "agallet", "metmqstr" }.Any(t => x.Contains("type=\"" + t + "\""))))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
         int total = 0, sound = 0;
         var causes = new SortedDictionary<string, int>();

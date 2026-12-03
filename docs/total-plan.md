@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-02, v2.5.14)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-03, v2.5.15)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 목표: **재생 안 되는 파일을 줄여 마무리**. 음질 · 무음 손보기 (hoot H4~H7)는 맨 뒤.
@@ -7,7 +7,7 @@
 
 | 쪽 | 됨 | 안 됨 | 세는 법 |
 |---|---|---|---|
-| hoot_all 항목 | 8,338 / 8,918 | **580** (아케이드 433 · 메가드라이브 100 · 가정용 47) | `py -3 -I docs/hoot-unplayable.py` |
+| hoot_all 항목 | 8,346 / 8,918 | **572** (아케이드 425 · 메가드라이브 100 · 가정용 47) | `py -3 -I docs/hoot-unplayable.py` |
 | modizer 형식 | M1 · M2 · M3 · M4-1~3 끝 (GYM · NSFE · SAP · MGS · SGC · YM · VTX · QSF · AdPlug 형식 전부 · FMP · PMD (+PPZ8 · P86 · PPS) · EUP · MDX · AHX · PT3 · PT2 · STC · ASC · SQT · AY) | M4-4 모듈 로더 · M4-5 ORG · V2M · M5 · M6 | modizer-plan 4절 |
 
 **겹치는 것** — 하나를 만들면 두 쪽이 같이 열린다:
@@ -28,7 +28,7 @@
 
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
-| U1-a YM2151 + OKI 보드 | 약 25 | M | `HootOpmBoard` 배치 (raizing · toaplan truxton2 · tp · superx · hyperduel · apache3 · lomakai · nslasher · agallet · sf1 · cabal · ddragon · system24 · gauntlet …) | MAME 드라이버 사운드 맵 |
+| U1-a YM2151 + OKI 보드 | 8 끝 (v2.5.15) | M | **끝 (Z80 보드)**: dooyong superx · atlus blazeon · wingforc · dataeast nslasher · raizing bgaregga · banpresto agallet × 2 · metmqstr — `HootOpmBoard`에 I/O 포트 · OKI 2 · 64KB 쪽 OKI 뱅크 · 래치 IRQ · 16비트 래치. **남김**: batrider (래치 둘) · sstriker · kingdmgp (공유 RAM 명령) → U1-a2. 68000 · V20 · V25 사운드 CPU 보드 (truxton2 · hyperduel · apache3 · tp · lomakai), MSM5205 (sf1 · cabal · ddragon), system24 · gauntlet은 U1-a 범위 밖 | MAME 드라이버 사운드 맵 |
 | U1-b YM2610 보드 | 11 | S~M | `HootYm2610Board` · `HootTaito` (f1gp · fromanc4 · pipedrm · inufuku · taotaido · sengoku · gigandes · spacegun · 2mindril) | MAME |
 | U1-c YM2203 (+ OKI) 보드 | 약 30 | M | nmk004 · tdragon2 · mazinger · macross2 · pwrinst · kaneko · tharrier · ninjakid2 · capcom lastduel · madgear · jaleco 6 · sega 2 · 타이토 L System 6 | MAME (nmk004는 MCU 롬 HLE 필요할 수 있음) |
 | U1-d YM3812 보드 | 12 | S | `HootToaplan` · `HootYunsung` 배치 (snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs · deniam · crospang · spbactn · yunsun16) | MAME |
@@ -43,7 +43,7 @@
 | m-1 ORG (Organya) | — | S | modizer M4-5 | libpixel (modizer) · NXEngine-evo |
 | m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | — | S 각각 | modizer 남긴 것 | libkss mbm2kss.c · STSound · asap |
 
-**P1 합계: 약 16단계, hoot 580 → 약 450**
+**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572)
 
 ### P2. 계획해 둔 것 마무리
 

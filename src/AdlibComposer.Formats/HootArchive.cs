@@ -57,7 +57,8 @@ public static class HootArchive
                 || t == "opn2" || t == "rushcrsh" || t == "tigerroad" || t == "commando" || t == "sidearms" || t == "blktiger"
                 || t == "bionicc" || t == "exedexes" || t == "lastduel" || t == "madgear";                                                                         // Z80 + YM2151 (HootOpmBoard.BionicCommando)                                     // Z80 + YM2203 × 2 (HootCapcomOpn)
             case "technos": return t == "ddragon2" || t == "ddragon3" || t == "ctribe";
-            case "tecmo": return t == "tecmo16"                                                           // Z80 + YM2151 + OKIM6295 (HootOpmBoard.Tecmo16)
+            case "tecmo": return t == "tecmo16"   // (spbactn = 배치는 HootOpmBoard에 있으나 무음 — total-todo U1-d 남김)
+                                                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard.Tecmo16)
                 || t == "gaiden"                                                                           // Z80 + YM2203 × 2 + OKIM6295 (HootGaiden)
                 || t == "rygar" || t == "gemini";                                                          // Z80 + YM3812 + MSM5205 (HootTecmoAdpcm)
             case "taito": return t == "f3system" || t == "ringrage" || t == "ridingf" || t == "gseeker" ||   // F3 사운드 보드 (HootTaitoF3)
@@ -69,8 +70,10 @@ public static class HootArchive
                 || t == "flstory" || t == "nycaptor" || t == "msisaac" || t == "buggychl"   // Z80 + AY + MSM5232 (HootTaitoMsm)
                 || t == "lsasquad" || t == "kabukiz";   // Z80 + YM2203 (+ AY) (HootTaitoOpn)
             case "seibu": return t == "raiden" || t == "raiden2";
-            case "yunsung": return t == "nmg5" || t == "pclubys";                                          // Z80 + YM3812 + OKIM6295 (HootYunsung)                                                          // Z80 + YM3812 + OKIM6295 (HootSeibu)
+            case "yunsung": return t == "nmg5" || t == "pclubys" || t == "yunsun16";                                          // Z80 + YM3812 + OKIM6295 (HootYunsung)                                                          // Z80 + YM3812 + OKIM6295 (HootSeibu)
             case "easttechnology": return t == "gigandes";                                             // 타이토 X 사운드 (HootTaito)
+            case "deniam": return t == "deniam16b";                                                      // Z80 + YM3812 + OKI (HootOpmBoard Opl)
+            case "f2system": return t == "crospang";                                                     // Z80 + YM3812 + OKI (HootOpmBoard Opl)
             case "kaneko": return t == "airbuster" || t == "djboy" || t == "hvyunit";                     // Z80 + YM2203 (+ OKI) (HootOpmBoard Opn)
             case "nmk": return t == "tdragon2";                                                          // Z80 + YM2203 + OKI × 2 + NMK112 (HootOpmBoard Opn)
             case "marble": return t == "hotdogst";                                                       // 케이브 Z80 + YM2203 + OKI (HootOpmBoard Opn)
@@ -79,9 +82,9 @@ public static class HootArchive
             case "raizing": return t == "bgaregga";                                                      // Z80 + YM2151 + OKIM6295 (HootOpmBoard.RaizingGaregga)
             case "upl": return t == "robokid" || t == "tharrier";                                                           // Z80 + YM2203 × 2 (HootUpl, VGM 듀얼 YM2203)
             case "alpha": return t == "68k2";                                                             // Z80 + YM2203 + YM2413 + DAC (HootAlpha68k)
-            case "nichibutsu": return t == "terracre" || t == "terraf";                                  // Z80 + YM3526/YM3812 + DAC (HootNichibutsu)
+            case "nichibutsu": return t == "terracre" || t == "terraf" || t == "cclimbr2";                                  // Z80 + YM3526/YM3812 + DAC (HootNichibutsu)
             case "snk": return t == "3812" || t == "3526_8950" || t == "3526x2" || t == "fitegolf";                                                               // SNK68: Z80 + YM3812 + uPD7759 (HootSnk68)
-            case "toaplan": return t == "generic";                                                        // 토아플랜 1 · Twin Cobra: Z80 + YM3812 (HootToaplan)
+            case "toaplan": return t == "generic" || t == "snowbros";                                                        // 토아플랜 1 · Twin Cobra: Z80 + YM3812 (HootToaplan)
             case "namco": return t == "system1"                                                          // 6809 + YM2151 + CUS30 (HootNamcoSys1)
                 || t == "wsg6809"                                                                          // 6809 + 15XX (HootNamcoWsg6809)
                 || t == "wsgz80"                                                                           // Z80 + WSG (HootNamcoWsgZ80)

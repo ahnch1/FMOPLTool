@@ -6,11 +6,11 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.17** (`Directory.Build.props`).
-- hoot 재생 안 됨: **544** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17).
-- **다음 할 일: U1-d YM3812 보드** (아래 3절 체크리스트). 그 뒤 U1-e → U1-f → … (total-plan 2절 P1 표 순서).
-- 짬이 나면: f1gp2 · tharrier 무음 (3절 남김), U1-a2.
+- 마지막 버전: **v2.5.18** (`Directory.Build.props`).
+- hoot 재생 안 됨: **536** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18).
+- **다음 할 일: U1-e** (total-plan 2절 P1 표의 다음 줄). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
+- 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
 
@@ -52,12 +52,15 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-d YM3812 보드 (12항목) — 다음
-- 대상 (total-plan P1 표): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16.
-- 먼저: `py -3 -I docs/hoot-unplayable.py > unplay.txt` 뒤 `py -3 -I docs/hoot-chiplist.py unplay.txt _incoming/Hootarchive YM3812`.
-- 기존 클래스: `HootToaplan` (토아플랜 1 · Twin Cobra, Z80 + YM3812), `HootYunsung` (Z80 + YM3812 + OKI). 배치가 많으면 `HootOpmBoard`에 YM3812 모드를 더하는 것도 방법 (U1-c의 Opn 모드처럼: 타이머 02h~04h, VGM 5Ah).
-- MAME 맵 모으기: 하위 에이전트 (sonnet)에게 세트 이름 목록을 주고 "사운드 CPU 맵 · 포트 · 래치 방식 · IRQ · 칩 클럭 · OKI 뱅크 함수 원문"을 표로 받으면 빠름 (U1-c 때 24세트 5분).
-- 기록: (아직 시작 안 함)
+### U1-e — 다음
+- total-plan 2절 P1 표의 U1-e 줄을 보고 시작 (1절 순서대로). OPL · OPN · OPM 보드면 `HootOpmBoard` 배치 하나로 될 가능성이 큼.
+
+### U1-d 남김
+- **spbactn 무음** (tecmo spbactn): 배치 `TecmoPinballAction` (OKI F800h, YM F810h, 명령 FC20h NMI)는 HootOpmBoard에 있으나 `Playable`에서 뺌. 키온 없음, 쓰기 999. ISR 38h = OPL 04h에 81h 쓰고 FC00h 받음. NMI 66h = FC20h 래치를 F000h 큐에. 곡이 안 시작함 → 큐를 읽는 본 고리가 무엇을 기다리는지 (`HOOT_PC=1`) 보기.
+- **aso 무음** (snk aso, code p7.bin 0 + p9.bin 8000h): 배치 `SnkAso`, `Playable`에서 뺌. IRQ 1번뿐. 부팅 F3 31 00 C8 C3 7E 00, 초기화 8Eh = F004h · F006h · E000h 읽고 `im 1; ei`, 본 고리 A4h = (C098h) bit7 기다림. IRQ 38h → 0505h: D000h 읽어 C0A6h, 0527h에서 F006h · F004h · F000h (YM 상태) 읽고 bit7 없으면 ret. 의심: YM 타이머가 첫 IRQ 전에 안 켜짐 → IRQ 선이 다시 안 섬 (IrqLine = timerFlags | latchFull). MAME snk.cpp aso의 YM IRQ · 명령 IRQ 합치는 방식 (`sound_status`) 확인.
+- **logicpro 약함** (deniam16b): fm 0 · oki 1 (BGM 05 · 12 · 4f · 68). karianx는 소리 남. 시험 목록에서 뺌.
+- **legion 약함** (nichibutsu cclimbr2 형식): 키온 9 (기준 바로 밑). 시험 목록에서 뺌.
+- 못 한 것: toaplan wardner · pipibibs (공유 RAM 명령), fireshrk · vimana · tekipaki (HD647180 사운드 MCU), tecmo tbowl (YM3812 × 2 → VgmPlayer에 AAh 재생 필요 + MSM5205), konami rollerg · spy, technos spdodgeb · kuniokun (6809 계열).
 
 ### U1-c 남김
 - **tharrier 무음** (upl tharrier, archive tharrier, code "12" 64KB): 곡 명령 뒤 PC가 8248h (데이터 자리)에 붙어 8초 내내 그 PC만 셈 (`HOOT_PC=1`). 부팅: F3 ED 56 C3 9F 00, IRQ 38h = 포트 00h (YM 상태) bit0 보고 갈라짐. 같은 형식 manybloc은 소리 남 → 배치보다는 곡 데이터 · 뱅크 문제일 수 있음. 다음: 8248h로 뛰는 곳 찾기 (`HOOT_PCR=8000,8300`), MAME tharrier 사운드 롬 영역 (0x10000?) · 디코드 여부 확인.
@@ -74,6 +77,11 @@
 - raizing mahou × 2 (sstriker 같은 보드).
 
 ## 4. 단계 기록
+
+### U1-d — YM3812 · YM3526 보드 (v2.5.18) 끝
+- 방법: `HootOpmBoard`에 OPL 모드. `Layout.Opl` (3812 / 3526): 타이머 02h · 03h · 04h (T1 = 288 × (256 − v) / 클럭, T2 = 1152 ×), 04h bit7 = 플래그 지움 · bit6 · 5 = 가림 (공통 `TimerControl`로 바꿔 보냄), 상태 = bit7 IRQ · bit6 T1 · bit5 T2, VGM 5Ah / 5Bh (둘째 = +50h). 새 칸: `IrqHz` (주기 IRQ, 받으면 내림 — irq0_line_hold), `LatchClear` (읽으면 래치 0), `LatchAck` 읽기 (받음), `OkiBankShift`.
+- 8항목: 544 → 536 (deniam16b · crospang · yunsun16 · snowbros · cclimbr2 형식). 시험 `--test hootopm` 실-zip에 karianx · crospang · heuksun · magicbub · snowbros · cclimbr2.
+- 알아낸 것: Crazy Climber 2 사운드는 YM IRQ를 안 이음 — 8MHz / 2 / 512 주기 IRQ로 돎. Deniam OKI 뱅크 = 포트 07h 값 bit6.
 
 ### U1-c — YM2203 (+ OKI) 보드 (v2.5.17) 끝
 - 방법: `HootOpmBoard`에 YM2203 모드. `Layout.Opn` (타이머 24h~27h 72 / 1152 분주, VGM 55h), `Ym2` (둘째 YM2203, 로그 chip 3, VGM A5h, 타이머 무시), `YmIo` (YM만 포트), `MemChips` (포트 보드에서 메모리로 받는 칩 자리), `BankWindow` (Mad Gear 5000h), `OkiPin7Low`, `Oki2SharesRom` (DJ Boy), `LatchOnYm2PortA` (Momoko), `YmStatus` (Mazinger 52h), `PcmShift` (Hotdog Storm 40000h), OKI 뱅크 `Nmk112` (포트 8개, 두 칩 모두 구절 표 페이징) · `HighPlus1` (tharrier). ROM 자리 (FixedEnd 아래) 메모리 쓰기는 버림.

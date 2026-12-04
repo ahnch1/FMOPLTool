@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-04, v2.5.17)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-04, v2.5.18)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -32,7 +32,7 @@
 | U1-a YM2151 + OKI 보드 | 8 끝 (v2.5.15) | M | **끝 (Z80 보드)**: dooyong superx · atlus blazeon · wingforc · dataeast nslasher · raizing bgaregga · banpresto agallet × 2 · metmqstr — `HootOpmBoard`에 I/O 포트 · OKI 2 · 64KB 쪽 OKI 뱅크 · 래치 IRQ · 16비트 래치. **남김**: batrider (래치 둘) · sstriker · kingdmgp (공유 RAM 명령) → U1-a2. 68000 · V20 · V25 사운드 CPU 보드 (truxton2 · hyperduel · apache3 · tp · lomakai), MSM5205 (sf1 · cabal · ddragon), system24 · gauntlet은 U1-a 범위 밖 | MAME 드라이버 사운드 맵 |
 | U1-b YM2610 보드 | 7 끝 (v2.5.16) | S~M | **끝**: videosystem fromanc4 · taotaido · f1gp (Part II는 아직 조용) · pipedrm · inufuku, psikyo sengoku, easttechnology gigandes (`HootTaito`). **남김**: taito spacegun · 2mindril (hoot에 rom 없음), bshark (code0 · code1 = Z 시스템 68000 둘, 사운드 맵 확인 필요), f1gp2 무음 (total-todo) | MAME |
 | U1-c YM2203 (+ OKI) 보드 | 20 끝 (v2.5.17) | M | **끝**: `HootOpmBoard`에 YM2203 모드 — 케이브 mazinger · hotdogst · pwrinst2, NMK pwrinst1 · macross2 · tdragon2 · tharrier (manybloc만 소리, tharrier 무음), 카네코 airbuster · djboy · hvyunit, 캡콤 lastduel · madgear, 잘레코 argus · valtric · butasan · momoko · exerizer. **남김**: nmk004 (TLCS-90 MCU), ninjakd2 (MC8123 암호), sega angelkds · spcpostn (우편함 4바이트, 명령 자리 모름), 타이토 L System (fhawk = pc060ha, kurikint = 공유 RAM, flipull · cachat · horshoes · palamed = 메인 CPU 소리), tharrier 무음 (total-todo) | MAME (nmk004는 MCU 롬 HLE 필요할 수 있음) |
-| U1-d YM3812 보드 | 12 | S | `HootToaplan` · `HootYunsung` 배치 (snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs · deniam · crospang · spbactn · yunsun16) | MAME |
+| U1-d YM3812 보드 | 8 끝 (v2.5.18) | S | **끝**: `HootOpmBoard`에 OPL 모드 — deniam karianx · logicpro, crospang · heuksun, magicbub, snowbros, cclimbr2 · legion. **남김**: spbactn · aso 무음 (배치만), wardner · pipibibs (공유 RAM), fireshrk · vimana · tekipaki (HD647180), tbowl (YM3812 × 2 VGM 재생 + MSM5205) (total-todo) | MAME |
 | U1-e 코나미 단독 보드 | 약 40 | M × 2 | K007232 · K053260 · K054539 · SN · AY 보드 (VLM5030 음성 · K005289는 빼고 먼저) | MAME konami 드라이버 |
 | U1-f Z80 + AY · SN 옛 보드 | 약 25 | M | bombjack · solomon · magmax · tigerh · slapfght · btime · mrdo · bankp … (`HootKonamiAy` 같은 작은 틀 하나) | MAME |
 | U1-g 남코 · 세가 WSG | 8 | S | pacman · jrpacman · rallyx · polepos · pengo (`HootNamcoWsgZ80` 재사용) | MAME namco.cpp |
@@ -44,7 +44,7 @@
 | m-1 ORG (Organya) | — | S | modizer M4-5 | libpixel (modizer) · NXEngine-evo |
 | m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | — | S 각각 | modizer 남긴 것 | libkss mbm2kss.c · STSound · asap |
 
-**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544)
+**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536)
 
 ### P2. 계획해 둔 것 마무리
 

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.18** (`Directory.Build.props`).
-- hoot 재생 안 됨: **536** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18).
-- **다음 할 일: U1-e** (total-plan 2절 P1 표의 다음 줄). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
+- 마지막 버전: **v2.5.19** (`Directory.Build.props`).
+- hoot 재생 안 됨: **532** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19).
+- **다음 할 일: U1-e2 코나미 K007232 보드** (아래 3절). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -52,8 +52,19 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-e — 다음
-- total-plan 2절 P1 표의 U1-e 줄을 보고 시작 (1절 순서대로). OPL · OPN · OPM 보드면 `HootOpmBoard` 배치 하나로 될 가능성이 큼.
+### U1-e2 코나미 K007232 · K053260 보드 — 다음
+- U1-e는 항목이 약 40이라 쪼갬 (U1-e1 = K054539 4개 끝). 남은 konami 형식 목록: `py -3 -I docs/hoot-unplayable.py > %TEMP%/unplay.txt` 뒤 `py -3 -I docs/hoot-chiplist.py %TEMP%/unplay.txt _incoming/Hootarchive " " | grep ^konami` (키 " " = 모두; v2.5.19에서 정렬 버그 고침).
+- 기존 틀 `HootKonamiK007232` (Layouts 사전: Latch · K · Opm · Opl · Scc · Bank · Upd …, 사운드 CPU Z80 3.58MHz 고정, ROM 0000h~7FFFh만). 후보 (Z80 사운드):
+  - K007232 + YM2151: blkpanther (blkpnthr, nemesis 계열), flakattack (mx5000), gradius3, weclemans (wecleman), chqflag (K007232 × 2), ajax (× 2, pcm2 = 둘째).
+  - spy (YM3812 + K007232 × 2), bottom9 (K007232 × 2, pcm1 · pcm2), mainevt (K007232 + uPD7759), tmnt (YM2151 + K007232 + uPD7759 + 샘플), 88games (YM2151 + uPD7759 × 2).
+  - K053260: glfgreat, overdrive (× 2), rollerg (YM3812 + K053260) → `HootKonami53260`에 배치 (옵션 기반).
+  - 메인 CPU가 소리 (사운드 CPU 없음 — 뒤로): fastlane, jackal, surpatk, contra (6809 사운드), hotchase (6809), hexion.
+- MAME 파일: `_incoming/mame-master/src/mame/konami/` (nemesis.cpp · mx5000? · gradius3.cpp · wecleman.cpp · chqflag.cpp · ajax.cpp · spy.cpp · bottom9.cpp · mainevt.cpp · tmnt.cpp · 88games.cpp · tmnt2.cpp (glfgreat) · overdriv.cpp · rollerg.cpp). 하위 에이전트 (sonnet)에게 맵 표를 받으면 빠름.
+- SN · AY 옛 보드 (gberet · mrgoemon · circusc · mikie · shaolins · rocnrope · megazone · hustler · divebomb · kontest · gyruss · yiear …)는 `HootKonamiAy` 쪽 — U1-e3.
+
+### U1-e1 — 코나미 K054539 (v2.5.19) 끝
+- `HootKonami54539.Handles`에 dadandan · gaiapolis · polycomm · prmrsocr. `Machine.Prmrsocr` = K054539 E000h~E12Fh (E100h~ → reg 200h~). 536 → 532. 시험 `--test hootk54` Archives에 mmaulers · gaiapols · plygonet · prmrsocr.
+- 주의: prmrsocr 첫 곡 0x01은 쓰기 104 · pcm 1 (짧은 효과음일 수 있음), mmaulers · gaiapols 첫 곡 pcm 3~4. 시험 기준은 통과.
 
 ### U1-d 남김
 - **spbactn 무음** (tecmo spbactn): 배치 `TecmoPinballAction` (OKI F800h, YM F810h, 명령 FC20h NMI)는 HootOpmBoard에 있으나 `Playable`에서 뺌. 키온 없음, 쓰기 999. ISR 38h = OPL 04h에 81h 쓰고 FC00h 받음. NMI 66h = FC20h 래치를 F000h 큐에. 곡이 안 시작함 → 큐를 읽는 본 고리가 무엇을 기다리는지 (`HOOT_PC=1`) 보기.

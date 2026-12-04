@@ -26,7 +26,8 @@ public static class HootKonami54539
     {
         if (!string.Equals((driver ?? "").Trim(), "konami", StringComparison.OrdinalIgnoreCase)) return false;
         string t = (type ?? "").Trim().ToLowerInvariant();
-        return t == "054539" || t == "054539x2" || t == "lethal";
+        return t == "054539" || t == "054539x2" || t == "lethal"
+            || t == "dadandan" || t == "gaiapolis" || t == "polycomm" || t == "prmrsocr";   // v2.5.19: mystwarr · plygonet 같은 맵, prmrsocr = E000h~E12Fh (E100h~ = reg 200h~)
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -57,7 +58,7 @@ public static class HootKonami54539
         foreach (var (off, d) in code) Array.Copy(d, 0, rom, off, d.Length);
         var p = new byte[pcm.Count == 0 ? 0 : (int)pcm.Max(x => x.off + x.d.Length)];
         foreach (var (off, d) in pcm) Array.Copy(d, 0, p, off, d.Length);
-        var m = new Machine(rom, p) { Lethal = (e.Type ?? "").Trim().ToLowerInvariant() == "lethal" };
+        var m = new Machine(rom, p) { Lethal = (e.Type ?? "").Trim().ToLowerInvariant() == "lethal", Prmrsocr = (e.Type ?? "").Trim().ToLowerInvariant() == "prmrsocr" };
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
         m.RunSeconds(1);
@@ -75,6 +76,8 @@ public static class HootKonami54539
         /// <summary>칩 쓰기: chip 0 = YM2151, 1 = K054539 #1, 2 = K054539 #2 (reg 0~22Fh).</summary>
         public readonly List<(double t, int chip, int reg, int val)> Log = new List<(double, int, int, int)>();
         public int Irqs, Nmis, LatchReads;
+        /// <summary>Premier Soccer (MAME tmnt2 prmrsocr_audio_map): K054539이 E000h~E12Fh, E100h~E12Fh = reg 200h~22Fh. 나머지 맵은 같음.</summary>
+        public bool Prmrsocr;
         /// <summary>lethal 배치 (ROM ~EFFFh, RAM F000h, K054539 F800h, K054321 FC00h).</summary>
         public bool Lethal;
         /// <summary>진단: YM2151 타이머 상태.</summary>
@@ -183,6 +186,7 @@ public static class HootKonami54539
             if (a < 0x8000) return Rom[a];
             if (a < 0xC000) return Rom[(((bank * 0x4000) % Math.Max(0x4000, Rom.Length)) + a - 0x8000) % Rom.Length];
             if (a < 0xE000) return Ram[a - 0xC000];
+            if (Prmrsocr && a < 0xE230) return a < 0xE130 ? PcmRead(0, ((a & 0x100) << 1) | (a & 0xFF)) : (byte)0;
             if (a < 0xE230) return PcmRead(0, a - 0xE000);
             if (a < 0xE400) return Ram2[a - 0xE230];
             if (a < 0xE630) return PcmRead(1, a - 0xE400);
@@ -217,6 +221,7 @@ public static class HootKonami54539
             }
             if (a < 0xC000) return;
             if (a < 0xE000) { Ram[a - 0xC000] = v; return; }
+            if (Prmrsocr && a < 0xE230) { if (a < 0xE130) PcmWrite(0, ((a & 0x100) << 1) | (a & 0xFF), v); return; }
             if (a < 0xE230) { PcmWrite(0, a - 0xE000, v); return; }
             if (a < 0xE400) { Ram2[a - 0xE230] = v; return; }
             if (a < 0xE630) { PcmWrite(1, a - 0xE400, v); return; }

@@ -9,7 +9,7 @@ namespace AdlibComposer.SelfTest;
 /// <summary>hoot 코나미 Z80 + K054539 (HootKonami54539): 실제 zip, 진단 (HOOT_SONGS = 곡마다).</summary>
 public static class HootKonami54539Tests
 {
-    public static readonly string[] Archives = { "xexex", "bucky", "moomesa", "xmen", "polynetw", "rungun", "metamrph", "mtlchamp", "mystwarr", "viostorm", "gijoe", "lethalen" };
+    public static readonly string[] Archives = { "xexex", "bucky", "moomesa", "xmen", "polynetw", "rungun", "metamrph", "mtlchamp", "mystwarr", "viostorm", "gijoe", "lethalen", "mmaulers", "gaiapols", "plygonet", "prmrsocr" };
 
     public static void Run(Action<string, bool, string> check)
     {

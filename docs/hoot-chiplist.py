@@ -27,6 +27,6 @@ for f in os.listdir(xd):
         opts = re.findall(r'<option name="([^"]*)" value="([^"]*)"', g)
         titles = len(re.findall(r"<title ", g))
         rows.append((d.group(2).strip(), d.group(1), a.group(1) if a else "", dict(roms), opts, titles, n))
-for r in sorted(rows):
+for r in sorted(rows, key=lambda r: (r[0], r[1], r[2], r[6])):
     print(f"{r[0]:12} {r[1]:12} {r[2]:12} roms={r[3]} opts={r[4]} titles={r[5]}  {r[6]}")
 print(len(rows))

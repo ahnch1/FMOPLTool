@@ -2,6 +2,7 @@
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
+> 단계마다 볼 외부 소스 (`_incoming/*-master`의 파일 · 라이선스)는 [`incoming-sources.md`](incoming-sources.md).
 > 목표: **재생 안 되는 파일을 줄여 마무리**. 음질 · 무음 손보기 (hoot H4~H7)는 맨 뒤.
 
 ## 1. 지금 상태

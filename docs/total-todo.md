@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.19** (`Directory.Build.props`).
-- hoot 재생 안 됨: **532** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19).
-- **다음 할 일: U1-e2 코나미 K007232 보드** (아래 3절). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
+- 마지막 버전: **v2.5.20** (`Directory.Build.props`).
+- hoot 재생 안 됨: **526** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20).
+- **다음 할 일: U1-e3 코나미 SN · AY 옛 보드** (아래 3절). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -52,15 +52,24 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-e2 코나미 K007232 · K053260 보드 — 다음
-- U1-e는 항목이 약 40이라 쪼갬 (U1-e1 = K054539 4개 끝). 남은 konami 형식 목록: `py -3 -I docs/hoot-unplayable.py > %TEMP%/unplay.txt` 뒤 `py -3 -I docs/hoot-chiplist.py %TEMP%/unplay.txt _incoming/Hootarchive " " | grep ^konami` (키 " " = 모두; v2.5.19에서 정렬 버그 고침).
-- 기존 틀 `HootKonamiK007232` (Layouts 사전: Latch · K · Opm · Opl · Scc · Bank · Upd …, 사운드 CPU Z80 3.58MHz 고정, ROM 0000h~7FFFh만). 후보 (Z80 사운드):
-  - K007232 + YM2151: blkpanther (blkpnthr, nemesis 계열), flakattack (mx5000), gradius3, weclemans (wecleman), chqflag (K007232 × 2), ajax (× 2, pcm2 = 둘째).
-  - spy (YM3812 + K007232 × 2), bottom9 (K007232 × 2, pcm1 · pcm2), mainevt (K007232 + uPD7759), tmnt (YM2151 + K007232 + uPD7759 + 샘플), 88games (YM2151 + uPD7759 × 2).
-  - K053260: glfgreat, overdrive (× 2), rollerg (YM3812 + K053260) → `HootKonami53260`에 배치 (옵션 기반).
-  - 메인 CPU가 소리 (사운드 CPU 없음 — 뒤로): fastlane, jackal, surpatk, contra (6809 사운드), hotchase (6809), hexion.
-- MAME 파일: `_incoming/mame-master/src/mame/konami/` (nemesis.cpp · mx5000? · gradius3.cpp · wecleman.cpp · chqflag.cpp · ajax.cpp · spy.cpp · bottom9.cpp · mainevt.cpp · tmnt.cpp · 88games.cpp · tmnt2.cpp (glfgreat) · overdriv.cpp · rollerg.cpp). 하위 에이전트 (sonnet)에게 맵 표를 받으면 빠름.
-- SN · AY 옛 보드 (gberet · mrgoemon · circusc · mikie · shaolins · rocnrope · megazone · hustler · divebomb · kontest · gyruss · yiear …)는 `HootKonamiAy` 쪽 — U1-e3.
+### U1-e3 코나미 SN · AY 옛 보드 — 다음
+- 대상 (konami, 칩 = SN76496 · AY-3-8910): gberet · mrgoemon (SN 하나, 사운드 CPU 없음? — MAME gberet.cpp 확인), circusc · mikie · shaolins (kicker) · rocnrope · megazone · hustler · divebomb · kontest · gyruss · yiear · jailbrek · hyperspt · trackfld · sbasketb (VLM5030 / DAC 섞임 → 음성은 빼고 먼저).
+- 기존 틀: `HootKonamiAy` (Z80 + AY × 2: scramble · timeplt · pooyan · frogger). `HootKonamiIronHorse`. 맵은 하위 에이전트 (sonnet)로 모으면 빠름 (U1-e2 때 14세트 3분).
+- 메인 CPU가 소리 (사운드 CPU 없음)면 hoot 코드가 메인 CPU 롬일 수 있음 → xml `rom type` · offset 먼저 보기.
+
+### U1-e2 남김
+- K007232 × 2: chqflag (YM2151 IRQ → NMI, soundlatch2 data_pending = IRQ, A01Ch 확장 음량), ajax (B80Ch 확장 음량), spy (YM3812 IRQ → NMI), bottom9 (YM 없음, NMI 8번/화면 F000h로 켬) — VgmPlayer에 둘째 K007232 (이 프로그램 안 명령 DBh에 칩 번호) 필요.
+- mainevt: uPD7759 9000h 포트 · E000h (bit1 /RESET, bit0 START 반전, bit2 NMI 켬) · D000h 바쁨 · F000h 뱅크 (bit4~5 = uPD 뱅크), NMI 8번/화면. YM 없음.
+- 88games: uPD7759 × 2 (E000h bit2 = 칩 고름).
+- rollerg: YM3812 C000h + K053260 A000h, NMI 무장 FC00h → `HootKonami53260`에 YM3812 필요.
+- overdriv: 사운드 CPU 6809 (뒤로).
+- 약함: weclemans 첫 곡 0xC2 쓰기 33 (K007452 넣었어도 같음, PC 00FEh에서 돎), glfgreat 첫 곡 쓰기 168 · pcm 1, blkpanther pcm 0 (YM만).
+
+### U1-e2 — 코나미 K007232 · K053260 (v2.5.20) 끝
+- `HootKonamiK007232.Layout` 새 칸: `RomEnd` · `RamStart` (Gradius III ROM ~EFFFh · RAM F800h), `BankWec`, `CodeBase` (Flak Attack hoot code 8000h → 0), `MathChip` (K007452 곱셈 · 나눗셈, 9000h). 배치: blkpanther · flakattack · weclemans · gradius3 · tmnt (= twin16 uPD 자리).
+- `HootKonami53260`: type glfgreat — YM 없음 (opm 자리 FC00h로 비킴), K053260 F800h, NMI 무장 FA00h, `Tim2Period` (64 × 112 클럭마다 IRQ = 박자), 명령 = 포트 1이 바뀌면 포트 0을 읽음 (Play가 포트 1을 +1). NMI 처리기는 RETN만.
+- 532 → 526. 시험 `--test hootk7232` (blkpnthr · mx5000 · wecleman · gradius3 · tmnt), `--test hootk53` (glfgreat).
+- 주의: 이 두 파일은 CRLF로 저장돼 있음 (다른 파일은 LF) → 파이썬 치환은 `\r\n`을 `\n`으로 바꿔 고치고 되돌려 씀.
 
 ### U1-e1 — 코나미 K054539 (v2.5.19) 끝
 - `HootKonami54539.Handles`에 dadandan · gaiapolis · polycomm · prmrsocr. `Machine.Prmrsocr` = K054539 E000h~E12Fh (E100h~ → reg 200h~). 536 → 532. 시험 `--test hootk54` Archives에 mmaulers · gaiapols · plygonet · prmrsocr.

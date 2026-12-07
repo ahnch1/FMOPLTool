@@ -29,6 +29,14 @@ public static class HootKonamiK007232
     /// <summary>보드 배치. -1 = 없음. VolHi0 = 바깥 포트 위 니블이 채널 0 음량, BankCt = YM2151 CT 핀 (1Bh bit7 → 채널 0, bit6 → 1)이 뱅크, OplNmi = YM3812 IRQ가 NMI.</summary>
     public sealed class Layout
     {
+        /// <summary>ROM 끝 (Gradius III = F000h) · RAM 시작 (Gradius III = F800h).</summary>
+        public int RomEnd = 0x8000, RamStart = 0x8000;
+        /// <summary>hoot code 오프셋에서 뺄 값 (Flak Attack: hoot는 8000h, MAME는 0).</summary>
+        public int CodeBase;
+        /// <summary>K007452 곱셈 · 나눗셈 칩 자리 (-1 = 없음). WEC Le Mans · Flak Attack = 9000h (MAME k007452).</summary>
+        public int MathChip = -1;
+        /// <summary>WEC Le Mans 뱅크: 채널 0만, (~값) &amp; 1 (MAME wecleman_K00723216_bank_w).</summary>
+        public bool BankWec;
         public int RamEnd = 0x8800, Latch = 0xA000, K = 0xB000, Opm = 0xC000, Opl = -1, Scc = -1, Bank = -1, VlmBusy = -1, Upd = -1, Opl2 = -1;
         public bool VolHi0 = true, BankCt, OplNmi;
     }
@@ -42,6 +50,12 @@ public static class HootKonamiK007232
         ["twin16"] = new Layout { RamEnd = 0x9000, Upd = 0x9000 },
         ["battlantis"] = new Layout { K = -0x100, Opm = -1, Opl = 0xA000, Opl2 = 0xC000, Latch = 0xE000 },
         ["crimfght"] = new Layout { Opm = 0xA000, Latch = 0xC000, K = 0xE000, VolHi0 = false, BankCt = true },
+        // v2.5.20 (U1-e2, MAME nemesis blkpnthr · flkatck · wecleman · gradius3 · tmnt)
+        ["blkpanther"] = new Layout(),
+        ["flakattack"] = new Layout { CodeBase = 0x8000, MathChip = 0x9000 },   // 9000h K007452 (보호, 버림)
+        ["weclemans"] = new Layout { RamEnd = 0x8400, Bank = 0xF000, BankWec = true, MathChip = 0x9000 },
+        ["gradius3"] = new Layout { RomEnd = 0xF000, RamStart = 0xF800, RamEnd = 0x10000, Bank = 0xF000, Latch = 0xF010, K = 0xF020, Opm = 0xF030 },
+        ["tmnt"] = new Layout { Upd = 0x9000 },   // twin16과 같은 uPD7759 자리 (제목 곡 샘플은 없음)
     };
 
     public static bool Handles(string driver, string type)
@@ -60,7 +74,9 @@ public static class HootKonamiK007232
 
     public static Machine Boot(HootArchive.Entry e, Func<string, byte[]> file)
     {
-        var rom = new byte[0x8000];
+        Layouts.TryGetValue((e.Type ?? "").Trim().ToLowerInvariant(), out var layout);
+        int romEnd = layout != null ? layout.RomEnd : 0x8000;
+        var rom = new byte[romEnd];
         var pcm = new List<(long off, byte[] d)>();
         var pcm2 = new List<(long off, byte[] d)>();
         var missing = new List<string>();
@@ -73,14 +89,14 @@ public static class HootKonamiK007232
             if (d == null) { missing.Add(text); continue; }
             if (type == "pcm") { pcm.Add((off, d)); continue; }
             if (type == "pcm2") { pcm2.Add((off, d)); continue; }
-            if (off < 0 || off >= 0x8000) { unsupported.Add(type + " offset " + off); continue; }
-            Array.Copy(d, 0, rom, off, (int)Math.Min(d.Length, 0x8000 - off));
+            long co = off - (layout != null ? layout.CodeBase : 0);
+            if (co < 0 || co >= romEnd) { unsupported.Add(type + " offset " + off); continue; }
+            Array.Copy(d, 0, rom, co, (int)Math.Min(d.Length, romEnd - co));
             any = true;
         }
         if (!any) missing.Add("(code)");
         var p = new byte[pcm.Count == 0 ? 0 : (int)pcm.Max(x => x.off + x.d.Length)];
         foreach (var (off, d) in pcm) Array.Copy(d, 0, p, off, d.Length);
-        Layouts.TryGetValue((e.Type ?? "").Trim().ToLowerInvariant(), out var layout);
         var p2 = new byte[pcm2.Count == 0 ? 0 : (int)pcm2.Max(x => x.off + x.d.Length)];
         foreach (var (off, d) in pcm2) Array.Copy(d, 0, p2, off, d.Length);
         var m = new Machine(rom, p, layout) { UpdRom = p2 };
@@ -117,6 +133,8 @@ public static class HootKonamiK007232
         private long nextTimerA = long.MaxValue, nextTimerB = long.MaxValue;
         private readonly int[] last = Enumerable.Repeat(-1, 0x100).ToArray();
         private readonly byte[] kreg = new byte[0x20];
+        private readonly byte[] mathRegs = new byte[6];
+        private int mulResult, divQuot, divRem;
 
         public Machine(byte[] rom, byte[] pcm, Layout layout = null)
         {
@@ -206,9 +224,13 @@ public static class HootKonamiK007232
         public byte Read(int a)
         {
             a &= 0xFFFF;
-            if (a < 0x8000) return Rom[a];
-            if (a < L.RamEnd) return Ram[a - 0x8000];
+            if (a < L.RomEnd) return Rom[a];
+            if (a >= L.RamStart && a < L.RamEnd) return Ram[a - L.RamStart];
             if (a == L.Latch) { LatchReads++; return (byte)latch; }
+            if (L.MathChip >= 0 && a >= L.MathChip && a < L.MathChip + 8)
+            {
+                switch (a & 7) { case 0: return (byte)mulResult; case 1: return (byte)(mulResult >> 8); case 2: return (byte)divRem; case 3: return (byte)(divRem >> 8); case 4: return (byte)divQuot; case 5: return (byte)(divQuot >> 8); default: return 0; }
+            }
             if ((L.Opm >= 0 && (a == L.Opm || a == L.Opm + 1)) || (Opl && (a == L.Opl || a == L.Opl + 1))) return (byte)timerFlags;
             if (L.Opl2 >= 0 && (a == L.Opl2 || a == L.Opl2 + 1)) return 0;
             if (a >= L.K && a < L.K + 0x0E) { int r = a - L.K; if (r == 5 || r == 11) KWrite(r, kreg[r]); return 0; }   // 읽기 5 · 11 = 다시 시작
@@ -222,8 +244,8 @@ public static class HootKonamiK007232
         public void Write(int a, byte v)
         {
             a &= 0xFFFF;
-            if (a >= 0x8000 && a < L.RamEnd) { Ram[a - 0x8000] = v; return; }
-            if (a < 0x8000) return;
+            if (a >= L.RamStart && a < L.RamEnd) { Ram[a - L.RamStart] = v; return; }
+            if (a < L.RomEnd) return;
             if (L.Opm >= 0 && a == L.Opm) { ymAddr = v; return; }
             if (L.Opm >= 0 && a == L.Opm + 1) { OpmWrite(ymAddr, v); return; }
             if (Opl && a == L.Opl) { ymAddr = v; return; }
@@ -231,6 +253,19 @@ public static class HootKonamiK007232
             if (L.Opl2 >= 0 && a == L.Opl2) { ym2Addr = v; return; }
             if (L.Opl2 >= 0 && a == L.Opl2 + 1) { if (ym2Addr < 2 || ym2Addr > 4) { UsedOpl = true; Emit(5, ym2Addr, v); } return; }
             if (a >= L.K && a < L.K + 0x0E) { KWrite(a - L.K, v); return; }
+            if (L.MathChip >= 0 && a >= L.MathChip && a < L.MathChip + 8)
+            {
+                int o = a & 7;
+                if (o < 6) mathRegs[o] = v;
+                if (o == 1) mulResult = mathRegs[0] * mathRegs[1];
+                else if (o == 5)
+                {
+                    int dividend = mathRegs[4] << 8 | mathRegs[5], divisor = mathRegs[2] << 8 | mathRegs[3];
+                    if (divisor == 0) { divQuot = 0xFFFF; divRem = 0; } else { divQuot = dividend / divisor; divRem = dividend % divisor; }
+                }
+                return;
+            }
+            if (a == L.Bank && L.BankWec) { Emit(1, 0x14, ~v & 1); return; }
             if (a == L.Bank) { Emit(1, 0x14, v & 3); Emit(1, 0x15, (v >> 2) & 3); return; }   // 뱅크
             if (L.Scc >= 0 && a >= L.Scc && a < L.Scc + 0x100) { SccWrite(a - L.Scc, v); return; }
             if (L.Upd >= 0)

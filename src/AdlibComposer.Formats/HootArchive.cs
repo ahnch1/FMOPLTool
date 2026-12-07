@@ -94,8 +94,8 @@ public static class HootArchive
                 || t == "agallet" || t == "metmqstr" || t == "mazinger" || t == "macross2"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
                 || t == "godzilla" || t == "sdgndmps";                                                     // 세이부 사운드 + YM2151 (HootSeibu raiden2)
             case "konami": return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
-                || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)
-                || t == "053260"                                                                           // Z80 + YM2151 + K053260 (HootKonami53260)
+                || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors" || t == "blkpanther" || t == "flakattack" || t == "weclemans" || t == "gradius3" || t == "tmnt"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)
+                || t == "053260" || t == "glfgreat"   // Z80 + YM2151 + K053260 (HootKonami53260, glfgreat v2.5.20)
                 || t == "054539" || t == "054539x2" || t == "dadandan" || t == "gaiapolis" || t == "polycomm" || t == "prmrsocr"   // Z80 + (YM2151) + K054539 × 1~2 (HootKonami54539, 뒤 넷 v2.5.19)
                 || t == "systemgx";                                                                        // 68000 + K054539 × 2 (HootKonamiGx)
             case "videosystem": return t == "turbofrc" || t == "aerofgt" || t == "welltris" || t == "fromanc2"

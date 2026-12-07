@@ -9,7 +9,7 @@ namespace AdlibComposer.SelfTest;
 /// <summary>hoot 코나미 Z80 + YM2151 + K007232 (HootKonamiK007232, type scontra · thundercross): 실제 zip, 진단 (HOOT_SONGS = 곡마다).</summary>
 public static class HootKonamiK007232Tests
 {
-    public static readonly string[] Archives = { "scontra", "garuka", "crazycop", "thunderx", "thunderxa", "blockhl", "lifefrce", "salamand", "lifefrcej", "hcastle", "citybomb", "kittenk", "crimfght", "aliens", "devilw", "vulcan", "fround", "cuebrickj", "mia", "battlnts", "rackemup" };
+    public static readonly string[] Archives = { "scontra", "garuka", "crazycop", "thunderx", "thunderxa", "blockhl", "lifefrce", "salamand", "lifefrcej", "hcastle", "citybomb", "kittenk", "crimfght", "aliens", "devilw", "vulcan", "fround", "cuebrickj", "mia", "battlnts", "rackemup", "blkpnthr", "mx5000", "wecleman", "gradius3", "tmnt" };
 
     public static void Run(Action<string, bool, string> check)
     {

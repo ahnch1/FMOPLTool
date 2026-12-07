@@ -24,7 +24,7 @@ public static class HootKonami53260
     public static bool Handles(string driver, string type)
     {
         return string.Equals((driver ?? "").Trim(), "konami", StringComparison.OrdinalIgnoreCase)
-            && string.Equals((type ?? "").Trim(), "053260", StringComparison.OrdinalIgnoreCase);
+            && (string.Equals((type ?? "").Trim(), "053260", StringComparison.OrdinalIgnoreCase) || string.Equals((type ?? "").Trim(), "glfgreat", StringComparison.OrdinalIgnoreCase));   // glfgreat (v2.5.20): YM 없음, K053260 F800h, NMI 무장 FA00h (MAME tmnt2 glfgreat_audio_map)
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -63,8 +63,10 @@ public static class HootKonami53260
         foreach (var (off, d) in code) Array.Copy(d, 0, rom, off, d.Length);
         var p = new byte[pcm.Count == 0 ? 0 : (int)pcm.Max(x => x.off + x.d.Length)];
         foreach (var (off, d) in pcm) Array.Copy(d, 0, p, off, d.Length);
-        var m = new Machine(rom, p, Option(e, "ram_addr", 0xF000), Option(e, "ram_size", 0x800), Option(e, "opm_addr", 0xF800), Option(e, "pcm_addr", 0xFC00), Option(e, "bank_addr", -1));
+        bool golf = string.Equals((e.Type ?? "").Trim(), "glfgreat", StringComparison.OrdinalIgnoreCase);
+        var m = new Machine(rom, p, Option(e, "ram_addr", 0xF000), Option(e, "ram_size", 0x800), Option(e, "opm_addr", golf ? 0xFC00 : 0xF800), Option(e, "pcm_addr", golf ? 0xF800 : 0xFC00), Option(e, "bank_addr", -1));
         m.OpmMirror = Option(e, "opm_mirror", 0);
+        if (golf) m.Tim2Period = 64 * 112;
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
         // 부팅: IRQ가 켜질 때까지 (최대 8초) — Parodius는 K053260 ROM 읽기 포트로 PCM 롬 전체를 검사해 몇 초 걸림
@@ -80,9 +82,12 @@ public static class HootKonami53260
         /// <summary>YM2151 거울 비트 (hoot 옵션 opm_mirror, Thunder Cross II = 0011h: F800h · F801h · F810h · F811h).</summary>
         public int OpmMirror;
         /// <summary>NMI 무장 자리: K053260이 FC00h면 FA00h, FA00h면 FC00h (MAME z80_arm_nmi_w), 그 밖은 없음.</summary>
-        public int NmiArm { get { return PcmAddr == 0xFC00 ? 0xFA00 : PcmAddr == 0xFA00 ? 0xFC00 : -1; } }
+        public int NmiArm { get { return PcmAddr == 0xFC00 ? 0xFA00 : PcmAddr == 0xFA00 ? 0xFC00 : PcmAddr == 0xF800 ? 0xFA00 : -1; } }
         public int Nmis;
         private long nmiAt = long.MaxValue;
+        /// <summary>K053260 TIM2 → IRQ (hold) 주기 (CPU 사이클, 0 = 없음). Golfing Greats = 64 × 112 클럭 (MAME k053260 tim2_count).</summary>
+        public long Tim2Period;
+        private long nextTim2 = long.MaxValue;
         public readonly Z80 Cpu;
         public readonly K053260 Chip = new K053260();
         public readonly List<string> Missing = new List<string>();
@@ -117,7 +122,7 @@ public static class HootKonami53260
             Log.AddRange(init);
             playStart = Cpu.Cycles;
             port[0] = (byte)code;
-            port[1] = (byte)(code >> 8);
+            port[1] = Tim2Period > 0 ? (byte)(port[1] + 1) : (byte)(code >> 8);   // Golfing Greats: IRQ (TIM2)마다 포트 1이 바뀌었나 보고 포트 0을 명령으로 읽음
             irqLine = true;
         }
 
@@ -140,6 +145,8 @@ public static class HootKonami53260
                 long now = Cpu.Cycles;
                 if (now >= nextTimerA) { nextTimerA += TimerAPeriod; if ((timerCtl & 4) != 0) timerFlags |= 1; }
                 if (now >= nextTimerB) { nextTimerB += TimerBPeriod; if ((timerCtl & 8) != 0) timerFlags |= 2; }
+                if (Tim2Period > 0 && nextTim2 == long.MaxValue) nextTim2 = now + Tim2Period;
+                if (now >= nextTim2) { nextTim2 += Tim2Period; irqLine = true; }
                 if (now >= nmiAt)
                 {
                     nmiAt = long.MaxValue;
@@ -161,7 +168,7 @@ public static class HootKonami53260
                     Cpu.PC = 0x38;
                     Cpu.Cycles += 13;
                 }
-                if (Cpu.Halted) { Cpu.Cycles = Math.Max(Cpu.Cycles + 1, Math.Min(end, Math.Min(nmiAt, Math.Min(nextTimerA, nextTimerB)))); continue; }
+                if (Cpu.Halted) { Cpu.Cycles = Math.Max(Cpu.Cycles + 1, Math.Min(end, Math.Min(nextTim2, Math.Min(nmiAt, Math.Min(nextTimerA, nextTimerB))))); continue; }
                 Cpu.Step();
             }
         }

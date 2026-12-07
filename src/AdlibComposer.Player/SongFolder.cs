@@ -37,7 +37,7 @@ public sealed class FolderEntry
 public static class SongFolder
 {
     /// <summary>Jukebox가 재생하는 확장자 (Windows Jukebox와 같다).</summary>
-    public static readonly string[] SongExtensions = new[] { ".rol", ".ims", ".mus", ".sop", ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".mid", ".midi", ".wrk", ".xmi", ".mdi" }
+    public static readonly string[] SongExtensions = new[] { ".rol", ".ims", ".mus", ".sop", ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".mid", ".midi", ".wrk", ".xmi", ".mdi" }
         .Concat(ChipSongs.Extensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     public static bool IsSong(string path)

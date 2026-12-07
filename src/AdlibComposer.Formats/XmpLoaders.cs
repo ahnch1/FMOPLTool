@@ -6,7 +6,7 @@ using System.Text;
 namespace AdlibComposer.Formats;
 
 /// <summary>
-/// 그 밖의 모듈 형식 (MTM · 669 · ULT · FAR · PTM …)을 XM 모델 (<see cref="ExtModule"/>, IsIt = false)로 옮긴다 — 재생 전용.
+/// 그 밖의 모듈 형식 (MTM · 669 · ULT · FAR · PTM · OKT · AMF · DBM · GDM …)을 XM 모델 (<see cref="ExtModule"/>, IsIt = false)로 옮긴다 — 재생 전용.
 /// <para>바탕: libxmp <c>src/loaders</c> (Extended Module Player, Copyright (C) 1996-2024 Claudio Matsuoka and Hipolito Carraro Jr, MIT 허락 —
 /// 아래 "MIT 허락문" 참고). 파일 배치 · 음 번호 · 효과 번역을 그 로더에서 옮겼고, libxmp 효과 번호를 XM 효과로 바꾼다 (<see cref="Fx"/>).
 /// XM에 없는 효과 (669 · FAR 고유 미끄럼, 음 미끄럼 …)는 가까운 XM 효과로 바꾸거나 버린다 — 소리는 원래 재생기와 조금 다를 수 있다.</para>
@@ -19,7 +19,7 @@ namespace AdlibComposer.Formats;
 /// </summary>
 internal static class XmpLoaders
 {
-    public static readonly string[] Extensions = { ".mtm", ".669", ".ult", ".far", ".ptm" };
+    public static readonly string[] Extensions = { ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm" };
 
     /// <summary>머리말로 형식 이름 (모르면 null).</summary>
     public static string Detect(byte[] d)
@@ -29,6 +29,10 @@ internal static class XmpLoaders
         if (d.Length >= 64 && Ascii(d, 0, 14) == "MAS_UTrack_V00" && d[14] >= '1' && d[14] <= '4') return "ult";
         if (d.Length >= 98 && d[0] == 'F' && d[1] == 'A' && d[2] == 'R' && d[3] == 0xFE) return "far";
         if (d.Length >= 608 && Ascii(d, 44, 4) == "PTMF") return "ptm";
+        if (d.Length >= 16 && Ascii(d, 0, 8) == "OKTASONG") return "okt";
+        if (d.Length >= 40 && d[0] == 'A' && d[1] == 'M' && d[2] == 'F' && (d[3] == 0x01 || (d[3] >= 0x08 && d[3] <= 0x0E))) return "amf";
+        if (d.Length >= 60 && Ascii(d, 0, 4) == "DBM0") return "dbm";
+        if (d.Length >= 137 && d[0] == 'G' && d[1] == 'D' && d[2] == 'M' && d[3] == 0xFE && Ascii(d, 0x47, 4) == "GMFS") return "gdm";
         return null;
     }
 
@@ -41,6 +45,10 @@ internal static class XmpLoaders
             case "ult": return Ult(d);
             case "far": return Far(d);
             case "ptm": return Ptm(d);
+            case "okt": return Okt(d);
+            case "amf": return Amf(d);
+            case "dbm": return Dbm(d);
+            case "gdm": return Gdm(d);
         }
         throw new InvalidDataException("알 수 없는 모듈 형식입니다.");
     }
@@ -54,6 +62,9 @@ internal static class XmpLoaders
             case "ult": return ExtModule.Text(d, 15, 32);
             case "far": return ExtModule.Text(d, 4, 40);
             case "ptm": return ExtModule.Text(d, 0, 28);
+            case "amf": return ExtModule.Text(d, 4, 32);
+            case "dbm": return ExtModule.Text(d, 16, 44);
+            case "gdm": return ExtModule.Text(d, 4, 32);
         }
         return "";
     }
@@ -617,6 +628,506 @@ internal static class XmpLoaders
             // 8BDIFF: 바이트 줄 전체에 차분 (16bit는 풀린 바이트 둘이 한 표본)
             s.Data = SampleData(d, ref q, lens[i], s.Is16Bit, SampleFlags.Delta8);
         }
+        OneInstrumentPerSample(m);
+        return m;
+    }
+
+    // ================================================================ IFF 덩이 (OKT · DBM: id 4 + 크기 BE32)
+
+    private static IEnumerable<(string id, int off, int size)> IffChunks(byte[] d, int p)
+    {
+        while (p + 8 <= d.Length)
+        {
+            string id = Ascii(d, p, 4);
+            int size = (d[p + 4] << 24) | (d[p + 5] << 16) | (d[p + 6] << 8) | d[p + 7];
+            if (size < 0) yield break;
+            int off = p + 8;
+            yield return (id, off, Math.Min(size, d.Length - off));
+            p = off + size;
+        }
+    }
+
+    private static int B16(byte[] d, int o) { return o + 1 < d.Length ? (d[o] << 8) | d[o + 1] : 0; }
+    private static int B32(byte[] d, int o) { return o + 3 < d.Length ? (d[o] << 24) | (d[o + 1] << 16) | (d[o + 2] << 8) | d[o + 3] : 0; }
+
+    // ================================================================ OKT (libxmp okt_load.c)
+
+    private static ExtModule Okt(byte[] d)
+    {
+        int[] fx = { -1, FX_PORTA_UP, FX_PORTA_DN, -1, -1, -1, -1, -1, -1, -1, 0x70, 0x71, 0x72, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, FX_JUMP, -1, -1, FX_SPEED, -1, -1, FX_VOLSET };
+        var m = NewModule("Oktalyzer", 4);
+        m.Speed = 6; m.Tempo = 125;
+        var mode = new int[36];
+        var lens = new int[36];
+        var idx = new List<int>();
+        int chn = 0, nPat = 0, len = 0, pi = 0, si = 0;
+        var orders = new byte[0];
+        foreach (var (id, o, size) in IffChunks(d, 8))
+        {
+            switch (id)
+            {
+                case "CMOD":
+                    chn = 0;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int pan = (((i + 1) / 2) % 2) == 0 ? 16 : 48;
+                        m.ChannelPan[chn++] = pan;
+                        if (B16(d, o + i * 2) != 0) m.ChannelPan[chn++] = pan;   // 나눈 채널
+                    }
+                    m.Channels = chn;
+                    break;
+                case "SAMP":
+                    for (int i = 0; i < size / 32 && i < 36; i++)
+                    {
+                        int q = o + i * 32;
+                        var s = new ExtSample { Name = ExtModule.Text(d, q, 20), C5Speed = C5() };
+                        int l = B32(d, q + 20) & ~1, ls = B16(d, q + 24) << 1, ll = B16(d, q + 26) << 1;
+                        s.Loop = ll > 2; s.LoopStart = ls; s.LoopEnd = ls + ll;
+                        s.Volume = Math.Min(64, B16(d, q + 28));
+                        mode[i] = B16(d, q + 30);
+                        lens[i] = l;
+                        if (l > 0) idx.Add(i);
+                        m.Samples.Add(s);
+                    }
+                    break;
+                case "SPEE": m.Speed = Math.Max(1, B16(d, o)); break;
+                case "SLEN": nPat = B16(d, o); break;
+                case "PLEN": len = Math.Min(256, B16(d, o)); break;
+                case "PATT": orders = new byte[len]; for (int i = 0; i < len && o + i < d.Length; i++) orders[i] = d[o + i]; break;
+                case "PBOD":
+                    {
+                        if (pi >= nPat || chn == 0) break;
+                        int rows = Math.Max(1, Math.Min(256, B16(d, o)));
+                        var pat = new ExtPattern(rows, chn);
+                        int q = o + 2;
+                        for (int r = 0; r < rows; r++)
+                            for (int c = 0; c < chn; c++, q += 4)
+                            {
+                                int note = U8(d, q), ins = U8(d, q + 1), t = U8(d, q + 2), prm = U8(d, q + 3);
+                                var cell = new ExtCell();
+                                if (note != 0) { cell.Note = Note(48 + note); cell.Instrument = (byte)(1 + ins); }
+                                int ft = t < fx.Length ? fx[t] : -1, fp = prm;
+                                if (ft == FX_VOLSET && fp > 0x40)
+                                {
+                                    if (fp <= 0x50) { ft = FX_VOLSLIDE; fp -= 0x40; }
+                                    else if (fp <= 0x60) { ft = FX_VOLSLIDE; fp = (fp - 0x50) << 4; }
+                                    else if (fp <= 0x70) { ft = 0xAE; fp -= 0x60; }
+                                    else if (fp <= 0x80) { ft = 0xAD; fp -= 0x70; }
+                                    else ft = -1;
+                                }
+                                if (ft >= 0) Fx(ref cell, ft, fp);
+                                pat[r, c] = cell;
+                            }
+                        m.Patterns.Add(pat);
+                        pi++;
+                        break;
+                    }
+                case "SBOD":
+                    {
+                        if (si >= idx.Count) break;
+                        int i = idx[si++];
+                        var s = m.Samples[i];
+                        int q = o;
+                        s.Data = SampleData(d, ref q, Math.Min(lens[i], size), false, SampleFlags.None);
+                        if (mode[i] == 0 || mode[i] == 2) for (int k = 0; k < s.Data.Length; k++) s.Data[k] = (short)Math.Max(-32768, Math.Min(32767, s.Data[k] * 2));   // 7bit 표본
+                        break;
+                    }
+            }
+        }
+        while (m.Patterns.Count < nPat) m.Patterns.Add(new ExtPattern(64, Math.Max(1, chn)));
+        foreach (var b in orders) m.Orders.Add(b);
+        OneInstrumentPerSample(m);
+        return m;
+    }
+
+    // ================================================================ AMF · DSMI (libxmp amf_load.c)
+
+    private static void AmfEffect(ref ExtCell c, int t2, int t3)
+    {
+        int s = (sbyte)t3;
+        switch (t2)
+        {
+            case 0x81: Fx(ref c, 0xA3, t3); break;
+            case 0x82: Fx(ref c, FX_VOLSLIDE, s > 0 ? (t3 << 4) & 0xFF : (-s) & 15); break;
+            case 0x83: Vol(ref c, t3 + 1); break;
+            case 0x84: if (s >= 0) Fx(ref c, FX_PORTA_DN, t3); else Fx(ref c, FX_PORTA_UP, t3 == 0x80 ? 0 : -s); break;
+            case 0x86: Fx(ref c, FX_TONEPORTA, t3); break;
+            case 0x87: Fx(ref c, 0x07, t3); break;
+            case 0x88: Fx(ref c, FX_ARPEGGIO, t3); break;
+            case 0x89: Fx(ref c, FX_VIBRATO, t3); break;
+            case 0x8A: Fx(ref c, 0x05, s > 0 ? (t3 << 4) & 0xFF : (-s) & 15); break;
+            case 0x8B: Fx(ref c, 0x06, s > 0 ? (t3 << 4) & 0xFF : (-s) & 15); break;
+            case 0x8C: Fx(ref c, FX_BREAK, t3); break;
+            case 0x8D: Fx(ref c, FX_JUMP, t3); break;
+            case 0x8F: Fx(ref c, FX_EXTENDED, 0x90 | (t3 & 15)); break;
+            case 0x90: Fx(ref c, FX_OFFSET, t3); break;
+            case 0x91: Fx(ref c, FX_EXTENDED, (s > 0 ? 0xA0 : 0xB0) | (Math.Abs(s) & 15)); break;
+            case 0x92: Fx(ref c, FX_EXTENDED, (s > 0 ? 0x20 : 0x10) | (Math.Abs(s) & 15)); break;   // 잔 포르타 (s > 0 = 내림)
+            case 0x93: Fx(ref c, FX_EXTENDED, 0xD0 | (t3 & 15)); break;
+            case 0x94: Fx(ref c, FX_EXTENDED, 0xC0 | (t3 & 15)); break;
+            case 0x95: Fx(ref c, FX_SPEED, Math.Max(0x21, t3)); break;
+            case 0x96: Fx(ref c, 0x21, (s > 0 ? 0x20 : 0x10) | (Math.Abs(s) & 15)); break;          // 아주 잔 포르타 (X1x · X2x)
+            case 0x97: if (t3 >= 0xC0 || t3 <= 0x40) Fx(ref c, FX_SETPAN, Math.Max(0, Math.Min(0xFF, (s << 1) + 0x80))); break;
+        }
+    }
+
+    private static ExtModule Amf(byte[] d)
+    {
+        int ver = d[3];
+        int nIns = U8(d, 36), len = U8(d, 37), nTrk = U16(d, 38), chn = 4, p = 40;
+        if (ver >= 0x09) chn = U8(d, p++);
+        if (nIns == 0 || len == 0 || nTrk == 0 || chn == 0 || chn > ExtModule.MaxChannels) throw new InvalidDataException("AMF 머리말이 이상합니다.");
+        var m = NewModule("DSMI " + ver / 10 + "." + ver % 10 + " AMF", chn);
+        m.Title = ExtModule.Text(d, 4, 32);
+        if (ver == 0x09 || ver == 0x0A) p += 16;
+        if (ver >= 0x0B)
+        {
+            int pl = ver >= 0x0C ? 32 : 16;
+            for (int i = 0; i < pl && i < ExtModule.MaxChannels; i++) m.ChannelPan[i] = Pan(Math.Max(0, Math.Min(255, 0x80 + 2 * (sbyte)d[p + i])));
+            p += pl;
+        }
+        if (ver >= 0x0D) { m.Tempo = Math.Max(32, U8(d, p)); m.Speed = Math.Max(1, U8(d, p + 1)); p += 2; }
+        var patRows = new int[len];
+        var patTrk = new int[len, chn];
+        for (int i = 0; i < len; i++)
+        {
+            m.Orders.Add(i);
+            patRows[i] = ver >= 0x0E ? U16(d, p) : 64; if (ver >= 0x0E) p += 2;
+            if (patRows[i] > 256) throw new InvalidDataException("AMF 패턴 줄 수가 이상합니다.");
+            for (int c = 0; c < chn; c++, p += 2) patTrk[i, c] = U16(d, p);
+        }
+        // 1.0 초기판: 되풀이 끝이 없는 표본 머리 (libxmp 검사 그대로)
+        bool noLoopEnd = false;
+        if (ver == 0x0A)
+        {
+            int q = p;
+            for (int i = 0; i < nIns; i++)
+            {
+                int b = U8(d, q); q += 1 + 32 + 13;
+                if (b > 1 || U32(d, q) > nIns) { noLoopEnd = true; break; }
+                int l = U32(d, q + 4);
+                if ((uint)l > 0x100000 || U16(d, q + 8) == 0 || U8(d, q + 10) > 0x40 || (uint)U32(d, q + 11) > (uint)l || (uint)U32(d, q + 15) > (uint)l) { noLoopEnd = true; break; }
+                q += 4 + 4 + 2 + 1 + 8;
+            }
+        }
+        var lens = new int[nIns];
+        for (int i = 0; i < nIns; i++)
+        {
+            p++;
+            var s = new ExtSample { Name = ExtModule.Text(d, p, 32), FileName = ExtModule.Text(d, p + 32, 13) };
+            p += 32 + 13 + 4;
+            int l; if (ver >= 0x0A) { l = U32(d, p); p += 4; } else { l = U16(d, p); p += 2; }
+            int c2 = U16(d, p); p += 2;
+            s.Volume = Math.Min(64, U8(d, p++));
+            int ls, le;
+            if (noLoopEnd) { ls = U16(d, p); le = l; p += 2; s.Loop = ls > 0; }
+            else if (ver >= 0x0A) { ls = U32(d, p); le = U32(d, p + 4); p += 8; s.Loop = le > ls; }
+            else { ls = U16(d, p); le = U16(d, p + 2); p += 4; if (le == 0xFFFF) le = 0; s.Loop = le > ls; }
+            s.LoopStart = ls; s.LoopEnd = le;
+            s.C5Speed = c2 > 0 ? c2 * 2.0 : C5();
+            lens[i] = l;
+            m.Samples.Add(s);
+        }
+        var map = new int[nTrk + 1];
+        int newTrk = 0;
+        for (int i = 1; i <= nTrk; i++, p += 2) { map[i] = U16(d, p); newTrk = Math.Max(newTrk, map[i]); }
+        // 트랙 (1부터, 0 = 빈 트랙): 64줄 칸
+        var tracks = new ExtCell[newTrk + 1][];
+        tracks[0] = new ExtCell[64];
+        for (int t = 1; t <= newTrk; t++)
+        {
+            var cells = tracks[t] = new ExtCell[64];
+            int size = U16(d, p); p += 3;
+            if (ver == 0x01 && size != 0) size++;
+            for (int j = 0; j < size; j++, p += 3)
+            {
+                int t1 = U8(d, p), t2 = U8(d, p + 1), t3 = U8(d, p + 2);
+                if (t1 == 0xFF && t2 == 0xFF && t3 == 0xFF) { p += 3; break; }
+                if (t1 >= 64) { p += (size - j) * 3; break; }
+                ref ExtCell c = ref cells[t1];
+                if (t2 < 0x7F)
+                {
+                    if (t2 > 0) c.Note = Note(t2 + 1);
+                    if (t3 != 0xFF) Vol(ref c, t3 + 1);
+                }
+                else if (t2 == 0x80) c.Instrument = (byte)(t3 + 1);
+                else if (t2 > 0x80) AmfEffect(ref c, t2, t3);
+            }
+        }
+        for (int i = 0; i < len; i++)
+        {
+            var pat = new ExtPattern(Math.Max(1, patRows[i]), chn);
+            for (int c = 0; c < chn; c++)
+            {
+                int k = patTrk[i, c];
+                if (k > nTrk) k = 0;
+                var cells = tracks[Math.Min(newTrk, map[k])];
+                for (int r = 0; r < Math.Min(64, pat.Rows); r++) pat[r, c] = cells[r];
+            }
+            m.Patterns.Add(pat);
+        }
+        for (int i = 0; i < nIns; i++) m.Samples[i].Data = SampleData(d, ref p, lens[i], false, SampleFlags.Unsigned);
+        OneInstrumentPerSample(m);
+        return m;
+    }
+
+    // ================================================================ DBM · DigiBooster Pro (libxmp dbm_load.c)
+
+    private static void DbmEffect(ref ExtCell c, int fxt, int fxp, bool hasNote)
+    {
+        if (fxt == 0x0E)
+        {
+            switch (fxp >> 4)
+            {
+                case 0x3: return;                                  // 거꾸로: 없음
+                case 0x4: Fx(ref c, FX_EXTENDED, 0xC0); return;    // 소리 끔
+                case 0x5: return;                                  // 채널 켬 · 끔
+            }
+        }
+        if (fxt == 0x1C) { Fx(ref c, 0xAB, fxp); return; }
+        if (fxt > 0x1C) return;
+        Fx(ref c, fxt, fxp);
+    }
+
+    private static void DbmEnvelope(byte[] d, int q, ExtEnvelope env, bool pan, bool v3)
+    {
+        int flg = d[q + 2] & 7, npt = Math.Min(32, d[q + 3] + 1), sus = d[q + 4], ls = d[q + 5], le = d[q + 6];
+        q += 8;   // 머리 8바이트 (악기 2 · 깃발 · 점 수 · 서스테인 · 고리 시작 · 끝 · 서스테인2), 점 32개 × 4
+        for (int i = 0; i < npt; i++)
+        {
+            int t = B16(d, q + i * 4), v = (short)B16(d, q + i * 4 + 2);
+            if (pan && v3) v = v / 4 + 32;
+            if (i > 0 && t <= env.Ticks[i - 1]) t = env.Ticks[i - 1] + 1;
+            env.Ticks.Add(t);
+            env.Values.Add(pan ? Math.Max(-32, Math.Min(32, v - 32)) : Math.Max(0, Math.Min(64, v)));
+        }
+        env.Enabled = (flg & 1) != 0 && npt > 0;
+        env.Sustain = (flg & 2) != 0;
+        env.Loop = (flg & 4) != 0;
+        env.SustainStart = env.SustainEnd = Math.Min(npt - 1, sus);
+        env.LoopStart = Math.Min(npt - 1, ls); env.LoopEnd = Math.Min(npt - 1, le);
+    }
+
+    private static ExtModule Dbm(byte[] d)
+    {
+        int version = B16(d, 4);
+        var m = NewModule("DigiBooster Pro " + (version >> 8) + "." + (version & 0xFF).ToString("x2") + " DBM0", 1);
+        m.Title = ExtModule.Text(d, 16, 44);
+        int nIns = 0, nSmp = 0, nPat = 0;
+        var insSmp = new List<int>();
+        foreach (var (id, o, size) in IffChunks(d, 60))
+        {
+            switch (id)
+            {
+                case "INFO":
+                    nIns = Math.Min(255, B16(d, o)); nSmp = B16(d, o + 2); nPat = Math.Min(256, B16(d, o + 6));
+                    m.Channels = Math.Max(1, Math.Min(ExtModule.MaxChannels, B16(d, o + 8)));
+                    for (int i = 0; i < nSmp; i++) m.Samples.Add(new ExtSample { C5Speed = C5() });
+                    for (int i = 0; i < nIns; i++) { var ins = new ExtInstrument(); m.Instruments.Add(ins); insSmp.Add(0); }
+                    break;
+                case "SONG":
+                    {
+                        int len = Math.Min(256, B16(d, o + 44));
+                        for (int i = 0; i < len; i++) m.Orders.Add(B16(d, o + 46 + i * 2));
+                        break;
+                    }
+                case "INST":
+                    for (int i = 0; i < nIns; i++)
+                    {
+                        int q = o + i * 50;
+                        var ins = m.Instruments[i];
+                        ins.Name = ExtModule.Text(d, q, 30);
+                        int sn = B16(d, q + 30);
+                        if (sn == 0 || sn > nSmp) continue;
+                        var s = m.Samples[sn - 1];
+                        for (int n = 0; n < 120; n++) ins.KeySample[n] = sn;
+                        insSmp[i] = sn;
+                        s.Volume = Math.Min(64, B16(d, q + 32));
+                        int c2 = B32(d, q + 34);
+                        s.C5Speed = c2 > 0 ? c2 * 2.0 : C5();
+                        s.LoopStart = B32(d, q + 38); s.LoopEnd = s.LoopStart + B32(d, q + 42);
+                        s.Pan = Pan(Math.Min(0xFF, 0x80 + (short)B16(d, q + 46)));
+                        int fl = B16(d, q + 48);
+                        s.Loop = (fl & 3) != 0; s.PingPong = (fl & 2) != 0;
+                        if (s.Name.Length == 0) s.Name = ins.Name;
+                    }
+                    break;
+                case "PATT":
+                    {
+                        int q = o;
+                        for (int i = 0; i < nPat; i++)
+                        {
+                            int rows = Math.Max(1, Math.Min(256, B16(d, q))), sz = B32(d, q + 2);
+                            q += 6;
+                            var pat = new ExtPattern(rows, m.Channels);
+                            int end = Math.Min(d.Length, q + sz), r = 0;
+                            while (q < end)
+                            {
+                                int c = d[q++];
+                                if (c == 0) { r++; continue; }
+                                c--;
+                                if (q >= end) break;
+                                int n = d[q++];
+                                var cell = new ExtCell();
+                                int ft = 0, fp = 0, f2t = 0, f2p = 0;
+                                if ((n & 1) != 0 && q < end) { int x = d[q++]; cell.Note = x == 0x1F ? ExtModule.NoteOff : Note(13 + (x >> 4) * 12 + (x & 15)); }
+                                if ((n & 2) != 0 && q < end) cell.Instrument = d[q++];
+                                if ((n & 4) != 0 && q < end) ft = d[q++];
+                                if ((n & 8) != 0 && q < end) fp = d[q++];
+                                if ((n & 16) != 0 && q < end) f2t = d[q++];
+                                if ((n & 32) != 0 && q < end) f2p = d[q++];
+                                DbmEffect(ref cell, ft, fp, cell.Note != 0);
+                                DbmEffect(ref cell, f2t, f2p, cell.Note != 0);
+                                if (c < m.Channels && r < rows) pat[r, c] = cell;
+                            }
+                            q = end;
+                            m.Patterns.Add(pat);
+                        }
+                        break;
+                    }
+                case "SMPL":
+                    {
+                        int q = o;
+                        for (int i = 0; i < nSmp; i++)
+                        {
+                            int fl = B32(d, q), l = B32(d, q + 4);
+                            q += 8;
+                            var s = m.Samples[i];
+                            if ((fl & 4) != 0) { q += l * 4; continue; }   // 32bit: 건너뜀
+                            s.Is16Bit = (fl & 2) != 0;
+                            s.Data = SampleData(d, ref q, l, s.Is16Bit, SampleFlags.BigEndian);
+                        }
+                        break;
+                    }
+                case "VENV":
+                case "PENV":
+                    {
+                        int n = B16(d, o), q = o + 2;
+                        for (int i = 0; i < n; i++, q += 136)
+                        {
+                            int ins = B16(d, q) - 1;
+                            if (ins < 0 || ins >= nIns) continue;
+                            var env = id == "VENV" ? m.Instruments[ins].VolumeEnv : m.Instruments[ins].PanEnv;
+                            env.Ticks.Clear(); env.Values.Clear();
+                            DbmEnvelope(d, q, env, id == "PENV", (version >> 8) >= 3);
+                        }
+                        break;
+                    }
+            }
+        }
+        foreach (var s in m.Samples) XmReader.FixLoop(s);
+        return m;
+    }
+
+    // ================================================================ GDM · General Digital Music (libxmp gdm_load.c)
+
+    private static void GdmEffect(ref ExtCell c, int fxt, int fxp)
+    {
+        int h = fxp >> 4, l = fxp & 15;
+        switch (fxt)
+        {
+            case 0x00: return;
+            case 0x08: Fx(ref c, 0x1D, fxp); return;   // 떨림 (tremor)
+            case 0x0E:
+                switch (h)
+                {
+                    case 0x8: Fx(ref c, 0x21, 0x10 | l); return;   // 아주 잔 포르타
+                    case 0x9: Fx(ref c, 0x21, 0x20 | l); return;
+                }
+                Fx(ref c, FX_EXTENDED, fxp); return;
+            case 0x0F: Fx(ref c, 0xA3, fxp); return;
+            case 0x10: Fx(ref c, 0xB4, fxp); return;
+            case 0x11: return;
+            case 0x12: Fx(ref c, FX_MULTI_RETRIG, fxp); return;
+            case 0x13: Fx(ref c, FX_GLOBALVOL, fxp); return;
+            case 0x14: Fx(ref c, FX_FINE_VIBRATO, fxp); return;
+            case 0x1E: if (h == 0x8) Fx(ref c, FX_EXTENDED, fxp); return;
+            case 0x1F: Fx(ref c, 0xAB, fxp); return;
+        }
+        if (fxt <= 0x0D) Fx(ref c, fxt, fxp);
+    }
+
+    private static ExtModule Gdm(byte[] d)
+    {
+        int vmaj = d[75], vmin = d[76], tracker = U16(d, 77), tmaj = d[79], tmin = d[80];
+        var m = NewModule("GDM " + vmaj + "." + vmin.ToString("00") + (tracker == 0 ? " (2GDM " : " (tracker ") + tmaj + "." + tmin.ToString("00") + ")", 1);
+        m.Title = ExtModule.Text(d, 4, 32);
+        for (int i = 0; i < 32; i++)
+        {
+            int pm = d[81 + i];
+            if (pm == 255) { pm = 8; m.ChannelMuted[i] = true; }
+            else if (pm == 16) pm = 8;
+            m.ChannelPan[i] = Pan(Math.Max(0, Math.Min(255, 0x80 + (pm - 8) * 16)));
+        }
+        m.GlobalVolume = Math.Min(128, d[113] * 2);
+        m.Speed = Math.Max(1, (int)d[114]); m.Tempo = Math.Max(32, (int)d[115]);
+        int ordOfs = U32(d, 118), len = d[122] + 1, patOfs = U32(d, 123), nPat = d[127] + 1, insOfs = U32(d, 128), smpOfs = U32(d, 132), nIns = d[136] + 1;
+        for (int i = 0; i < len; i++) m.Orders.Add(U8(d, ordOfs + i));
+        var lens = new int[nIns];
+        for (int i = 0, q = insOfs; i < nIns; i++, q += 62)
+        {
+            var s = new ExtSample { Name = ExtModule.Text(d, q, 32), FileName = ExtModule.Text(d, q + 32, 12) };
+            int l = U32(d, q + 45), ls = U32(d, q + 49), le = U32(d, q + 53), flg = U8(d, q + 57), c4 = U16(d, q + 58), vol = U8(d, q + 60), pan = U8(d, q + 61);
+            s.Volume = Math.Min(64, vol);
+            s.Pan = pan > 15 ? -1 : Pan(0x80 + (pan - 8) * 16);
+            s.C5Speed = c4 > 0 ? c4 * 2.0 : C5();
+            s.Loop = (flg & 1) != 0;
+            s.Is16Bit = (flg & 2) != 0;
+            if (s.Is16Bit) { l >>= 1; ls >>= 1; le >>= 1; }
+            s.LoopStart = ls; s.LoopEnd = le;
+            lens[i] = l;
+            m.Samples.Add(s);
+        }
+        // 채널 수: 패턴을 먼저 훑음
+        int chn = 1;
+        for (int i = 0, q = patOfs; i < nPat && q + 2 <= d.Length; i++)
+        {
+            int plen = U16(d, q) - 2, e = q + 2;
+            int end = Math.Min(d.Length, e + Math.Max(0, plen));
+            while (e < end)
+            {
+                int c = d[e++];
+                if (c == 0) continue;
+                chn = Math.Max(chn, (c & 0x1F) + 1);
+                if ((c & 0x20) != 0) e += 2;
+                if ((c & 0x40) != 0) { int k; do { k = U8(d, e++); if ((k & 0xC0) != 0xC0) e++; } while ((k & 0x20) != 0 && e < end); }
+            }
+            q = end;
+        }
+        m.Channels = Math.Min(ExtModule.MaxChannels, chn);
+        for (int i = 0, q = patOfs; i < nPat; i++)
+        {
+            var pat = new ExtPattern(64, m.Channels);
+            int plen = U16(d, q) - 2, e = q + 2, r = 0;
+            int end = Math.Min(d.Length, e + Math.Max(0, plen));
+            while (e < end)
+            {
+                int c = d[e++];
+                if (c == 0) { r++; continue; }
+                var cell = r < 64 ? pat[r, c & 0x1F] : new ExtCell();
+                if ((c & 0x20) != 0)
+                {
+                    int k = U8(d, e), ins = U8(d, e + 1); e += 2;
+                    cell.Note = k != 0 ? Note(12 + 12 * ((k & 0x7F) >> 4) + (k & 15)) : ExtModule.NoteNone;
+                    cell.Instrument = (byte)ins;
+                }
+                if ((c & 0x40) != 0)
+                {
+                    int k;
+                    do
+                    {
+                        k = U8(d, e++);
+                        int kind = (k & 0xC0) >> 6;
+                        if (kind != 3) { int prm = U8(d, e++); if (kind <= 1) GdmEffect(ref cell, k & 0x1F, prm); }
+                    } while ((k & 0x20) != 0 && e < end);
+                }
+                if (r < 64) pat[r, c & 0x1F] = cell;
+            }
+            q = end;
+            m.Patterns.Add(pat);
+        }
+        int sp = smpOfs;
+        for (int i = 0; i < nIns; i++) m.Samples[i].Data = SampleData(d, ref sp, lens[i], m.Samples[i].Is16Bit, SampleFlags.Unsigned);
         OneInstrumentPerSample(m);
         return m;
     }

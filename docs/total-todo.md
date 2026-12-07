@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.37** (`Directory.Build.props`).
+- 마지막 버전: **v2.5.38** (`Directory.Build.props`).
 - hoot 재생 안 됨: **455** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37).
-- **다음 할 일: P2 m-3b** (OKT · AMF · DBM · GDM), 그다음 m-3c MED (MMD0~3 · MED2~4).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38).
+- **다음 할 일: P2 m-3c** MED (MMD0~3 · MED2~4) — 끝나면 P2 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,11 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### m-3b — OKT · AMF · DBM · GDM (v2.5.38) 끝
+- 같은 `XmpLoaders`에 더함: okt · amf · dbm · gdm 로더 (IFF 덩이 OKT · DBM = id + 크기 BE32).
+- OKT: CMOD 나눈 채널 (4 → 최대 8), 7bit 표본 (방식 0 · 2)은 ×2, 효과 표 (아르페지오 3 · 4 · 5 → XM 0xx, 음 미끄럼은 버림). AMF: 트랙 표 (0 = 빈 트랙) → 패턴, 1.0 초기판 (되풀이 끝 없음) 검사. DBM: 악기 → 표본 (악기마다 KeySample), 볼륨 · 팬 봉투 (DBM 3은 팬 ÷ 4 + 32), 32bit 표본은 건너뜀. GDM: 채널 수 = 패턴 훑기, S3M식 잔 미끄럼은 XM E1x · E2x · X1x · X2x.
+- SelfTest `xmp`에 형식마다 손으로 만든 파일 (C-4 → 261Hz) 넷 더함.
 
 ### m-3a — MTM · 669 · ULT · FAR · PTM (v2.5.37) 끝
 - `Formats/XmpLoaders.cs`: libxmp `src/loaders` (MIT)의 mtm · 669 · ult · far · ptm 로더를 옮겨 `ExtModule` (XM 모델, IsIt = false, `Kind` = 형식 이름, Amiga 미끄럼)로. 표본마다 악기 하나.

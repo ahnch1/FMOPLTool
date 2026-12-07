@@ -133,6 +133,28 @@ public static class HootPc88Tests
                     eL.Titles[0].Code.ToString("X8") + " vs " + eL.Titles[1].Code.ToString("X8"));
             }
         }
+        // v2.5.26~: pc88 starship (옛 hoot 이름, init_pc E000h), konami snatcher (= pc88 opna 판, 곡 코드 16비트 = 그림 안 자리), pc80sr opn (Xanadu, PC-88 hoot 포트)
+        foreach (var arc in new[] { "starship", "snatcher", "xanadu_80sr" })
+        {
+            string zip = Path.Combine(folder, arc + ".zip");
+            if (!File.Exists(zip)) { Console.WriteLine("SKIP  hoot pc88 " + arc + " (zip not found)"); continue; }
+            string dir = ZipFolder.Extract(zip);
+            var e = Directory.GetFiles(dir, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => arc == "xanadu_80sr" ? x.Driver == "pc80sr" : HootPc88.OldType(x.Driver, x.Type) == arc);
+            if (e == null) { check("hoot pc88 " + arc + ": .hoot entry", false, "none"); continue; }
+            var list = e.Titles.Where(t => arc != "xanadu_80sr" || t.Item1 < 0xFD).ToList();   // xanadu_80sr FDh~FFh = 음량 · 토글 명령 (곡 아님)
+            bool songs = Environment.GetEnvironmentVariable("HOOT_SONGS") != null;
+            var silent = new List<string>();
+            string firstNote = "";
+            foreach (var (code, title) in list)
+            {
+                var mr = Measure(e, dir, code, 6);
+                if (songs) Console.WriteLine("  " + arc + " 0x" + code.ToString("X4") + " " + mr.note + " | " + title);
+                if (!mr.sound) { silent.Add(code.ToString("X4")); if (firstNote.Length == 0) firstNote = " (" + mr.cause + ": " + mr.note + ")"; }
+            }
+            int ok = list.Count - silent.Count;
+            check("hoot pc88 " + arc + " (" + e.Driver + " " + e.Type + "): songs make sound", HootArchive.Playable(e.Driver, e.Type) && ok >= 0.8 * list.Count,
+                ok + " / " + list.Count + (silent.Count > 0 ? ", silent " + string.Join(" ", silent.Take(8)) + firstNote : ""));
+        }
         // hoot oldfalcom.cpp 규약 (xanadu · xanadu2 · asteka2): 곡마다 prog · 주소 표 · OUT 02h bgm
         foreach (var (arc, need) in new[] { ("xana_88", 0.8), ("xana2_88", 0.8), ("asteka2", 0.8) })   // asteka2 0200 (SOUND prog)는 2001년 표에 없음
         {

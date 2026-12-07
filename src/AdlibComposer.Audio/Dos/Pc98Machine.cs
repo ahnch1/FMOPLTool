@@ -24,7 +24,10 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
 
     /// <summary>사운드 보드: 없음 · 26K (OPN) · 86 (OPNA) · PC-98용 Sound Blaster 16 (OPL3 20D2h · 21D2h · 22D2h · 23D2h, OPN 없음).</summary>
     /// SB16 포트 = 20D2h + (SB 오프셋 × 100h): OPL3 0~3, 믹서 4 · 5, DSP 리셋 6 · 읽기 A · 쓰기 C · 상태 E, 그리고 81D2h (bit6 = 0 → 있음). PCM DMA는 없음.
-    public enum Board { None, Opn, Opna, Sb16 }
+    /// AMD-98 (v2.5.26~): AY-3-8910 × 3 — 1 · 2번 = 주소 D8h · D9h, 데이터 DAh · DBh (위 바이트 00h 또는 38h), 3번 = 1번 포트 B (R15) = 데이터 버스 · 2번 포트 B = BDIR · BC1 (3 = 주소, 1 = 쓰기),
+    /// 8253 타이머 DCh (카운터) · DEh (제어) → IRQ3 (벡터 0Bh). 칩 쓰기는 기록 종류 5 (레지스터 = 칩 × 16 + R).
+    /// Sound Orchestra (v2.5.26~): OPN (188h · 18Ah) + YM3812 (18Ch 주소 · 상태, 18Eh 데이터). YM3812 쓰기는 기록 종류 6.
+    public enum Board { None, Opn, Opna, Sb16, Amd98, SoundOrchestra }
 
     // ------------------------------------------------------------ OPL3 (PC-98 Sound Blaster 16)
 
@@ -50,7 +53,7 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
                     return;
             }
         }
-        Log.Add((Cpu.Cycles, port, reg & 0xFF, v));
+        Log.Add((Cpu.Cycles, Sound == Board.SoundOrchestra ? 6 : port, reg & 0xFF, v));
     }
 
     /// <summary>OPL3 상태: 타이머가 넘쳤으면 bit6 (T1) · bit5 (T2) + bit7 (드라이버의 OPL 찾기용, IRQ는 내지 않음).</summary>
@@ -210,7 +213,52 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
         int rw = (v >> 4) & 3;
         if (rw == 0) { c.LatchValue = PitCount(c); c.Latched = true; return; }
         c.Rw = rw; c.Mode = (v >> 1) & 7; c.LowNext = true; c.Running = false;
-        if (ch == 0) nextTimer0 = long.MaxValue;
+        // AMD-98 판 (relics98): 제어만 쓰고 카운터는 IRQ0 처리기에서 넣는다 — hoot에서는 그 전 값으로 계속 돈다
+        if (ch == 0) nextTimer0 = Sound == Board.Amd98 && (c.Mode & 3) >= 2 ? Cpu.Cycles + Math.Max(1, PitTicksToCycles(c.Reload)) : long.MaxValue;
+    }
+
+    // ------------------------------------------------------------ AMD-98 (AY-3-8910 × 3 + 8253)
+
+    /// <summary>AMD-98의 AY 클럭 · 8253 클럭 (Hz, 1.9968MHz로 둠).</summary>
+    public const double Amd98Clock = 1996800;
+    private readonly int[] amdAddr = new int[3];
+    private readonly byte[] amdRegs = new byte[48];
+    private int amdStrobe;
+    private readonly Counter amdPit = new Counter();
+    private long nextAmd = long.MaxValue;
+    private long AmdPeriod { get { return Math.Max(1, (long)(amdPit.Reload * CpuHz / Amd98Clock)); } }
+
+    private void AmdWrite(int chip, int reg, int v)
+    {
+        reg &= 15;
+        amdRegs[chip * 16 + reg] = (byte)v;
+        if (reg < 14) Log.Add((Cpu.Cycles, 5, chip * 16 + reg, v));
+        if (chip == 1 && reg == 15)
+        {
+            int prev = amdStrobe; amdStrobe = v;
+            int bus = amdRegs[15];
+            if ((v & 3) == 3) amdAddr[2] = bus & 15;
+            else if ((v & 3) == 1 && (prev & 3) != 1) AmdWrite(2, amdAddr[2], bus);
+        }
+    }
+
+    private void AmdPitWrite(int v)
+    {
+        var c = amdPit;
+        if (c.Rw == 1) c.Reload = v;
+        else if (c.Rw == 2) c.Reload = v << 8;
+        else if (c.LowNext) { c.WriteLow = v; c.LowNext = false; return; }
+        else { c.Reload = c.WriteLow | (v << 8); c.LowNext = true; }
+        if (c.Reload == 0) c.Reload = 0x10000;
+        nextAmd = Cpu.Cycles + AmdPeriod;
+    }
+
+    private void AmdPitControl(int v)
+    {
+        int rw = (v >> 4) & 3;
+        if (rw == 0) return;
+        amdPit.Rw = rw; amdPit.Mode = (v >> 1) & 7; amdPit.LowNext = true;
+        nextAmd = long.MaxValue;
     }
 
     // ------------------------------------------------------------ OPN / OPNA
@@ -502,7 +550,8 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
             case 0x73: case 0x3FDB: return (byte)PitRead(1);
             case 0x75: case 0x3FDD: return (byte)PitRead(2);
             case 0x60: case 0xA0: return (byte)(0x04 | (InVsync ? 0x20 : 0) | (InHblank ? 0x40 : 0));   // GDC 상태: FIFO 빔, 수직 귀선, 수평 귀선 (24.83kHz)
-            case 0x31: case 0x33: case 0x35: return 0x00;
+            case 0x33: return (byte)(Sound == Board.SoundOrchestra ? 0x08 : 0x00);   // valis298 VIS: bit3 = 0이면 멈춤 길로 (Sound Orchestra 판만 1)
+            case 0x31: case 0x35: return 0x00;
             case 0xE0D0: return MpuPresent ? (byte)Mpu.ReadData() : (byte)0xFF;
             case 0xE0D2: return MpuPresent ? (byte)Mpu.ReadStatus() : (byte)0xFF;
             case 0x42: return 0xDF;   // 프린터 8255 포트 B: bit5 = 0 → 5 · 10MHz 계열 (PIT 2.4576MHz)
@@ -520,6 +569,11 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
             if (port >= 0x7D2) return genericParams[port - 0x7D2];
             return 0;
         }
+        if (Sound == Board.Amd98 && ((port >> 8) == 0 || (port >> 8) == 0x38))
+        {
+            if ((port & 0xFF) == 0xDA) return amdRegs[amdAddr[0]];
+            if ((port & 0xFF) == 0xDB) return amdRegs[16 + amdAddr[1]];
+        }
         if (Sound == Board.Sb16)
         {
             switch (port)
@@ -533,7 +587,9 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
                 case 0x81D2: return 0x00;                                                         // bit6 = 0: 카드 있음 (드라이버의 찾기)
             }
         }
-        if (Sound == Board.Opn || Sound == Board.Opna)
+        if (Sound == Board.SoundOrchestra && port == 0x18C) return (byte)OplStatus();
+        if (Sound == Board.SoundOrchestra && port == 0x18E) return 0xFF;
+        if (Sound == Board.Opn || Sound == Board.Opna || Sound == Board.SoundOrchestra)
         {
             switch (port)
             {
@@ -599,6 +655,18 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
             else if (port >= 0x7D2) genericParams[port - 0x7D2] = value;
             return;
         }
+        if (Sound == Board.Amd98 && ((port >> 8) == 0 || (port >> 8) == 0x38))
+        {
+            switch (port & 0xFF)
+            {
+                case 0xD8: amdAddr[0] = v & 15; return;
+                case 0xD9: amdAddr[1] = v & 15; return;
+                case 0xDA: AmdWrite(0, amdAddr[0], v); return;
+                case 0xDB: AmdWrite(1, amdAddr[1], v); return;
+                case 0xDC: AmdPitWrite(v); return;
+                case 0xDE: AmdPitControl(v); return;
+            }
+        }
         if (Sound == Board.Sb16)
         {
             switch (port)
@@ -618,7 +686,9 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
                     return;
             }
         }
-        if (Sound == Board.Opn || Sound == Board.Opna)
+        if (Sound == Board.SoundOrchestra && port == 0x18C) { oplAddr0 = v; return; }
+        if (Sound == Board.SoundOrchestra && port == 0x18E) { OplWrite(0, oplAddr0, v); return; }
+        if (Sound == Board.Opn || Sound == Board.Opna || Sound == Board.SoundOrchestra)
         {
             switch (port)
             {
@@ -653,7 +723,7 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
         else if (nextMouse == long.MaxValue) nextMouse = Cpu.Cycles + MousePeriod;
     }
 
-    private long NextEvent { get { return Math.Min(Math.Min(Math.Min(Math.Min(nextTimer0, nextVsync), Math.Min(nextTimerA, nextTimerB)), nextMouse), nextMpu); } }
+    private long NextEvent { get { return Math.Min(Math.Min(Math.Min(Math.Min(Math.Min(nextTimer0, nextVsync), Math.Min(nextTimerA, nextTimerB)), nextMouse), nextMpu), nextAmd); } }
     // ------------------------------------------------------------ MPU 클럭 · 인터럽트
 
     private long nextMpu = long.MaxValue;
@@ -704,6 +774,7 @@ public sealed class Pc98Machine : DosMachine, IHootMachine
             if (now >= nextTimerA) { TimerOverflow(0); nextTimerA += TimerAPeriod; }
             if (now >= nextTimerB) { TimerOverflow(1); nextTimerB += TimerBPeriod; }
             if (now >= nextMouse) { RaiseIrq(13); nextMouse += MousePeriod; }
+            if (now >= nextAmd) { RaiseIrq(3); nextAmd = amdPit.Mode == 0 ? long.MaxValue : nextAmd + AmdPeriod; }
             if (Mpu.Running) { if (nextMpu == long.MaxValue) nextMpu = now + MpuPeriod; }
             else nextMpu = long.MaxValue;
             if (now >= nextMpu) { Mpu.Clock(); nextMpu += MpuPeriod; }

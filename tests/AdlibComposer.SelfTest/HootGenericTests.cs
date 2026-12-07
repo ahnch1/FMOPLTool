@@ -89,7 +89,7 @@ public static class HootGenericTests
             File.WriteAllText(Path.Combine(root, "xml_new", "gen.xml"), xml, new UTF8Encoding(true));
 
             check("hoot PC-98generic: pc98vx · pc98 FM entries are playable, also as MIDI versions",
-                HootArchive.Playable("pc98vx", "opn") && HootArchive.Playable("pc98", "86") && HootArchive.Playable("pc98vx", "beep") && !HootArchive.Playable("pc98vx", "amd98") && HootArchive.MidiPlayable("pc98vx"), "");
+                HootArchive.Playable("pc98vx", "opn") && HootArchive.Playable("pc98", "86") && HootArchive.Playable("pc98vx", "beep") && HootArchive.Playable("pc98vx", "amd98") && !HootArchive.Playable("pc98dos", "amd98") && HootArchive.Playable("pc98vx", "soundorchestra") && HootArchive.MidiPlayable("pc98vx"), "");
             string dir = ZipFolder.Extract(zip);
             var hoots = Directory.GetFiles(dir, "*" + HootArchive.Extension).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             check("hoot PC-98generic: unzipping writes a .hoot for each pc98vx / pc98 entry", hoots.Length == 2, string.Join(", ", hoots.Select(Path.GetFileName)));
@@ -170,7 +170,9 @@ public static class HootGenericTests
         try
         {
             ZipFolder.CacheBase = root;
-            foreach (var (zipName, driver, type, label) in new[] { ("dodoki05_98", "pc98vx", "opn", "D.O. DokiDoki Disk 5 (DOFMD, YM2203)"), ("lmspb_98", "pc98vx", "opna", "Lord Monarch (YM2608, 7D0h 10h)"), ("lodrun98", "pc98", "opn", "Lode Runner (pc98, auto EOI)") })
+            foreach (var (zipName, driver, type, label) in new[] { ("dodoki05_98", "pc98vx", "opn", "D.O. DokiDoki Disk 5 (DOFMD, YM2203)"), ("lmspb_98", "pc98vx", "opna", "Lord Monarch (YM2608, 7D0h 10h)"), ("lodrun98", "pc98", "opn", "Lode Runner (pc98, auto EOI)"),
+                ("mv1_98", "pc98vx", "amd98", "Marchen Veil I (AMD-98 AY × 3, 8253 IRQ3)"), ("relics98", "pc98vx", "amd98", "Relics (AMD-98 D8h~DBh, PIT 0 free-run)"),
+                ("alba2_98", "pc98vx", "soundorchestra", "Albatross 2 (Sound Orchestra OPN + YM3812 18Ch)"), ("valis298", "pc98vx", "soundorchestra", "Valis 2 (Sound Orchestra, port 33h bit3)") })
             {
                 string zip = Path.Combine(pc98, zipName + ".zip");
                 if (!File.Exists(zip)) { Console.WriteLine("SKIP  real hoot " + zipName + " (zip not found)"); continue; }
@@ -178,7 +180,8 @@ public static class HootGenericTests
                 string hp = Directory.GetFiles(dir, "*" + HootArchive.Extension).FirstOrDefault(h => { var e = HootArchive.Load(h); return e.Driver == driver && e.Type == type && !HootPc98.IsMidiEntry(e); });
                 if (hp == null) { check("Real hoot " + driver + ": " + label + " has a .hoot entry", false, "none"); continue; }
                 var entry = HootArchive.Load(hp);
-                var music = ChipSongs.Tracks(hp).Where((t, i) => entry.Roms.Any(r => r.Type == "bgm" && r.Offset == (entry.Titles[i].Code & 0xFFFF))).Take(2).ToList();
+                bool hasBgm = entry.Roms.Any(r => r.Type == "bgm");
+                var music = ChipSongs.Tracks(hp).Where((t, i) => !hasBgm || entry.Roms.Any(r => r.Type == "bgm" && r.Offset == (entry.Titles[i].Code & 0xFFFF))).Skip(zipName == "valis298" ? 1 : 0).Take(2).ToList();   // valis298 첫 곡 = 처음 4초가 조용한 도입
                 var sw = Stopwatch.StartNew();
                 double[] rms = new double[2];
                 for (int k = 0; k < Math.Min(2, music.Count); k++)

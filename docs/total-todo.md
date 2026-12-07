@@ -6,11 +6,11 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.25** (`Directory.Build.props`).
-- hoot 재생 안 됨: **492** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김).
-- **다음 할 일: U2-c PC-98 amd98 · rashin · burai · soundorchestra, PC-88 4** (total-plan 2절 P1 표). 그 뒤 U2-d → … (P1 표 순서).
-- 짬이 나면: msx dq1 · dq2 (U2-b 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
+- 마지막 버전: **v2.5.26** (`Directory.Build.props`).
+- hoot 재생 안 됨: **481** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김).
+- **다음 할 일: U2-d** (total-plan 2절 P1 표). 그 뒤 … (P1 표 순서).
+- 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
 
@@ -51,6 +51,16 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U2-c — PC-98 · PC-88 (v2.5.26) 끝 (rashin · burai · Dome · Laptick 남김)
+- **pc98vx amd98 5** (relics98 × 2 · zone_98 · mv1_98 · mv2_98): `Pc98Machine.Board.Amd98` — AY-3-8910 × 3 (1.9968MHz로 둠, `Chips/PsgTriple`). 포트는 위 바이트 00h (relics) · 38h (zone · mv1) 모두: D8h · D9h = 1 · 2번 주소, DAh · DBh = 자료 (읽기 = 레지스터). 3번은 1번 포트 B (R15) = 자료 버스, 2번 포트 B = BDIR · BC1 (43h = 주소 잡기, 41h = 쓰기, 40h = 쉼). 8253 DEh 제어 (B6h) · DCh 카운터 (3E80h) → IRQ3 (INT 0Bh). 칩 쓰기 = 기록 종류 5 (칩 × 16 + R).
+  relics: 8253 0번에 제어 (36h)만 쓰고 카운터는 IRQ0 처리기에서 4000h를 넣음 → Amd98 판만 제어 뒤에도 그 전 값으로 계속 (hoot 동작). mv2_98은 zip의 코드 파일 이름이 PROG가 아니라 「完成」이라 빠짐 (YM2203 판도 같음).
+- **pc98vx soundorchestra 3** (valis298 · alba2_98 · zan98): `Board.SoundOrchestra` = OPN 188h · 18Ah + YM3812 18Ch (주소 · 상태) · 18Eh (자료), 기록 종류 6, 칩 = `Chips/ChipStack` (OPN + OPL2, 둘째 칩 선형 보간). valis298 VIS는 IN 33h bit3 = 0이면 멈춤 길 (JZ $)로 → Sound Orchestra 판만 33h = 08h.
+- **pc88 starship 1 · konami snatcher 1 · pc80sr opn 1**: 2001년 hoot 소스 (starship.cpp · snatcher.cpp)대로 하려 했으나 지금 zip의 PATCH는 hoot 포트 (IN 00h · OUT 01h) 판 → `HootPc88` 그대로. starship = init_pc 없으면 E000h (bgm → 4000h). konami snatcher = pc88 opna 항목과 같은 판: init_pc 4000h · mdata 0h · 3000h, bgm offset = 그림 안 바이트 자리 (MUSIC 0h · MUSIC2 E000h), 곡 코드 16비트 → code << 8 (123곡). pc80sr opn (Xanadu PC-8001mkIISR) = pc88 hoot 포트 그대로 (FDh~FFh = 음량 · 토글 명령).
+- **남김 pc98 rashin 5 · burai 1**: 코드 파일 = AL 기능 번호 (0~6) 받고 IRET로 끝나는 끼어들기 처리기 (기능 0 = ES:AX · BX · CX 주소 돌려줌), bootcs · funcvect 옵션 없음 → hoot.exe 안의 rashin · burai 드라이버가 부르는 법을 x86 역어셈블로 찾아야 함.
+- **남김 pc98dos amd98 Dome**: MUSIC.COM은 AMD-98 포트를 안 쓰고 OPN 188h의 SSG 포트 B (R15) bit6 · 7로 칩을 고르는 판 → hoot의 이 규약을 더 봐야 함. **pc88 8801-10 Laptick**: 드라이버가 AY를 (6B7Eh) 포트 (A0h · A1h)로, RTC (E6h ← 1)로 박자 — RTC를 켜도 곡 시작 뒤 AY 쓰기가 없음 (PATCH2 곡 표 = HL · DE · BC 값, 부를 곳 모름).
+- `HootArchive.Mark` `.fmopl_hoot70` → `74`.
+- 492 → 481. (`docs/hoot-unplayable.py`가 `(d == "X" && t == ...)` 조건을 그 드라이버만으로 읽게 고침 — 전엔 pc98dos amd98도 됨으로 셌음)
 
 ### U2-b — 작은 가정용 (v2.5.25) 끝 (dq1 · dq2 남김)
 - **nichibutsu myvision 4** (새 `HootMyVision`, `--test hootmv`): hoot.exe 파일 오프셋 40EAB0h에 표 4줄 (10h바이트: CRC32 (롬 0000h~5FFFh, 빈 곳 0 — gomoku 16KB도 24KB로 셈) · play 주소 · 길이 10h · 시작 코드 포인터). 시작 코드 +00h init (게임 부팅 0044h와 같은 `LD A,FFh · LD (A7A0h),A · CALL 4800h · CALL 0347h`), +0Ch 요청 `LD (A7A0h),A`. 4800h = 소리 드라이버 틱 (IRQ가 부름). 시작 코드는 롬 밖 6000h에, 스택 A3E0h (게임과 같음).

@@ -16,6 +16,8 @@ namespace AdlibComposer.Audio;
 /// OUT 01h,n = bgm n을 mdata_addr에 (mdata_size까지 0, mfile_size까지) + voice n을 vdata_addr에 (vdata_size · vfile_size), IN 80h = 곡 코드 맨 위 바이트 (음색 묶음 등).</para>
 /// <para>순서: rom code · binary를 놓고 init_pc(없으면 0)부터 돌려 명령을 기다리게 한 뒤 재생 → 180초를 칩 쓰기 VGM으로 미리 렌더.
 /// 아직 없음: adpcm rom (OPNA ADPCM 메모리), file · shell (디스크 BASIC), use_n88rom (N88-BASIC ROM).</para>
+/// <para>hoot 2001년판 드라이버 이름의 항목 (v2.5.26~, <see cref="OldType"/>): 지금 zip의 PATCH는 hoot 포트를 쓴다 — pc88 starship = init_pc 없으면 E000h (bgm n → 4000h),
+/// konami snatcher = pc88 opna 항목과 같은 판 (init_pc 4000h, mdata 0h · 3000h, bgm offset = 그림 안 바이트 자리 (MUSIC 0h · MUSIC2 E000h), 곡 코드 16비트 = 그 그림 안 자리 → pc88 opna의 code &lt;&lt; 8).</para>
 /// </summary>
 public static class HootPc88
 {
@@ -35,16 +37,18 @@ public static class HootPc88
         // hoot 옵션 baseclock = "Z80 execute base clock (MHz)" — 없으면 8MHz (hoot 20050924 "4MHzモードをサポート", 목록에 있는 값은 모두 4)
         int mhz = e.Option("baseclock", 0);
         string falcom = FalcomType(e.Type);
+        string old = OldType(e.Driver, e.Type);
         int mul = mhz > 0 ? Math.Max(1, mhz / 4) : falcom != null ? 1 : e.Option("clock_mul", e.Option("clockmul", 2));   // 옛 팔콤 = hoot oldfalcom.cpp 4MHz
         var m = new Machine(mul >= 2 ? 2 : 1)
         {
-            Opna = e.Type.Equals("opna", StringComparison.OrdinalIgnoreCase) || e.Type.Equals("generic", StringComparison.OrdinalIgnoreCase),
+            Opna = e.Type.Equals("opna", StringComparison.OrdinalIgnoreCase) || e.Type.Equals("generic", StringComparison.OrdinalIgnoreCase) || old == "snatcher",
             Falcom = falcom,
+            Old = old,
             Rtc = e.Option("use_rtc", 0) != 0,
             Vrtc = e.Option("use_vrtc", 0) != 0,
-            DataAddr = e.Option("mdata_addr", 0x4000) & 0xFFFF,   // 없으면 4000h (laplace · urusei: 드라이버가 4000h에서 읽음), 0도 주소 (cdtakara)
-            DataSize = Math.Max(0, e.Option("mdata_size", 0)),
-            FileSize = Math.Max(0, e.Option("mfile_size", 0)),
+            DataAddr = e.Option("mdata_addr", old == "snatcher" ? 0 : 0x4000) & 0xFFFF,   // 없으면 4000h (laplace · urusei: 드라이버가 4000h에서 읽음), 0도 주소 (cdtakara)
+            DataSize = Math.Max(0, e.Option("mdata_size", old == "snatcher" ? 0x3000 : 0)),
+            FileSize = Math.Max(0, e.Option("mfile_size", old == "snatcher" ? 0x11000 : 0)),
             VoiceAddr = e.Options.ContainsKey("vdata_addr") ? e.Option("vdata_addr", 0) & 0xFFFF : -1,
             VoiceSize = Math.Max(0, e.Option("vdata_size", 0)),
             VoiceFileSize = Math.Max(0, e.Option("vfile_size", 0)),
@@ -60,6 +64,14 @@ public static class HootPc88
                         var d = file(text);
                         if (d == null) { m.Missing.Add(text); break; }
                         m.Put((int)off, d);
+                        break;
+                    }
+                case "bgm" when old == "snatcher":
+                    {
+                        // 한 그림 (E000h + 3000h) 안 offset 자리 = pc88 opna 항목의 bgm 0 (mfile_size E000h) · 1을 이어 붙인 것
+                        var d = file(text);
+                        if (d == null) { m.Missing.Add(text); break; }
+                        for (int i = 0; i < d.Length && off + i < m.OldBgm.Length; i++) m.OldBgm[(int)off + i] = d[i];
                         break;
                     }
                 case "binary":
@@ -87,11 +99,20 @@ public static class HootPc88
             if (d == null && m.Missing.Count < 64) m.Missing.Add(name);
             return d;
         }
-        m.Bgm = n => FileOf(bgm, n);
+        m.Bgm = old == "snatcher" ? (n => n == 0 ? m.OldBgm : null) : n => FileOf(bgm, n);
         m.Voice = n => FileOf(voice, n);
-        m.Start(e.Option("init_pc", falcom != null ? 0xE000 : 0) & 0xFFFF);
+        m.Start(e.Option("init_pc", falcom != null || old == "starship" ? 0xE000 : old == "snatcher" ? 0x4000 : 0) & 0xFFFF);
         m.Run((long)(m.CpuHz * 3), untilWaiting: true);
         return m;
+    }
+
+    /// <summary>hoot 2001년판 드라이버 이름의 형식 (pc88 starship · konami snatcher; 지금은 hoot 포트 PATCH), 아니면 null.</summary>
+    public static string OldType(string driver, string type)
+    {
+        string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
+        if (d == "pc88" && t == "starship") return "starship";
+        if (d == "konami" && t == "snatcher") return "snatcher";
+        return null;
     }
 
     /// <summary>hoot oldfalcom.cpp가 다루는 형식 (falcom romancia · xanadu · xanadu2 · asteka2), 아니면 null.</summary>
@@ -142,6 +163,10 @@ public static class HootPc88
         public bool Opna, Rtc, Vrtc;
         /// <summary>hoot oldfalcom.cpp 형식 (romancia · xanadu · xanadu2 · asteka2) 또는 null.</summary>
         public string Falcom;
+        /// <summary>hoot 2001년판 드라이버 이름의 형식 (starship · snatcher) 또는 null.</summary>
+        public string Old;
+        /// <summary>konami snatcher의 bgm 그림: MUSIC (0h) · MUSIC2 (E000h).</summary>
+        public readonly byte[] OldBgm = new byte[0x11000];
         public readonly Dictionary<int, byte[]> Progs = new Dictionary<int, byte[]>();
         private int falcomDrv;
         private bool falcomFoodEmpty;
@@ -192,6 +217,7 @@ public static class HootPc88
 
         public void Play(int songCode)
         {
+            if (Old == "snatcher") songCode = (songCode & 0xFFFF) << 8;   // 곡 코드 = 그림 안 자리 → IN 02h · 03h · Load 8~23비트
             if (Falcom != null) { FalcomPrepare(songCode); songCode &= 0xFF; }
             code = songCode;
             command = 1;

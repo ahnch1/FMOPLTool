@@ -17,10 +17,17 @@ CS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "src", "AdlibCompo
 src = open(CS, encoding="utf-8").read()
 body = src[src.index("public static bool Playable("):src.index("public static bool MidiPlayable")]
 rules = {}
+only = collections.defaultdict(set)   # (d == "X" && t == "Y") · (d == "X" && (t == "Y" || ...)) = 그 드라이버만 (v2.5.26~)
 for m in re.finditer(r'((?:case\s+"[^"]+":\s*)+)return(.*?);', body, re.S):
-    types = set(re.findall(r't == "([^"]+)"', m.group(2)))
+    expr = m.group(2)
+    for dm in re.finditer(r'\(d == "([^"]+)" && (\([^()]*\)|t == "[^"]+")\)', expr):
+        only[dm.group(1)] |= set(re.findall(r't == "([^"]+)"', dm.group(2)))
+    expr = re.sub(r'\(d == "([^"]+)" && (\([^()]*\)|t == "[^"]+")\)', '', expr)
+    types = set(re.findall(r't == "([^"]+)"', expr))
     for d in re.findall(r'"([^"]+)"', m.group(1)):
-        rules[d] = types
+        rules[d] = set(types)
+for d, ts in only.items():
+    rules.setdefault(d, set()).update(ts)
 # HootArchive.PsgBoard = { "드라이버/형식", ... } (v2.5.21~)
 # HootArchive.WsgMain도 같은 꼴 (v2.5.23~)
 for mp in re.finditer(r'(?:PsgBoard|WsgMain) = new HashSet<string>\s*\{(.*?)\}', src, re.S):

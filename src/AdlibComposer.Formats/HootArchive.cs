@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot70";
+    private const string Mark = ".fmopl_hoot74";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -38,12 +38,14 @@ public static class HootArchive
         if (WsgMain.Contains(d + "/" + t)) return true;
         switch (d)
         {
-            case "pc98dos": case "pc9821dos": case "pc88vados": case "pc98vx": case "pc98": case "pc88va": return t == "opn" || t == "opna" || t == "86" || t == "beep" || (d == "pc98dos" && t == "soundblaster16");
+            case "pc98dos": case "pc9821dos": case "pc88vados": case "pc98vx": case "pc98": case "pc88va": return t == "opn" || t == "opna" || t == "86" || t == "beep" || (d == "pc98vx" && (t == "amd98" || t == "soundorchestra")) || (d == "pc98dos" && t == "soundblaster16");
             case "pcatdos": return t == "adlib" || t == "soundblaster16" || t == "beep" || t == "gameblaster" || t == "tandy" || t == "ps1";   // ps1 = PS/1 SN76496 205h (v2.5.25~)
             case "snes": return t == "spc";
             case "msx": return t == "kss" || t == "generic" || t == "ds4"    // ds4 = hoot ds4.cpp (HootMsx)
                 || t == "ascii16";                                                                         // ASCII16 메가롬 카트리지 + 시작 코드 (HootMsx, v2.5.25~)
+            case "pc80sr": return t == "opn";   // PC-8001mkIISR (xanadu_80sr): PC-88 hoot 포트 그대로 (HootPc88, v2.5.26~)
             case "pc88": return t == "opn" || t == "opna" || t == "8801-11" || t == "generic"
+                || t == "starship"                                                                         // 옛 hoot starship.cpp 이름, 지금 PATCH = hoot 포트 (init_pc E000h, v2.5.26~)
                 || t == "romancia" || t == "xanadu" || t == "xanadu2" || t == "asteka2";   // hoot oldfalcom.cpp 규약 (HootPc88 Falcom)   // 8801-11 = OPN을 사운드 보드 II 포트 (A8h~) · generic = OPNA (옛 이름)
             case "x1": return t == "psg" || t == "opm" || t == "opn";   // opn = YM2203 보드 00E0h (HootX1, v2.5.25~)
             case "fm7": case "fm77av": return t == "generic";                                            // 6809 + PSG · OPN (HootFm7)
@@ -102,7 +104,8 @@ public static class HootArchive
             case "banpresto": return t == "dbz" || t == "ultraman"                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard 배치)
                 || t == "agallet" || t == "metmqstr" || t == "mazinger" || t == "macross2"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
                 || t == "godzilla" || t == "sdgndmps";                                                     // 세이부 사운드 + YM2151 (HootSeibu raiden2)
-            case "konami": return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger" || t == "rocnrope" || t == "hustler"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
+            case "konami": return t == "snatcher"   // PC-88 Snatcher (pc88 opna 판과 같은 것, 곡 코드 16비트 → HootPc88, v2.5.26~)
+                || t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger" || t == "rocnrope" || t == "hustler"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
                 || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors" || t == "blkpanther" || t == "flakattack" || t == "weclemans" || t == "gradius3" || t == "tmnt"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)
                 || t == "053260" || t == "glfgreat"   // Z80 + YM2151 + K053260 (HootKonami53260, glfgreat v2.5.20)
                 || t == "054539" || t == "054539x2" || t == "dadandan" || t == "gaiapolis" || t == "polycomm" || t == "prmrsocr"   // Z80 + (YM2151) + K054539 × 1~2 (HootKonami54539, 뒤 넷 v2.5.19)

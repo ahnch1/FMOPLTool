@@ -65,6 +65,8 @@ public static class HootPc98
             case "opn": return Pc98Machine.Board.Opn;
             case "opna": case "86": return Pc98Machine.Board.Opna;
             case "soundblaster16": return Pc98Machine.Board.Sb16;
+            case "amd98": return Pc98Machine.Board.Amd98;
+            case "soundorchestra": return Pc98Machine.Board.SoundOrchestra;
             default: return Pc98Machine.Board.None;
         }
     }
@@ -104,7 +106,7 @@ public static class HootPc98
     {
         if (IsPcAt(e)) { var c = CardOf(e); return "PC/AT (" + (c == PcAtMachine.Card.AdLib ? "OPL2" : c == PcAtMachine.Card.SoundBlaster16 ? "OPL3" : c == PcAtMachine.Card.GameBlaster ? "SAA1099 × 2" : c == PcAtMachine.Card.Tandy ? "SN76489" : c == PcAtMachine.Card.Ps1 ? "PS/1 SN76496" : "BEEP") + ")"; }
         var b = BoardOf(e);
-        return "PC-98" + (IsGeneric(e) ? "" : " DOS") + " (" + (b == Pc98Machine.Board.Opn ? "YM2203" : b == Pc98Machine.Board.Opna ? "YM2608" : b == Pc98Machine.Board.Sb16 ? "YMF262" : "BEEP") + ")";
+        return "PC-98" + (IsGeneric(e) ? "" : " DOS") + " (" + (b == Pc98Machine.Board.Opn ? "YM2203" : b == Pc98Machine.Board.Opna ? "YM2608" : b == Pc98Machine.Board.Sb16 ? "YMF262" : b == Pc98Machine.Board.Amd98 ? "AMD-98 AY-3-8910 × 3" : b == Pc98Machine.Board.SoundOrchestra ? "Sound Orchestra YM2203 + YM3812" : "BEEP") + ")";
     }
 
     /// <summary>"항목.hoot::n" → 곡 (길이만 든 VGM + 스스로 도는 기계 칩).</summary>
@@ -459,6 +461,8 @@ public class HootDosChip : ISoundChip, ISelfRunningChip
     public static ISoundChip ChipFor(Pc98Machine.Board board)
     {
         if (board == Pc98Machine.Board.Sb16) return new OplChip(true);
+        if (board == Pc98Machine.Board.Amd98) return new PsgTriple(3, Pc98Machine.Amd98Clock);
+        if (board == Pc98Machine.Board.SoundOrchestra) return new ChipStack(new OpnChip(OpnChip.Variant.Ym2203, Pc98Machine.OpnBaseClock), new OplChip(false));
         return OpnFor(board);
     }
 
@@ -519,6 +523,8 @@ public class HootDosChip : ISoundChip, ISelfRunningChip
             case 0: case 1: main?.Write(e.kind, e.reg, e.val); break;
             case 2: beep.Write(0, 2, e.val); if (e.val != 0) used |= 1 << FmCount; break;
             case 3: beep.Write(0, 0, e.val & 0xFF); beep.Write(0, 1, (e.val >> 8) & 0xFF); break;
+            case 5: main?.Write(e.reg >> 4, e.reg & 15, e.val); break;   // AMD-98: 칩 × 16 + R
+            case 6: main?.Write(2, e.reg, e.val); break;                 // Sound Orchestra YM3812 (ChipStack 둘째 칩)
         }
     }
 

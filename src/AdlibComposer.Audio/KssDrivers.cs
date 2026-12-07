@@ -10,16 +10,16 @@ using AdlibComposer.Formats;
 namespace AdlibComposer.Audio;
 
 /// <summary>
-/// MSX 음악 드라이버 곡 파일 → KSS 이미지 (<see cref="Kss"/>로 재생): MGS (MGSDRV) · BGM (勤労5号 Kinrou5) · MPK (MPK 1.03 / 1.06) · OPX (OPX4KSS).
+/// MSX 음악 드라이버 곡 파일 → KSS 이미지 (<see cref="Kss"/>로 재생): MGS (MGSDRV) · BGM (勤労5号 Kinrou5) · MPK (MPK 1.03 / 1.06) · OPX (OPX4KSS) · MBM (MoonBlaster 1.4, MBR143).
 /// 곡 파일 + 드라이버 바이너리 + 작은 init / play 틀을 libkss (<c>src/kss/*2kss.c</c>, ISC 라이선스, © Mitsutaka Okazaki)와 같은 자리에 놓는다.
-/// <para>드라이버 바이너리는 원작자의 저작물이라 (MGSDRV © Ain · GIGAMIX, Kinrou5 © Keiichi Kuroda, MPK © K-KAZ, OPX4KSS © Mikasen) 함께 배포하지 않는다:
-/// <c>resource\kssdrv</c> (또는 <c>resource</c>, <see cref="Folders"/>)에 직접 둔다 — 원래 파일 (mgsdrv.com · kinrou5.bin · mpk.bin · mpk103.bin · opx4kss.bin)
-/// 또는 libkss kss-drivers의 C 헤더 (mgsdrv.h · kinrou5.h · mpk106.h · mpk103.h · opx4kss.h, 바이트 배열 글) 그대로.</para>
+/// <para>드라이버 바이너리는 원작자의 저작물이라 (MGSDRV © Ain · GIGAMIX, Kinrou5 © Keiichi Kuroda, MPK © K-KAZ, OPX4KSS © Mikasen, MBR143 © Moonsoft) 함께 배포하지 않는다:
+/// <c>resource\kssdrv</c> (또는 <c>resource</c>, <see cref="Folders"/>)에 직접 둔다 — 원래 파일 (mgsdrv.com · kinrou5.bin · mpk.bin · mpk103.bin · opx4kss.bin · mbr143.001)
+/// 또는 libkss kss-drivers의 C 헤더 (mgsdrv.h · kinrou5.h · mpk106.h · mpk103.h · opx4kss.h · mbr143.h, 바이트 배열 글) 그대로.</para>
 /// <para>틀은 libkss 확장 I/O (40h · 41h · 42h)로 곡 끝 · 되풀이 횟수를 알린다 → 길이를 저절로 정함 (되풀이 2번 + 페이드, 끝나는 곡은 끝 + 1초, 알리지 않으면 2분).</para>
 /// </summary>
 public static class KssDrivers
 {
-    public static readonly string[] Extensions = { ".mgs", ".bgm", ".mpk", ".opx" };
+    public static readonly string[] Extensions = { ".mgs", ".bgm", ".mpk", ".opx", ".mbm" };
     public const double DetectSeconds = 600;
 
     /// <summary>드라이버를 찾을 폴더 (앞이 먼저). 기본 = 실행 폴더의 resource\kssdrv, resource.</summary>
@@ -29,7 +29,7 @@ public static class KssDrivers
         Path.Combine(AppContext.BaseDirectory, "resource"),
     };
 
-    public enum Driver { Mgsdrv, Kinrou5, Mpk106, Mpk103, Opx4kss }
+    public enum Driver { Mgsdrv, Kinrou5, Mpk106, Mpk103, Opx4kss, Mbr143 }
 
     /// <summary>드라이버마다 찾을 파일 이름 (앞이 먼저).</summary>
     public static string[] FileNames(Driver d)
@@ -40,6 +40,7 @@ public static class KssDrivers
             case Driver.Kinrou5: return new[] { "kinrou5.bin", "kinrou5.h" };
             case Driver.Mpk106: return new[] { "mpk.bin", "mpk106.bin", "mpk106.h" };
             case Driver.Mpk103: return new[] { "mpk103.bin", "mpk103.h" };
+            case Driver.Mbr143: return new[] { "mbr143.001", "mbr143.bin", "mbr143.h" };
             default: return new[] { "opx4kss.bin", "opx4kss.h" };
         }
     }
@@ -126,6 +127,7 @@ public static class KssDrivers
         if (ext == ".bgm") return Bgm(data);
         if (ext == ".mpk") return Mpk(data);
         if (ext == ".opx") return Opx(data);
+        if (ext == ".mbm") return Mbm(data, null);
         throw new InvalidDataException("MSX 드라이버 곡이 아닙니다: " + ext);
     }
 
@@ -264,6 +266,102 @@ public static class KssDrivers
         return new Converted { Kss = img, Driver = Driver.Opx4kss, Format = "OPX", Title = title.Trim(), Extra = extra };
     }
 
+    // MBM (MoonBlaster 1.4): libkss mbm2kss.c (ISC, Mamiya의 mbm2kssx 바탕) 그대로 — 틀 200h 블록 3E00h (init 3E40h, play = H.TIMI FD9Fh),
+    // 드라이버 ("AB"부터) 4000h, MBK 머리 38h는 드라이버 바로 뒤, 16KB 뱅크: MBK 표본 32KB = 4 · 5, 곡 = 6 (MBK 없으면 곡만 6).
+    // 틀이 FEh로 뱅크 0 · 3 (뱅크 밖) = 본 RAM을 고르고 곡을 본 RAM 8000h로 옮긴다. 장치 = MSX-AUDIO + MSX-MUSIC ("2"), NTSC.
+    private static readonly byte[] MbmStub =
+    {
+        0x4D, 0x42, 0x4D, 0x32, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0xF3, 0x3E, 0xC3, 0x21, 0x1D, 0x3F, 0x32, 0x1C, 0x00, 0x22, 0x1D, 0x00, 0x21, 0x05, 0x3F, 0x32,
+        0x20, 0x00, 0x22, 0x21, 0x00, 0x21, 0x1E, 0x3F, 0x32, 0x30, 0x00, 0x22, 0x31, 0x00, 0x21, 0x1D,
+        0x3F, 0x32, 0x80, 0x01, 0x22, 0x81, 0x01, 0x21, 0x1C, 0x3F, 0x32, 0x83, 0x01, 0x22, 0x84, 0x01,
+        0x21, 0x0E, 0x3F, 0x32, 0x7D, 0xF3, 0x22, 0x7E, 0xF3, 0x3E, 0xC9, 0x32, 0x9F, 0xFD, 0x32, 0xA0,
+        0xFD, 0x32, 0xA1, 0xFD, 0x32, 0xA2, 0xFD, 0x32, 0xA3, 0xFD, 0x21, 0x00, 0xDA, 0x11, 0x01, 0xDA,
+        0x01, 0x1E, 0x00, 0x36, 0x00, 0xED, 0xB0, 0x3A, 0x03, 0x3E, 0xE6, 0x03, 0x32, 0x00, 0xDA, 0x3E,
+        0x03, 0x32, 0x02, 0xDA, 0x21, 0x00, 0x80, 0x22, 0x03, 0xDA, 0x2A, 0x00, 0x40, 0x11, 0x00, 0x40,
+        0x19, 0x11, 0x00, 0x80, 0x01, 0x38, 0x00, 0x3E, 0x03, 0xD3, 0xFE, 0xED, 0xB0, 0x08, 0x3E, 0x00,
+        0xB7, 0x08, 0x3E, 0x03, 0x32, 0x26, 0x3F, 0xCD, 0x08, 0x40, 0xCD, 0xE0, 0x3E, 0x3A, 0x02, 0xDA,
+        0x32, 0x26, 0x3F, 0xCD, 0x0C, 0x40, 0x3A, 0x02, 0xDA, 0xD3, 0xFE, 0xCD, 0x04, 0x40, 0xFB, 0xC9,
+        0x06, 0x04, 0x21, 0x00, 0x80, 0xC5, 0xE5, 0x11, 0x00, 0xC0, 0x01, 0x00, 0x10, 0x3E, 0x06, 0xD3,
+        0xFE, 0xED, 0xB0, 0xD1, 0x21, 0x00, 0xC0, 0x01, 0x00, 0x10, 0xAF, 0xD3, 0xFE, 0xED, 0xB0, 0xD5,
+        0xE1, 0xC1, 0x10, 0xE1, 0xC9, 0xE5, 0xD5, 0x37, 0x3F, 0xED, 0x52, 0xD1, 0xE1, 0xC9, 0x79, 0xFE,
+        0x27, 0x20, 0x09, 0x3A, 0x26, 0x3F, 0xD3, 0xFE, 0x3C, 0x32, 0x26, 0x3F, 0xAF, 0xC9, 0xE3, 0xF5,
+        0x3E, 0xC3, 0x77, 0xF1, 0xE3, 0xC9,
+    };
+
+    /// <summary>MBM 머리 0x140의 MBK 이름 (8자, 빈칸에서 끝).</summary>
+    public static string MbkName(byte[] mbm)
+    {
+        if (mbm == null || mbm.Length < 0x148) return "";
+        int n = 0;
+        while (n < 8 && mbm[0x140 + n] != ' ' && mbm[0x140 + n] != 0) n++;
+        return Encoding.ASCII.GetString(mbm, 0x140, n);
+    }
+
+    /// <summary>MBK 찾기 (libkss 차례): 같은 이름 .MBK → 곡 머리에 적힌 이름 .MBK (같은 폴더, 대소문자 무시). 없으면 null.</summary>
+    public static byte[] FindMbk(string mbmPath, byte[] mbm)
+    {
+        string dir = Path.GetDirectoryName(Path.GetFullPath(mbmPath)) ?? ".";
+        var names = new List<string> { Path.GetFileNameWithoutExtension(mbmPath) + ".mbk" };
+        string hn = MbkName(mbm);
+        if (hn.Length > 0) names.Add(hn + ".mbk");
+        string[] files;
+        try { files = Directory.GetFiles(dir); } catch (Exception) { return null; }
+        foreach (var n in names)
+            foreach (var f in files)
+                if (string.Equals(Path.GetFileName(f), n, StringComparison.OrdinalIgnoreCase)) return File.ReadAllBytes(f);
+        return null;
+    }
+
+    public static Converted Mbm(byte[] data, byte[] mbk)
+    {
+        if (data == null || data.Length < 0x200) throw new InvalidDataException("MBM 파일이 너무 짧습니다.");
+        var drv = Need(Driver.Mbr143);
+        int top = -1;
+        for (int i = 0; i + 4 <= drv.Length; i++) if (drv[i] == 'A' && drv[i + 1] == 'B' && drv[i + 2] == 0 && drv[i + 3] == 0) { top = i; break; }
+        if (top < 0) throw new InvalidDataException("MBR143 드라이버가 아닙니다 (AB 머리가 없음).");
+        var d = new byte[drv.Length - top];
+        Array.Copy(drv, top, d, 0, d.Length);
+        int Label(string name)
+        {
+            var key = Encoding.ASCII.GetBytes(name + "\0");
+            for (int i = 0; i + key.Length + 2 <= d.Length; i++)
+            {
+                int k = 0;
+                while (k < key.Length && d[i + k] == key[k]) k++;
+                if (k == key.Length) return d[i + key.Length] | (d[i + key.Length + 1] << 8);
+            }
+            throw new InvalidDataException("MBR143 드라이버에 " + name + " 이름표가 없습니다.");
+        }
+        int play = Label("MBPLAY"), mload = Label("MBMLOAD"), kload = Label("MBKLOAD");
+        bool hasMbk = mbk != null && mbk.Length > 0;
+        byte[] head = { (byte)d.Length, (byte)(d.Length >> 8), 0, 0, 0xC3, (byte)play, (byte)(play >> 8), 0, (byte)(hasMbk ? 0xC3 : 0xC9), (byte)kload, (byte)(kload >> 8), 0, 0xC3, (byte)mload, (byte)(mload >> 8), 0 };
+        head.CopyTo(d, 0);
+        const int block = 0x200, mbkSize = 0x8038;
+        int loadSize = d.Length + block + (hasMbk ? 0x38 : 0);
+        var kss = new byte[0x20 + block + d.Length + (hasMbk ? mbkSize : 0) + data.Length];
+        Encoding.ASCII.GetBytes("KSSX").CopyTo(kss, 0);
+        kss[4] = 0x00; kss[5] = 0x3E;
+        kss[6] = (byte)loadSize; kss[7] = (byte)(loadSize >> 8);
+        kss[8] = 0x40; kss[9] = 0x3E; kss[0x0A] = 0x9F; kss[0x0B] = 0xFD;
+        kss[0x0C] = (byte)(hasMbk ? 4 : 6); kss[0x0D] = (byte)(hasMbk ? 3 : 1);
+        kss[0x0E] = 0x10; kss[0x0F] = 4 + 8 + 1;
+        MbmStub.CopyTo(kss, 0x20);
+        kss[0x20 + 3] = (byte)'2';
+        Array.Clear(kss, 0x20 + 0x10, 0x30);
+        Array.Copy(data, 0xCF, kss, 0x20 + 0x10, 0x28);
+        int at = 0x20 + block;
+        d.CopyTo(kss, at); at += d.Length;
+        if (hasMbk) { Array.Copy(mbk, 0, kss, at, Math.Min(mbk.Length, mbkSize)); at += mbkSize; }
+        data.CopyTo(kss, at);
+        string title = KoreanText.ShiftJis.GetString(data, 0xCF, 0x28).Trim(' ', '\0');
+        string extra = "MBKFILE: " + MbkName(data) + (hasMbk ? "" : " (MBK 없음)");
+        return new Converted { Kss = kss, Driver = Driver.Mbr143, Format = "MBM (MoonBlaster 1.4)", Title = title, Extra = extra };
+    }
+
     private static string Line(byte[] d, int at, int max, bool stopBelowSpace = false)
     {
         if (at < 0 || at >= d.Length) return "";
@@ -283,6 +381,7 @@ public static class KssDrivers
             string ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext == ".mgs" && d.Length > 8) return Line(d, 8, 128).Replace('\t', ' ').Trim();
             if (ext == ".mpk" && d.Length > 8) return Line(d, 8, 256);
+            if (ext == ".mbm" && d.Length >= 0x200) return KoreanText.ShiftJis.GetString(d, 0xCF, 0x28).Trim(' ', '\0');
             if (ext == ".opx" && d.Length > 53) return KoreanText.ShiftJis.GetString(d, 0, 53).Trim(' ', '\0');
             if (ext == ".bgm" && d.Length > 0x60 && d[0x50] == 'B' && d[0x51] == 'T' && d[0x52] == 'O')
                 return Line(d, (d[0x5B] | (d[0x5C] << 8)) - (d[0x59] | (d[0x5A] << 8)) + 7, 255, true);
@@ -293,7 +392,9 @@ public static class KssDrivers
 
     public static VgmSong Load(string path)
     {
-        var c = Convert(Path.GetExtension(path), File.ReadAllBytes(path));
+        var data = File.ReadAllBytes(path);
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        var c = ext == ".mbm" ? Mbm(data, FindMbk(path, data)) : Convert(ext, data);
         var v = Kss.Render(c.Kss, 0, Kss.DefaultSeconds, Kss.DefaultFade, DetectSeconds, 2);
         v.FilePath = path;
         v.TitleEn = c.Title.Length > 0 ? c.Title : Path.GetFileNameWithoutExtension(path);

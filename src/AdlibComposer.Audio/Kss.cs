@@ -186,6 +186,26 @@ public static class Kss
             r = 0; return 3;
         }
 
+        private int page2Bank = -1;
+        private byte[] mainPage2;
+
+        /// <summary>MSX 16KB 뱅크 (포트 FEh): 뱅크 안 = 그 뱅크를 8000h~에, 뱅크 밖 = 본 RAM 쪽 2로 돌아감 (libkss vm.c와 같이, 본 RAM은 따로 간직).</summary>
+        public void SelectPage2(int bank)
+        {
+            int n = bank - h.FirstBank;
+            if (n >= 0 && n < h.BankCount)
+            {
+                if (page2Bank < 0) { mainPage2 ??= new byte[0x4000]; Array.Copy(Ram, 0x8000, mainPage2, 0, 0x4000); }
+                SelectBank(bank, 0x8000, 0x4000);
+                page2Bank = bank;
+            }
+            else if (page2Bank >= 0)
+            {
+                Array.Copy(mainPage2, 0, Ram, 0x8000, 0x4000);
+                page2Bank = -1;
+            }
+        }
+
         public void SelectBank(int bank, int at, int size)
         {
             int n = bank - h.FirstBank;
@@ -223,7 +243,7 @@ public static class Kss
             else if (port == oData) { UsedOpll = true; Emit(0x51, (byte)opllAddr, v); }
             else if (port == aAddr) audioAddr = v;
             else if (port == aData) { UsedAudio = true; Emit(0x5C, (byte)audioAddr, v); }
-            else if (port == bankPort && h.BankCount > 0 && !h.Bank8K) SelectBank(v, 0x8000, 0x4000);
+            else if (port == bankPort && h.BankCount > 0 && !h.Bank8K) SelectPage2(v);
         }
     }
 
@@ -262,7 +282,8 @@ public static class Kss
         {
             // 처음 뱅크를 미리 넣어 둔다 (드라이버가 고르기 전에 읽는 곡이 있다)
             if (h.Bank8K) { m.SelectBank(h.FirstBank, 0x8000, 0x2000); m.SelectBank(h.FirstBank + 1, 0xA000, 0x2000); }
-            else m.SelectBank(h.FirstBank, 0x8000, 0x4000);
+            else if (h.Sega) m.SelectBank(h.FirstBank, 0x8000, 0x4000);
+            else m.SelectPage2(h.FirstBank);
         }
 
         // init

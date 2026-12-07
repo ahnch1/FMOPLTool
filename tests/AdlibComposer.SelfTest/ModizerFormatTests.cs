@@ -305,7 +305,20 @@ public static class ModizerFormatTests
         var nv = Kss.Render(MakeKss(0x4000, code.Take(0x100).Concat(new byte[] { 0xC9 }).ToArray(), 0x4000, 0x4100), 0, 3, 1, 10, 2);
         check("KSS ext I/O: nothing reported → given length", Math.Abs(nv.LengthSeconds - 3.0) < 0.05, nv.LengthSeconds.ToString("0.00") + " s");
 
-        check("KSS drivers: ChipSongs knows .mgs .bgm .mpk .opx", new[] { ".mgs", ".bgm", ".mpk", ".opx" }.All(e => ChipSongs.Extensions.Contains(e)), "");
+        // 16KB 뱅크 (포트 FEh): 뱅크 밖 값 = 본 RAM 쪽 2로 돌아감 (libkss). 본 RAM 8000h = 55h, 뱅크 1 = AAh → PSG R0 = AAh, R1 = 55h
+        var bcode = new byte[0x101];
+        new byte[] { 0xAF, 0xD3, 0xFE, 0x3E, 0x55, 0x32, 0x00, 0x80, 0x3E, 0x01, 0xD3, 0xFE, 0x3A, 0x00, 0x80, 0x47, 0xAF, 0xD3, 0xFE, 0x3A, 0x00, 0x80, 0x4F,
+            0x3E, 0x00, 0xD3, 0xA0, 0x78, 0xD3, 0xA1, 0x3E, 0x01, 0xD3, 0xA0, 0x79, 0xD3, 0xA1, 0xC9 }.CopyTo(bcode, 0);
+        bcode[0x100] = 0xC9;
+        var bk = MakeKss(0x4000, bcode, 0x4000, 0x4100).Concat(Enumerable.Repeat((byte)0xAA, 0x4000)).ToArray();
+        bk[0x0C] = 1; bk[0x0D] = 1;
+        var bv = Kss.Render(bk, 0, 0.5, 0);
+        int r0 = -1, r1 = -1;
+        for (int p = bv.DataOffset; p < bv.DataEnd; p += Math.Max(1, VgmFormat.CommandLength(bv.Data, p)))
+            if (bv.Data[p] == 0xA0) { if (bv.Data[p + 1] == 0) r0 = bv.Data[p + 2]; else if (bv.Data[p + 1] == 1) r1 = bv.Data[p + 2]; }
+        check("KSS 16K bank: out-of-range FEh value → main RAM page 2 back (libkss)", r0 == 0xAA && r1 == 0x55, "R0 " + r0.ToString("X") + " R1 " + r1.ToString("X"));
+
+        check("KSS drivers: ChipSongs knows .mgs .bgm .mpk .opx .mbm", new[] { ".mgs", ".bgm", ".mpk", ".opx", ".mbm" }.All(e => ChipSongs.Extensions.Contains(e)), "");
         var hb = KssDrivers.ParseCHeader("/* MGSDRV 0x99 */\n0xc3,0x9d, // 0x11\n0x18,0x4D\n");
         check("KSS drivers: C header parse skips comments", hb.Length == 4 && hb[0] == 0xC3 && hb[3] == 0x4D, string.Join(" ", hb.Select(x => x.ToString("X2"))));
 
@@ -336,7 +349,7 @@ public static class ModizerFormatTests
             var mgsdrv = KssDrivers.Find(KssDrivers.Driver.Mgsdrv);
             check("KSS drivers: mgsdrv.h → MGSDRV.COM bytes", mgsdrv != null && mgsdrv.Length > 0x1000 && System.Text.Encoding.ASCII.GetString(mgsdrv, 3, 6) == "MGSDRV", mgsdrv == null ? "null" : mgsdrv.Length.ToString());
             var all = Enum.GetValues(typeof(KssDrivers.Driver)).Cast<KssDrivers.Driver>().Select(d => (d, b: KssDrivers.Find(d))).ToList();
-            check("KSS drivers: all 5 headers found", all.All(x => x.b != null && x.b.Length > 0x800), string.Join(", ", all.Select(x => x.d + " " + (x.b?.Length ?? 0))));
+            check("KSS drivers: all 6 headers found", all.All(x => x.b != null && x.b.Length > 0x800), string.Join(", ", all.Select(x => x.d + " " + (x.b?.Length ?? 0))));
             var fake = new byte[0x400];
             System.Text.Encoding.ASCII.GetBytes("MGS314\r\nTest\tTitle\r\n\x1a").CopyTo(fake, 0);
             var c = KssDrivers.Mgs(fake);
@@ -357,6 +370,36 @@ public static class ModizerFormatTests
             opx[0x7D] = 0x1A;
             var oc = KssDrivers.Opx(opx);
             check("OPX → KSS (driver 100h, OPLL tag 401Ch, FMTONE 4C00h)", oc.Title == "OPX Title" && System.Text.Encoding.ASCII.GetString(oc.Kss, 0x20 + 0x401C - 0x100, 4) == "OPLL" && oc.Kss[0x20 + 0x4C00 - 0x100] == 0x3A, oc.Title);
+
+            // MBM (mbm2kss.c): 틀 3E00h · 드라이버 4000h (머리 16바이트 고침) · 곡 = 뱅크 6, MBK 있으면 표본 = 뱅크 4 · 5
+            var mbm = new byte[0x400];
+            System.Text.Encoding.ASCII.GetBytes("MBM Test Song".PadRight(0x28)).CopyTo(mbm, 0xCF);
+            System.Text.Encoding.ASCII.GetBytes("TESTKIT ").CopyTo(mbm, 0x140);
+            var bc = KssDrivers.Mbm(mbm, null);
+            var bh = Kss.ReadHeader(bc.Kss);
+            int drvAt = 0x20 + 0x200;
+            check("MBM → KSS (load 3E00h, init 3E40h, play FD9Fh, bank 6 × 1, MSX-AUDIO + MUSIC, MBKLOAD = RET)", bh.LoadAddr == 0x3E00 && bh.InitAddr == 0x3E40 && bh.PlayAddr == 0xFD9F && bh.FirstBank == 6 && bh.BankCount == 1 && bh.MsxAudio && bh.FmPac
+                && bc.Kss[drvAt + 4] == 0xC3 && bc.Kss[drvAt + 8] == 0xC9 && bc.Kss[drvAt + 12] == 0xC3 && bc.Title == "MBM Test Song" && bc.Extra.Contains("TESTKIT"), bc.Title + " | " + bc.Extra);
+            var bm = KssDrivers.Mbm(mbm, new byte[0x8038]);
+            var bmh = Kss.ReadHeader(bm.Kss);
+            check("MBM + MBK → banks 4..6, MBK header after driver, MBKLOAD = JP", bmh.FirstBank == 4 && bmh.BankCount == 3 && bm.Kss[drvAt + 8] == 0xC3 && bmh.LoadSize == bm.Kss[drvAt] + (bm.Kss[drvAt + 1] << 8) + 0x200 + 0x38, bmh.LoadSize.ToString("X"));
+            var t1 = System.Diagnostics.Stopwatch.StartNew();
+            var mv = Kss.Render(bm.Kss, 0, 2, 1, 10, 2);
+            check("MBM → KSS: MBR143 runs (empty song, no hang)", mv.LengthSeconds > 0.5 && t1.ElapsedMilliseconds < 20000, mv.LengthSeconds.ToString("0.0") + " s, " + t1.ElapsedMilliseconds + " ms, Y8950 " + mv.Y8950Clock);
+            string mdir = Path.Combine(Path.GetTempPath(), "fmopl_mbm_test");
+            Directory.CreateDirectory(mdir);
+            try
+            {
+                File.WriteAllBytes(Path.Combine(mdir, "song.mbm"), mbm);
+                File.WriteAllBytes(Path.Combine(mdir, "testkit.MBK"), new byte[] { 1, 2, 3 });
+                var fm = KssDrivers.FindMbk(Path.Combine(mdir, "song.mbm"), mbm);
+                check("MBM: MBK found by header name (case-insensitive)", fm != null && fm.Length == 3, "");
+                File.WriteAllBytes(Path.Combine(mdir, "SONG.mbk"), new byte[] { 9 });
+                fm = KssDrivers.FindMbk(Path.Combine(mdir, "song.mbm"), mbm);
+                check("MBM: same-name MBK comes first", fm != null && fm.Length == 1, "");
+                check("MBM: list title from header", ChipSongs.Title(Path.Combine(mdir, "song.mbm")) == "MBM Test Song", ChipSongs.Title(Path.Combine(mdir, "song.mbm")));
+            }
+            finally { Directory.Delete(mdir, true); }
         }
         finally { KssDrivers.Folders.Remove(drvDir); }
     }

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.29** (`Directory.Build.props`).
+- 마지막 버전: **v2.5.30** (`Directory.Build.props`).
 - hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29).
-- **다음 할 일: m-2** (MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30).
+- **다음 할 일: m-2 나머지** (YM5/6 효과 · SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,12 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### m-2a — MBM (MoonBlaster 1.4) (v2.5.30) 끝
+- `KssDrivers.Mbm(곡, MBK)` = libkss `src/kss/mbm2kss.c` (ISC, Mamiya mbm2kssx 바탕) 그대로: KSSX 머리 + 200h 틀 (3E00h, init 3E40h, play FD9Fh = H.TIMI) + MBR143 ("AB"부터, 머리 16바이트를 MBPLAY · MBKLOAD · MBMLOAD 점프로) + MBK (8038h) + 곡. 뱅크: MBK 있으면 4~6 (표본 4 · 5, 곡 6), 없으면 6 하나, MBKLOAD = RET. 장치 "2" = MSX-AUDIO + MSX-MUSIC.
+- 드라이버 = `resource\kssdrv`의 mbr143.001 / .bin / .h (libkss modules/drivers/mbr143.h). MBK = 같은 이름 → 곡 0x140 이름 (같은 폴더, 대소문자 무시).
+- **`Kss` 고침**: 포트 FEh (16KB 뱅크)에 뱅크 밖 값 = 본 RAM 쪽 2 (8000h~)로 돌아감 (libkss vm.c `MMAP_select_bank(…, VM_MAIN_SLOT, 2)`). 전에는 무시 → MBM 틀이 곡을 본 RAM으로 옮기는 것이 깨짐. 본 RAM 쪽은 `SelectPage2`가 따로 간직.
+- 남김: MSX-AUDIO ADPCM (MBK 표본) — VGM Y8950 (0x5C)은 FM만. 실제 MBM 곡이 없어 귀로 들어 보지 못함 (빈 곡으로 드라이버가 돌고 Y8950에 씀까지만).
 
 ### m-1 — ORG (Organya) (v2.5.29) 끝
 - 원본: `_incoming/modizer-master/libs/libpixel` 안 JTE ORG Player v1.08 `in_org.c` (WTFPL v2). 선율 채널 0~7 = Wave100 (100 × 256, 부호 있음), 드럼 8~15 = 표본 (부호 없는 8비트, 22050 + pitch − 1000Hz).

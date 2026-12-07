@@ -51,7 +51,7 @@ public static class HootSongs
         string dir = Path.GetDirectoryName(Path.GetFullPath(file));
         VgmSong v;
         string what;
-        if (driver == "msx" && (e.Type.Equals("generic", StringComparison.OrdinalIgnoreCase) || e.Type.Equals("ds4", StringComparison.OrdinalIgnoreCase)))
+        if (driver == "msx" && (e.Type.Equals("generic", StringComparison.OrdinalIgnoreCase) || e.Type.Equals("ds4", StringComparison.OrdinalIgnoreCase) || e.Type.Equals("ascii16", StringComparison.OrdinalIgnoreCase)))
         {
             // hoot MSX 범용 드라이버: 시작 코드 · 드라이버 · 곡 데이터를 MSX 기계에서 돌려 미리 렌더
             v = HootMsx.Render(e, dir, code);
@@ -128,6 +128,12 @@ public static class HootSongs
             // hoot 아이렘 M72: 사운드 보드 (Z80 + YM2151)에서 사운드 프로그램을 돌려 미리 렌더 (DAC 샘플 빠짐)
             v = HootM72.Render(e, dir, code);
             what = "아이렘 M72 사운드 보드 · 명령 0x" + code.ToString("X2");
+        }
+        else if (HootMyVision.Handles(driver, e.Type))
+        {
+            // hoot 니치부츠 My Vision: 카트리지 롬 + hoot 표의 시작 코드 (init · 요청) → 화면마다 소리 드라이버 (Z80 + AY)
+            v = HootMyVision.Render(e, dir, code);
+            what = "My Vision · 곡 0x" + code.ToString("X2");
         }
         else if (HootSg1000.Handles(driver, e.Type))
         {

@@ -82,8 +82,16 @@ public static class HootMsx
                         if (d.Length > 0x4000) m.PutBanked(0x4000, d); else m.Put(0x4000 + (int)off, d);
                         break;
                     }
+                case "rom" when e.Type.Equals("ascii16", StringComparison.OrdinalIgnoreCase):
+                    {
+                        // ASCII16 메가롬 카트리지 (hoot Ascii16Slot): 4000h~7FFFh · 8000h~BFFFh = 16KB 뱅크, 6000h~67FFh · 7000h~77FFh에 쓰면 바뀜 (처음 0 · 0)
+                        var d = file(text);
+                        if (d == null) { m.Missing.Add(text); break; }
+                        m.A16Rom = d;
+                        break;
+                    }
                 case "bgm": bgm[(int)off] = text; break;
-                default: m.Unsupported.Add(type); break;   // rom: 아직
+                default: m.Unsupported.Add(type); break;   // rom: ascii16만
             }
         }
         m.Bgm = n =>
@@ -160,6 +168,9 @@ public static class HootMsx
         public bool Opll, SccAlways;
         /// <summary>hoot ds4.cpp 롬 (msx ds4), 아니면 null.</summary>
         public byte[] Ds4Rom;
+        /// <summary>ASCII16 카트리지 (type ascii16, rom "rom") · 뱅크 (4000h · 8000h).</summary>
+        public byte[] A16Rom;
+        private readonly int[] a16Bank = new int[2];
         /// <summary>SCC+ 사운드 카트리지 RAM 128KB (sccp 줄), 아니면 null. 4000h~BFFFh 중 A8h 슬롯이 3 (본체 RAM)이 아닌 페이지에 8KB 뱅크 4개로.</summary>
         public byte[] Cart;
         private readonly int[] cartBank = { 0, 1, 2, 3 };
@@ -366,6 +377,7 @@ public static class HootMsx
                 int bank = a < 0xA000 ? ds4Bank8 : ds4BankA;
                 return Ds4Rom[(bank * 0x2000 + (a & 0x1FFF)) % Ds4Rom.Length];
             }
+            if (A16Rom != null && a >= 0x4000 && a < 0xC000) return A16Rom[(a16Bank[(a >> 15) & 1] * 0x4000 + (a & 0x3FFF)) % A16Rom.Length];
             if (CartAt(a)) return Cart[CartIndex(a)];
             return Ram[a];
         }
@@ -380,6 +392,11 @@ public static class HootMsx
                 return;
             }
             a &= 0xFFFF;
+            if (A16Rom != null && a >= 0x4000 && a < 0xC000)
+            {
+                if (a >= 0x6000 && a < 0x6800) a16Bank[0] = v; else if (a >= 0x7000 && a < 0x7800) a16Bank[1] = v;
+                return;   // ROM
+            }
             if (CartAt(a)) { CartWrite(a, v); return; }
             if (banked != null && a >= bankAt && a < bankAt + 0x4000)
             {

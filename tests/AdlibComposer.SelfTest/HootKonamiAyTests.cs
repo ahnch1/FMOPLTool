@@ -24,7 +24,9 @@ public static class HootKonamiAyTests
             string zip = Path.Combine(folder, arc + ".zip");
             if (!File.Exists(zip)) { Console.WriteLine("SKIP  hoot konami ay " + arc + " (zip not found)"); continue; }
             string dir = ZipFolder.Extract(zip);
-            var hoot = Directory.GetFiles(dir, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => HootKonamiAy.Handles(x.Driver, x.Type));
+            // 형식 = zip 이름인 항목 먼저 (hustler zip에는 "[Frogger] Video Hustler" (type frogger)도 있음 — 푼 순서에 따라 그쪽을 고르면 안 됨)
+            var all0 = Directory.GetFiles(dir, "*" + HootArchive.Extension).Select(HootArchive.Load).Where(x => HootKonamiAy.Handles(x.Driver, x.Type)).ToList();
+            var hoot = all0.FirstOrDefault(x => x.Type.Equals(arc, StringComparison.OrdinalIgnoreCase)) ?? all0.FirstOrDefault();
             if (hoot == null) { check("hoot konami ay " + arc + ": .hoot entry", false, "none"); continue; }
             if (all)
             {

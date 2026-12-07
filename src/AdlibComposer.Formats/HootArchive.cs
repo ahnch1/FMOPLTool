@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot69";
+    private const string Mark = ".fmopl_hoot70";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -39,12 +39,13 @@ public static class HootArchive
         switch (d)
         {
             case "pc98dos": case "pc9821dos": case "pc88vados": case "pc98vx": case "pc98": case "pc88va": return t == "opn" || t == "opna" || t == "86" || t == "beep" || (d == "pc98dos" && t == "soundblaster16");
-            case "pcatdos": return t == "adlib" || t == "soundblaster16" || t == "beep" || t == "gameblaster" || t == "tandy";
+            case "pcatdos": return t == "adlib" || t == "soundblaster16" || t == "beep" || t == "gameblaster" || t == "tandy" || t == "ps1";   // ps1 = PS/1 SN76496 205h (v2.5.25~)
             case "snes": return t == "spc";
-            case "msx": return t == "kss" || t == "generic" || t == "ds4";   // ds4 = hoot ds4.cpp (HootMsx)
+            case "msx": return t == "kss" || t == "generic" || t == "ds4"    // ds4 = hoot ds4.cpp (HootMsx)
+                || t == "ascii16";                                                                         // ASCII16 메가롬 카트리지 + 시작 코드 (HootMsx, v2.5.25~)
             case "pc88": return t == "opn" || t == "opna" || t == "8801-11" || t == "generic"
                 || t == "romancia" || t == "xanadu" || t == "xanadu2" || t == "asteka2";   // hoot oldfalcom.cpp 규약 (HootPc88 Falcom)   // 8801-11 = OPN을 사운드 보드 II 포트 (A8h~) · generic = OPNA (옛 이름)
-            case "x1": return t == "psg" || t == "opm";
+            case "x1": return t == "psg" || t == "opm" || t == "opn";   // opn = YM2203 보드 00E0h (HootX1, v2.5.25~)
             case "fm7": case "fm77av": return t == "generic";                                            // 6809 + PSG · OPN (HootFm7)
             case "neogeo": return t == "generic";
             case "dataeast": return t == "thndzone" || t == "thunderzone" || t == "supbtime" || t == "deco32" || t == "wolffang" || t == "generic"   // HuC6280 + YM2151 + OKIM6295 × 2
@@ -90,7 +91,7 @@ public static class HootArchive
             case "raizing": return t == "bgaregga";                                                      // Z80 + YM2151 + OKIM6295 (HootOpmBoard.RaizingGaregga)
             case "upl": return t == "robokid" || t == "tharrier";                                                           // Z80 + YM2203 × 2 (HootUpl, VGM 듀얼 YM2203)
             case "alpha": return t == "68k2";                                                             // Z80 + YM2203 + YM2413 + DAC (HootAlpha68k)
-            case "nichibutsu": return t == "terracre" || t == "terraf" || t == "cclimbr2";                                  // Z80 + YM3526/YM3812 + DAC (HootNichibutsu)
+            case "nichibutsu": return t == "terracre" || t == "terraf" || t == "cclimbr2" || t == "myvision";   // myvision = My Vision 카트리지 (HootMyVision, v2.5.25~)                                  // Z80 + YM3526/YM3812 + DAC (HootNichibutsu)
             case "snk": return t == "3812" || t == "3526_8950" || t == "3526x2" || t == "fitegolf";                                                               // SNK68: Z80 + YM3812 + uPD7759 (HootSnk68)
             case "toaplan": return t == "generic" || t == "snowbros";                                                        // 토아플랜 1 · Twin Cobra: Z80 + YM3812 (HootToaplan)
             case "namco": return t == "system1"                                                          // 6809 + YM2151 + CUS30 (HootNamcoSys1)

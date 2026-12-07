@@ -96,6 +96,26 @@ public static class HootX1Tests
                 check("hoot x1 " + arc + " (" + e.Type + "): first song makes sound in 10 s", r.sound, r.note);
             }
         }
+        // opn (v2.5.25~): The Return of Ishtar — YM2203 보드 00E0h · 00E1h, 곡 코드 4바이트 (bgm 번호 + 드라이버 인수)
+        string zipO = Path.Combine(folder, "x1ishtar.zip");
+        if (File.Exists(zipO))
+        {
+            string dirO = ZipFolder.Extract(zipO);
+            var eO = Directory.GetFiles(dirO, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => x.Type == "opn");
+            if (eO == null) { check("hoot x1 ishtar (opn): entry", false, "none"); return; }
+            bool songs = Environment.GetEnvironmentVariable("HOOT_SONGS") != null;
+            int ok = 0;
+            var bad = new List<string>();
+            // 아래 바이트 FEh · FFh (효과음 · 보호 함정 #2)는 bgm을 싣지 않아 조용함 — 위 바이트를 읽는 코드가 zip 안에 없음 (hoot 쪽 규약을 모름)
+            foreach (var t in eO.Titles.Where(t => songs || (t.Code & 0xFF) < 0xFE))
+            {
+                var r = Measure(eO, dirO, t.Code, 8);
+                if (songs) Console.WriteLine("  ishtar 0x" + t.Code.ToString("X8") + " " + r.note + " | " + t.Title);
+                if ((t.Code & 0xFF) >= 0xFE) continue;
+                if (r.sound && r.note.Contains(" opn ") && !r.note.Contains(" opn 0,")) ok++; else bad.Add(t.Code.ToString("X") + " " + r.cause);
+            }
+            check("hoot x1 ishtar (opn): bgm songs (code byte 0 < FEh) make YM2203 sound in 8 s", bad.Count == 0 && ok >= 16, ok + " ok; " + string.Join(", ", bad.Take(5)));
+        }
     }
 
     public static (bool sound, string cause, string note) Measure(HootArchive.Entry e, string dir, int code, double seconds)
@@ -106,9 +126,10 @@ public static class HootX1Tests
         m.RunSeconds(seconds);
         int psg = m.Log.Count(x => x.chip == 0 && x.reg >= 8 && x.reg <= 10 && (x.val & 0x1F) != 0);
         int opm = m.Log.Count(x => x.chip == 1 && x.reg == 0x08 && (x.val & 0x78) != 0);
-        bool sound = psg + opm > 0;
+        int opn = m.Log.Count(x => x.chip == 2 && (x.reg == 0x28 && (x.val & 0xF0) != 0 || x.reg >= 8 && x.reg <= 10 && (x.val & 0x1F) != 0));   // FM 키온 · SSG 음량
+        bool sound = psg + opm + opn > 0;
         string cause = sound ? "sound" : m.Missing.Count > 0 ? "missing-file" : !waiting ? "boot-not-waiting" : m.Log.Count == 0 ? (m.Interrupts == 0 ? "no-interrupts" : "no-chip-writes") : "writes-no-keyon";
-        string note = "psg " + psg + " opm " + opm + ", writes " + m.Log.Count + ", loads " + m.Loads + ", ints " + m.Interrupts + " (skip " + m.Ignored + "), PC " + m.Cpu.PC.ToString("X4") + " I=" + m.Cpu.I.ToString("X2")
+        string note = "psg " + psg + " opm " + opm + " opn " + opn + ", writes " + m.Log.Count + ", loads " + m.Loads + ", ints " + m.Interrupts + " (skip " + m.Ignored + "), PC " + m.Cpu.PC.ToString("X4") + " I=" + m.Cpu.I.ToString("X2")
             + ", ctc " + Ctc(m.Main) + " fm " + Ctc(m.Fm)
             + (m.Missing.Count > 0 ? ", missing " + string.Join(" ", m.Missing.Take(3)) : "") + (m.Unsupported.Count > 0 ? ", rom types " + string.Join(" ", m.Unsupported) : "");
         return (sound, cause, note);

@@ -194,7 +194,7 @@ public static class PcAtTests
         try
         {
             ZipFolder.CacheBase = root;
-            foreach (var (zipName, type) in new[] { ("7cogold_at.zip", "adlib"), ("", "soundblaster16"), ("sq3_at.zip", "gameblaster"), ("silpheed_at.zip", "tandy"), ("wibarm_at.zip", "tandy") })
+            foreach (var (zipName, type) in new[] { ("7cogold_at.zip", "adlib"), ("", "soundblaster16"), ("sq3_at.zip", "gameblaster"), ("silpheed_at.zip", "tandy"), ("wibarm_at.zip", "tandy"), ("slphdps1_at.zip", "ps1") })
             {
                 string hp = null;
                 var candidates = zipName.Length > 0 ? new[] { Path.Combine(pc, zipName) } : Directory.GetFiles(pc, "*.zip").OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();

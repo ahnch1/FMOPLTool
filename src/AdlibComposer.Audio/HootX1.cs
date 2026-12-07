@@ -8,7 +8,8 @@ using AdlibComposer.Formats;
 namespace AdlibComposer.Audio;
 
 /// <summary>
-/// hoot X1 (driver x1, type psg · opm): 문서가 없어 hoot 목록의 시작 코드를 거꾸로 읽어 맞춘 규약.
+/// hoot X1 (driver x1, type psg · opm · opn): 문서가 없어 hoot 목록의 시작 코드를 거꾸로 읽어 맞춘 규약.
+/// <para>opn 판 (v2.5.25~, SPS The Return of Ishtar의 OPNX1.Z80): YM2203 보드 I/O 00E0h (주소 · 상태 bit7 = 바쁨, 늘 0) · 00E1h (자료), 4MHz. hoot 포트 (00h~0Fh)와 같은 00xxh 안.</para>
 /// <para>기계: Z80 4MHz, 64KB 전부 RAM, I/O는 16비트 주소 (OUT (C) = BC). 칩: PSG (1C00h 레지스터 · 1B00h 데이터, 2MHz), OPM (0700h 주소 · 0701h 데이터, 4MHz).
 /// 인터럽트 = Z80 CTC (본체 1FA0h~1FA3h, FM 보드 0704h~0707h) IM 2: 채널 0에 벡터 바이트(bit0 = 0), 제어어 (bit7 인터럽트 · bit6 카운터 · bit5 ÷256 · bit2 시간 상수 따라옴 · bit1 리셋),
 /// 타이머 = 4MHz ÷ 16/256 ÷ 시간 상수, 채널 3 카운터 = 채널 0이 0이 될 때마다 (X1 배선). 옵션 use_ctcN = 시작 코드가 시간 상수를 안 쓸 때 쓸 값.
@@ -36,6 +37,7 @@ public static class HootX1
         var m = new Machine(mul)
         {
             Opm = e.Type.StartsWith("opm", StringComparison.OrdinalIgnoreCase),
+            Opn = e.Type.Equals("opn", StringComparison.OrdinalIgnoreCase),
             DataAddr = e.Option("mdata_addr", 0x4000) & 0xFFFF,
             DataSize = Math.Max(0, e.Option("mdata_size", 0)),
             FileSize = Math.Max(0, e.Option("mfile_size", 0)),
@@ -191,13 +193,14 @@ public static class HootX1
         public readonly byte[] IoRam = new byte[0x10000];
         public readonly Z80 Cpu;
         public readonly double CpuHz;
-        public bool Opm;
+        public bool Opm, Opn;
+        private int opnAddr;
         public int DataAddr, DataSize, FileSize, VoiceAddr, VoiceSize, VoiceFileSize;
         public readonly int[] DefaultTc = { -1, -1, -1, -1 };
         public Func<int, byte[]> Bgm = n => null, Voice = n => null;
         public readonly List<string> Missing = new List<string>();
         public readonly HashSet<string> Unsupported = new HashSet<string>();
-        /// <summary>칩 쓰기 (시간 = 44100Hz 샘플, 재생 명령부터; chip 0 = PSG, 1 = OPM).</summary>
+        /// <summary>칩 쓰기 (시간 = 44100Hz 샘플, 재생 명령부터; chip 0 = PSG, 1 = OPM, 2 = OPN).</summary>
         public readonly List<(double t, int chip, int reg, int val)> Log = new List<(double, int, int, int)>();
         public int Loads, Interrupts, Ignored;
         public readonly Ctc Main = new Ctc(), Fm = new Ctc();
@@ -317,6 +320,7 @@ public static class HootX1
             port &= 0xFFFF;
             int hi = port >> 8;
             if (port != 0x0000) waitReads = 0;
+            if (Opn && (port == 0x00E0 || port == 0x00E1)) return 0x00;   // YM2203 상태: 바쁘지 않음 · 타이머 깃발 없음
             if (hi == 0x00)
             {
                 switch (port & 0xFF)
@@ -355,6 +359,8 @@ public static class HootX1
         {
             port &= 0xFFFF;
             int hi = port >> 8;
+            if (Opn && port == 0x00E0) { opnAddr = v; return; }
+            if (Opn && port == 0x00E1) { Emit(2, opnAddr, v); return; }
             if (hi == 0x00)
             {
                 if ((port & 0xFF) == 0x00) command = 0;
@@ -393,16 +399,17 @@ public static class HootX1
         public VgmSong ToVgm(double seconds, double fade)
         {
             var w = new VgmWriter { System = "X1 (hoot)", Notes = "hoot x1" };
-            bool psg = Log.Any(x => x.chip == 0), opm = Log.Any(x => x.chip == 1);
+            bool psg = Log.Any(x => x.chip == 0), opm = Log.Any(x => x.chip == 1), opn = Log.Any(x => x.chip == 2);
             if (psg) { w.SetClock(VgmWriter.ClockAy8910, CpuClock / 2); w.SetHeaderByte(0x78, 0x00); }
             if (opm) w.SetClock(VgmWriter.ClockYm2151, CpuClock);
+            if (opn) w.SetClock(VgmWriter.ClockYm2203, CpuClock);
             double total = seconds * VgmSong.Rate;
             long at = 0;
             foreach (var x in Log.OrderBy(x => x.t))
             {
                 long ts = (long)Math.Min(total, Math.Max(0, x.t));
                 if (ts > at) { w.Wait(ts - at); at = ts; }
-                if (x.chip == 0) w.Write(0xA0, x.reg, x.val); else w.Write(0x54, x.reg, x.val);
+                if (x.chip == 0) w.Write(0xA0, x.reg, x.val); else if (x.chip == 1) w.Write(0x54, x.reg, x.val); else w.Write(0x55, x.reg, x.val);
             }
             if ((long)total > at) w.Wait((long)total - at);
             var v = VgmFormat.Read(w.ToArray());

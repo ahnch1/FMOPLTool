@@ -91,6 +91,20 @@ public static class HootMsxTests
             var r = Measure(e, dir, e.Titles[0].Code, 10);
             check("hoot msx " + arc + " (" + what + "): first song makes sound in 10 s", r.sound, r.note);
         }
+        // ascii16 (v2.5.25~): FM-PAC 롬 = ASCII16 카트리지, 시작 코드가 7000h ← 2로 곡 자료 뱅크를 8000h~에 놓고 FM BIOS (4116h)로 재생
+        string zipA = Path.Combine(folder, "fmpac_msx.zip");
+        if (File.Exists(zipA))
+        {
+            string dirA = ZipFolder.Extract(zipA);
+            var eA = Directory.GetFiles(dirA, "*" + HootArchive.Extension).Select(HootArchive.Load).FirstOrDefault(x => x.Driver == "msx" && x.Type == "ascii16");
+            if (eA == null) check("hoot msx fmpac ascii16: entry", false, "none");
+            else
+                foreach (var t in eA.Titles)
+                {
+                    var rA = Measure(eA, dirA, t.Code, 10);
+                    check("hoot msx fmpac (ASCII16 cartridge) song " + t.Code + ": OPLL sound in 10 s", rA.sound && !rA.note.Contains("opll 0 ") && !rA.note.Contains("unsupported"), rA.note);
+                }
+        }
         // SCC+ 카트리지 (sccp)는 본체 RAM과 따로: kgc3 grascc = GRA.BIN (본체 4000h) + GRASCC.BIN (카트리지, A8h D7h로 고름)
         string zipK = Path.Combine(folder, "kgc3_msx.zip");
         if (File.Exists(zipK))

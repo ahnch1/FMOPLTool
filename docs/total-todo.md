@@ -6,11 +6,11 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.24** (`Directory.Build.props`).
-- hoot 재생 안 됨: **499** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24).
-- **다음 할 일: U2-b MyVision · MSX ascii16 · dq1 · dq2 · X1 opn · PS/1** (total-plan 2절 P1 표). 그 뒤 U2-c → … (P1 표 순서).
-- 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
+- 마지막 버전: **v2.5.25** (`Directory.Build.props`).
+- hoot 재생 안 됨: **492** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김).
+- **다음 할 일: U2-c PC-98 amd98 · rashin · burai · soundorchestra, PC-88 4** (total-plan 2절 P1 표). 그 뒤 U2-d → … (P1 표 순서).
+- 짬이 나면: msx dq1 · dq2 (U2-b 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
 
@@ -51,6 +51,16 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U2-b — 작은 가정용 (v2.5.25) 끝 (dq1 · dq2 남김)
+- **nichibutsu myvision 4** (새 `HootMyVision`, `--test hootmv`): hoot.exe 파일 오프셋 40EAB0h에 표 4줄 (10h바이트: CRC32 (롬 0000h~5FFFh, 빈 곳 0 — gomoku 16KB도 24KB로 셈) · play 주소 · 길이 10h · 시작 코드 포인터). 시작 코드 +00h init (게임 부팅 0044h와 같은 `LD A,FFh · LD (A7A0h),A · CALL 4800h · CALL 0347h`), +0Ch 요청 `LD (A7A0h),A`. 4800h = 소리 드라이버 틱 (IRQ가 부름). 시작 코드는 롬 밖 6000h에, 스택 A3E0h (게임과 같음).
+- **msx ascii16 1** (fmpac_msx 견본 곡): `HootMsx`에 rom "rom" = ASCII16 카트리지 (6000h~67FFh · 7000h~77FFh 뱅크). fmpatch: H.TIMI → JP 411Fh, CALL 4113h (일터 3000h), 7000h ← 2 (곡 자료 뱅크), 명령 1 → IN 03h × 2로 표 (044Bh) → CALL 4116h. 5곡 OPLL 소리. 같은 zip의 winsltn fmbios도 그대로.
+- **x1 opn 1** (x1ishtar): OPNX1.Z80이 OUT (C) BC = 00E0h 주소 · 상태 (bit7), 00E1h 자료, CTC 1FA0h. `HootX1` Opn: 00xxh 안 hoot 포트보다 먼저 봄, YM2203 4MHz. 곡 코드 아래 바이트 = bgm 번호 (16곡 소리). **FEh · FFh (효과음 12 · 보호 함정 #2)는 조용** — bgm을 안 싣고, 위 바이트 (효과음 번호)를 읽는 코드가 zip 안에 없음. CREDIT (00028408h)와 ROUND START (00000008h)가 같은 소리 — 위 바이트가 곡 안 위치일 수 있으나 읽는 곳 모름.
+- **pcatdos ps1 1** (slphdps1_at): IBMCARD.DRV는 205h만 씀 → `PcAtMachine.Card.Ps1` = SN76496 205h 4MHz (DOSBox-X ps1_sound.cpp PS1_PSG_CLOCK). PcAtTests 실제 zip 목록에 더함.
+- **남김 msx dq1 · dq2**: 이 hoot.exe에 dq 드라이버 · CRC 표 · 문자열 없음. 롬 (128KB · 256KB 메가롬)과 곡 코드만 — 게임 소리 드라이버 진입점과 요청 자리를 역어셈블로 찾아야 함 (이 PC에 Z80 · x86 역어셈블러 없음).
+- `HootArchive.Mark` `.fmopl_hoot69` → `70`: v2.5.12 뒤로 Playable에 형식을 더하면서 안 올렸음 → 예전에 푼 zip 캐시는 U1 · U2 새 항목 (.hoot)이 안 생겼음.
+- 499 → 492.
+- 함께 고친 것: konami hustler (type hustler, U1-e3)는 롬 비트 바꿈 없이 돌려 0x050C에서 멈춰 무음이었음. U1-e3 시험은 같은 zip의 "[Frogger] Video Hustler" (type frogger, 비트 바꿈 → 소리 남) 항목을 골라 통과했던 것 — 표시 파일을 올려 캐시를 새로 풀자 hustler 항목을 골라 드러남. → hustler도 frogger처럼 앞 800h 비트 바꿈, 시험은 형식 = zip 이름 항목을 먼저 고름. 남김: hustler 80h~82h (Game Start · Clear · Ranking)는 쓰기 4개뿐 (조용).
 
 ### U2-a — SG-1000 (v2.5.24) 끝
 - xml에 진입 주소가 없음 → **hoot.exe가 롬 CRC32 표를 가짐**: 파일 오프셋 4B754Ch부터 1Ch바이트 줄 191개 (CRC · 01h 00h · 스택 F380h · 시작 코드 놓을 자리 · play · 바이트 4개 · init · 길이 · 시작 코드 포인터 (.rdata VA)). 찾는 법: 롬 CRC32를 hoot.exe에서 바이트로 찾기. 같은 표에 SMS · GG 게임 줄도 있음 (hoot sms · gamegear 항목이 생기면 그대로 씀).

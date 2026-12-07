@@ -22,8 +22,9 @@ public sealed class PcAtMachine : DosMachine, IHootMachine
     bool IHootMachine.KeepRunning { get { return AutoIdle; } set { AutoIdle = value; } }
     int IHootMachine.HootCount { get { return HootDelivered; } }
 
-    /// <summary>GameBlaster = SAA1099 × 2 (220h 데이터 · 221h 주소, 222h · 223h 둘째 칩 → 쓰기 종류 0 · 1), Tandy = SN76489 (C0h → 종류 0).</summary>
-    public enum Card { AdLib, SoundBlaster16, Beep, GameBlaster, Tandy }
+    /// <summary>GameBlaster = SAA1099 × 2 (220h 데이터 · 221h 주소, 222h · 223h 둘째 칩 → 쓰기 종류 0 · 1), Tandy = SN76489 (C0h → 종류 0),
+    /// Ps1 = IBM PS/1 오디오 카드의 SN76496 (205h → 종류 0, DOSBox-X ps1_sound.cpp; DAC 200h~204h는 없음).</summary>
+    public enum Card { AdLib, SoundBlaster16, Beep, GameBlaster, Tandy, Ps1 }
 
     public const double PitClock = 1193182;
     public readonly Card Sound;
@@ -324,6 +325,7 @@ public sealed class PcAtMachine : DosMachine, IHootMachine
             return;   // 검출 래치 (226h · 227h) 등
         }
         if (Sound == Card.Tandy && port >= 0xC0 && port <= 0xC7) { Log.Add((Cpu.Cycles, 0, 0, v)); return; }
+        if (Sound == Card.Ps1 && port == 0x205) { Log.Add((Cpu.Cycles, 0, 0, v)); return; }
         if (Sound == Card.AdLib || Sound == Card.SoundBlaster16)
         {
             switch (port)

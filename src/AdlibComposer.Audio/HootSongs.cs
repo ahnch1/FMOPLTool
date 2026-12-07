@@ -129,6 +129,12 @@ public static class HootSongs
             v = HootM72.Render(e, dir, code);
             what = "아이렘 M72 사운드 보드 · 명령 0x" + code.ToString("X2");
         }
+        else if (HootWsgMain.Handles(driver, e.Type))
+        {
+            // hoot 남코 WSG 메인 CPU 보드 (팩맨 · 랠리 X): 메인 롬을 돌리며 소리 요청 비트를 켜 미리 렌더
+            v = HootWsgMain.Render(e, dir, code);
+            what = HootWsgMain.LayoutOf(driver, e.Type).Name + " · 소리 0x" + code.ToString("X2");
+        }
         else if (HootPsgBoard.Handles(driver, e.Type))
         {
             // hoot 아케이드 Z80 + AY · SN 옛 보드: 사운드 CPU에서 ROM을 돌려 미리 렌더

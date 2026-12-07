@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.22** (`Directory.Build.props`).
-- hoot 재생 안 됨: **510** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22).
-- **다음 할 일: U1-g 남코 · 세가 WSG** (아래 3절). 그 뒤 … (total-plan 2절 P1 표 순서).
+- 마지막 버전: **v2.5.23** (`Directory.Build.props`).
+- hoot 재생 안 됨: **506** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**.
+- **다음 할 일: U2-a SG-1000** (total-plan 2절 P1 표: hoot sg1000 7항목 → 이미 있는 `Sgc` 기계). 그 뒤 U2-b → … (P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -52,9 +52,12 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-g 남코 · 세가 WSG — 다음
-- 대상: namco pacman · jrpacman · rallyx (nrallyxb) · polepos (pp2), sega pengo. 이미 있는 `HootNamcoWsgZ80` 재사용 (배치 더하기). MAME: namco/pacman.cpp · rallyx.cpp · polepos.cpp, sega/pengo.cpp.
-- 메인 CPU 하나가 소리까지 내는 보드가 많음: hoot code가 메인 롬의 어디를 부르는지 먼저 볼 것.
+### U1-g — 남코 WSG 메인 CPU (v2.5.23) 끝
+- 새 `HootWsgMain` (`HootArchive.WsgMain` 집합 · `--test hootwsg`, 시험은 요청 없이 돌린 것이 조용해야 통과): 메인 롬을 통째로 돌림. 부팅 8초 (팩맨 롬 · 램 검사가 약 5초) 뒤 요청 비트를 켬.
+- pacman · jrpacman: 요청 4ECCh · 4EDCh (00h~07h 음악), 4E9Ch (08h~), 4EACh (10h~), 4EBCh (18h~). IRQ 01B1h `jr nz`가 데모 (4E00h = 1)에서 4EACh · 4EBCh를 지움 → `jr`로 고침 (롬 검사에 걸리므로 Play 때 고침, 바이트 열로 찾음). jrpacman 롬 풀기 표 = MAME jrpacman.cpp (BSD-3).
+- rallyx · nrallyxb (같은 형식 rallyx): 0000h = `jp 3800h` 자체 시험 → 시험 뒤 자리 0003h에서 시작 (시험을 돌리면 끝없이 다시 시작함, 원인 안 봄). IM 0 + 데이터 버스 F7h = RST 30h. 소리 드라이버 2400h, 요청 89F4h · 89F5h · 89F6h (번호 = 바이트 × 8 + 비트). IRQ가 크레딧 0이면 89F4h · 89F5h를 지우고 nrallyxb 데모는 제 소리를 켬 → Guard: Play 뒤 89F4h~89F6h는 PC 2400h~29FFh일 때만 써짐.
+- 510 → 506.
+- 남김: sega pengo · pengo2 (롬이 Sega 315-5010 암호 — MAME segacrpt_device 표를 옮겨야 함; MAME pengo.cpp 맵: ROM 0000h~7FFFh, RAM 8000h~8FFFh, WSG 9000h~901Fh, 래치 9040h~9047h (0 = IRQ 켬), 읽기 9000h DSW2 · 9040h DSW1 · 9080h IN1 · 90C0h IN0), namco pp · pp2 (hoot zip 없음).
 
 ### U1-f — Z80 + AY (v2.5.22) 끝
 - `HootPsgBoard` 배치 8개 (9항목): tehkan bombjack (I/O 마스크 91h, 6000h 래치 읽으면 지움 · 폴링, NMI 60Hz), tecmo solomon (8000h = NMI, IRQ 120Hz), nichibutsu cop01 (포트 06h = 명령 << 1 | LS74 Q), magmax, tubep (포트 06h 래치 + 07h 받음, bit7 = 대기), tehkan swimmer · guzzler, jaleco fcombat, bootleg masao.

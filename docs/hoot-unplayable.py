@@ -22,9 +22,10 @@ for m in re.finditer(r'((?:case\s+"[^"]+":\s*)+)return(.*?);', body, re.S):
     for d in re.findall(r'"([^"]+)"', m.group(1)):
         rules[d] = types
 # HootArchive.PsgBoard = { "드라이버/형식", ... } (v2.5.21~)
-mp = re.search(r'PsgBoard = new HashSet<string>\s*\{(.*?)\}', src, re.S)
-for k in re.findall(r'"([^"/]+)/([^"]+)"', mp.group(1) if mp else ""):
-    rules.setdefault(k[0], set()).add(k[1])
+# HootArchive.WsgMain도 같은 꼴 (v2.5.23~)
+for mp in re.finditer(r'(?:PsgBoard|WsgMain) = new HashSet<string>\s*\{(.*?)\}', src, re.S):
+    for k in re.findall(r'"([^"/]+)/([^"]+)"', mp.group(1)):
+        rules.setdefault(k[0], set()).add(k[1])
 mb = src[src.index("public static bool MidiPlayable"):src.index("public static bool IsPc98Generic")]
 midi = set(re.findall(r'd == "([^"]+)"', mb)) | {"pc98vx", "pc98", "pc88va"}
 

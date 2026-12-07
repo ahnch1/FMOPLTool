@@ -12,7 +12,7 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.22)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.23)
 
 `_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,374 재생 가능 · 544 안 됨**.
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
@@ -46,6 +46,7 @@
   - [x] **U1-e2 (v2.5.20)** 코나미 K007232 · K053260 6항목: blkpanther · flakattack · weclemans · gradius3 · tmnt (`HootKonamiK007232`), glfgreat (`HootKonami53260`). weclemans · glfgreat 첫 곡은 약함.
   - [x] **U1-e3 (v2.5.21)** 코나미 SN · AY 7항목: 새 `HootPsgBoard` (circusc · mikie · trackfld · hyperspt · sbasketb), `HootKonamiAy` (rocnrope · hustler).
   - [x] **U1-f (v2.5.22)** Z80 + AY 9항목 (`HootPsgBoard`): bombjack · swimmer (guzzler) · solomon · cop01 · magmax · tubep · fcombat · masao. calorie · mainsnk · canvas는 무음 (total-todo).
+  - [x] **U1-g (v2.5.23)** 남코 WSG 메인 CPU 4항목 (새 `HootWsgMain`): pacman · jrpacman · rallyx · nrallyxb. pengo × 2 (Sega 315-5010 암호 CPU) · pp · pp2 (zip 없음)는 남김.
   - YM2203 남은 것 (원래 목록): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst, upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk)
   - YM3812 (`HootToaplan` · `HootYunsung`): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16
   - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · gx400 × 5 — K5289 없이)

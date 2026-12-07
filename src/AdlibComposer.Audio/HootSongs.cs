@@ -135,6 +135,12 @@ public static class HootSongs
             v = HootMyVision.Render(e, dir, code);
             what = "My Vision · 곡 0x" + code.ToString("X2");
         }
+        else if (HootPico.Handles(driver, e.Type))
+        {
+            // hoot 세가 피코: 카트리지 롬의 SMPS 68k 드라이버를 68000 기계에서 돌려 미리 렌더 (hoot.exe 롬 CRC32 표)
+            v = HootPico.Render(e, dir, code);
+            what = "피코 68000 기계 · 곡 0x" + code.ToString("X");
+        }
         else if (HootSg1000.Handles(driver, e.Type))
         {
             // hoot 세가 SG-1000: 카트리지 롬에 hoot 표의 시작 코드를 놓고 init (A = 곡 번호) · 화면마다 play (Sgc 기계)

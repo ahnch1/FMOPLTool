@@ -41,6 +41,13 @@ public static class HootSg1000Tests
         VgmSong v;
         try { v = HootSg1000.Render(e, dir, code, seconds, 0); }
         catch (Exception ex) { return (false, ex.GetType().Name + ": " + ex.Message); }
+        return MeasureVgm(v);
+    }
+
+    /// <summary>SN76489 쓰기 (VGM 50h): 음량 (감쇠 &lt; 15) 2번 이상 · 주기 2번 이상이면 소리.</summary>
+    public static (bool sound, string note) MeasureVgm(VgmSong v)
+    {
+        if (v == null) return (false, "no render");
         int writes = 0, loud = 0, tones = 0;
         for (int p = v.DataOffset; p < v.DataEnd; p += Math.Max(1, VgmFormat.CommandLength(v.Data, p)))
         {

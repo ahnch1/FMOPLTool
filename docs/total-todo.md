@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.27** (`Directory.Build.props`).
-- hoot 재생 안 됨: **472** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27).
-- **다음 할 일: U2-e Pico** (total-plan 2절 P1 표). 그 뒤 m-1 → … (P1 표 순서).
+- 마지막 버전: **v2.5.28** (`Directory.Build.props`).
+- hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**.
+- **다음 할 일: m-1 ORG** (total-plan 2절 P1 표). 그 뒤 m-2 → P2 (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U2-e — 세가 피코 (v2.5.28) 끝
+- xml = 롬 하나 + 곡 번호 range (81h~)뿐 → **hoot.exe 롬 CRC32 표**: 한 줄 1Ch바이트 (CRC32 · 03334AF7h · FFFFFFFFh · 드라이버 표 주소 · 요청 주소 아래 16비트 · FFFFFFFFh · 0), 파일 오프셋 4B1098h~4B1CA0h에 111줄 + 4B2090h 근처 등 (찾는 법: 롬 CRC32를 바이트로). **같은 표에 메가드라이브 게임 줄이 섞여 있음 → U3 (smd 게임별 형식)에서 SMPS 68k 게임은 이 표로 바로 될 수 있음.**
+- 드라이버 표 주소 = 롬 안 SMPS 68k 점프 표 ("…BNK  S28" 이름표 바로 뒤): 주소 − 4 = BRA 초기화, 주소 = BRA 갱신 (화면마다), 그 뒤 포인터들 · 드라이버 RAM 바탕 (FFF000h, sonic gameworld = FF0000h). 요청 = 바탕 + 09h.
+- 새 `HootPico` (`--test hootpico`, HOOT_SONGS=1 = 곡마다): 68000 (A7 = FFFE00h, 돌아올 자리 7FFFF0h로 JSR 흉내) — 초기화 한 번, 요청 바이트, 갱신 60Hz. PSG C00011h~ 홀수 바이트, 800012h 읽기 = 8000h (PCM 준비), 800010h = 3Fh, VDP 상태 = 3408h.
+- 3 / 3, BGM · SFX 모두 PSG 소리. 472 → 469. `HootArchive.Mark` → `76`.
+- 남김: PCM (800010h FIFO에 uPD7759 자료, 800012h 제어, IRQ3로 더 달라 함) — 지금은 쓰기만 셈 (`PcmWrites`). sonic gameworld 목소리 · 드럼이 빠짐.
 
 ### U2-d — FM-7 팔콤 · Ys (v2.5.27) 끝
 - **fm7 · fm77av xanadu 2 · xanadu2 2, fm7 xanadu (PSG) 1 · xanadu2 (PSG) 1, mucomfm ysav 2 · ys 1** (9 / 9, `HootFm7.FalcomType`): 2001년 hoot 소스 없이 PATCH를 6809로 읽어 맞춤. PATCH가 FFxxh와 벡터를 덮음 → 리셋 벡터 (FFFEh)에서 시작.

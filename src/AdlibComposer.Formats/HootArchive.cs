@@ -27,7 +27,7 @@ public static class HootArchive
     /// 옵션 midiout이 있는 항목(MIDI 판)은 색인에서 뺀다.
     /// </summary>
     /// <summary>HootPsgBoard (Z80 + AY · SN 옛 보드, v2.5.21~) 배치가 있는 "드라이버/형식" — HootPsgBoard.Layouts와 같게 둠 (SelfTest가 확인).</summary>
-    public static readonly HashSet<string> PsgBoard = new HashSet<string> { "konami/circusc", "konami/mikie", "konami/trackfld", "konami/hyperspt", "konami/sbasketb" };
+    public static readonly HashSet<string> PsgBoard = new HashSet<string> { "konami/circusc", "konami/mikie", "konami/trackfld", "konami/hyperspt", "konami/sbasketb", "tehkan/bombjack", "tecmo/solomon", "nichibutsu/cop01", "nichibutsu/magmax", "nichibutsu/tubep", "tehkan/swimmer", "jaleco/fcombat", "bootleg/masao" };
 
     public static bool Playable(string driver, string type)
     {

@@ -11,7 +11,7 @@ namespace AdlibComposer.SelfTest;
 public static class HootPsgBoardTests
 {
     /// <summary>실-zip 이름 (MAME 세트 = hoot archive).</summary>
-    public static readonly string[] Archives = { "circusc", "mikie", "trackfld", "hyperspt", "sbasketb" };
+    public static readonly string[] Archives = { "circusc", "mikie", "trackfld", "hyperspt", "sbasketb", "bombjack", "solomon", "cop01", "magmax", "tubep", "swimmer", "guzzler", "fcombat", "masao" };
 
     public static void Run(Action<string, bool, string> check)
     {

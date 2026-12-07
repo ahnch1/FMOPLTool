@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.21** (`Directory.Build.props`).
-- hoot 재생 안 됨: **519** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21).
-- **다음 할 일: U1-f Z80 + AY · SN 옛 보드** (아래 3절) → U1-g 남코 · 세가 WSG. 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
+- 마지막 버전: **v2.5.22** (`Directory.Build.props`).
+- hoot 재생 안 됨: **510** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22).
+- **다음 할 일: U1-g 남코 · 세가 WSG** (아래 3절). 그 뒤 … (total-plan 2절 P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -52,10 +52,18 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-f Z80 + AY · SN 옛 보드 — 다음
-- 틀: `HootPsgBoard` (v2.5.21) — 배치만 더하면 됨: `HootPsgBoard.Layouts`에 `["드라이버/형식"] = new Layout {...}` + `HootArchive.PsgBoard`에 같은 키 + `HootPsgBoardTests.Archives`에 zip 이름. `docs/hoot-unplayable.py`가 PsgBoard 집합도 읽음 (v2.5.21).
-- 후보 (hoot-chiplist " "로 AY / SN 거름): tehkan bombjack · pbaction (AY × 3), tecmo solomon (AY × 3), toaplan tigerh · slapfght (alcon · getstar) · perfrman (AY × 2), dataeast btime · disco, universal mrdo (SN × 2, 메인 CPU?), sega bankp · combh (SN × 3 — VGM은 SN 둘), calorie, snk mainsnk · canvas, capcom higemaru · sonson, nichibutsu cop01 · magmax · tubep (AY × 3), tehkan swimmer · guzzler, technos matmania · bigprowr (+ DAC), taito arkanoid · chaknpop, jaleco fcombat, bootleg masao, nintendo popeye.
-- 사운드 CPU가 없는 보드 (메인 CPU 소리)는 hoot code가 무엇을 하는지 먼저 확인 (hoot는 메인 롬을 그대로 돌리는 경우가 많아 IRQ · 입력 포트가 필요할 수 있음) → 어려우면 뒤로.
+### U1-g 남코 · 세가 WSG — 다음
+- 대상: namco pacman · jrpacman · rallyx (nrallyxb) · polepos (pp2), sega pengo. 이미 있는 `HootNamcoWsgZ80` 재사용 (배치 더하기). MAME: namco/pacman.cpp · rallyx.cpp · polepos.cpp, sega/pengo.cpp.
+- 메인 CPU 하나가 소리까지 내는 보드가 많음: hoot code가 메인 롬의 어디를 부르는지 먼저 볼 것.
+
+### U1-f — Z80 + AY (v2.5.22) 끝
+- `HootPsgBoard` 배치 8개 (9항목): tehkan bombjack (I/O 마스크 91h, 6000h 래치 읽으면 지움 · 폴링, NMI 60Hz), tecmo solomon (8000h = NMI, IRQ 120Hz), nichibutsu cop01 (포트 06h = 명령 << 1 | LS74 Q), magmax, tubep (포트 06h 래치 + 07h 받음, bit7 = 대기), tehkan swimmer · guzzler, jaleco fcombat, bootleg masao.
+- Layout 새 칸: AddrMask, IoMask, RomMask, LatchReadClears, LatchPending7, LatchAckW, Ls74Hz. 메모리 래치는 Io 보드에서도 읽힘 (전에는 Io면 무시).
+- 519 → 510.
+- 남김 (무음 · 어려움):
+  - calorie (MAME tecmo/bombjack.cpp calorie_audio_map, 롬 epr10075.4d 16KB, 맵 맞음): 메인 0100h~014Fh = `ei; halt; di; ld a,(C000h); jp 0104h`, IRQ 38h → call 0195h (채널 11개 루프, 8189h 번호). IRQ가 1번만 들어가고 02A4h~02D3h (채널 카운터 감소)에서 시간을 다 씀 → 8000h 채널 표가 틀렸거나 0104h 쪽 04D3h 명령 처리 확인.
+  - mainsnk · canvas (snk/mainsnk.cpp): NMI 1493h가 A000h를 80AEh 링 ((8080h)&3Fh)에 넣고 C000h 읽고 RETN, IRQ 38h = `di; jp 14B6h`. IRQ 1950번 · 쓰기 8번뿐 — 링에서 꺼내는 주 루프 (0F6Bh, 0206h/022Bh)가 무엇을 기다리는지 확인.
+  - pbaction (Z80 CTC 데이지 체인), toaplan tigerh · alcon · getstar · perfrman (메인 ↔ 소리 공유 RAM), 메인 CPU 소리: universal mrdo, capcom higemaru, taito arkanoid · chaknpop, nintendo popeye. 6502 / 6809 소리 CPU: dataeast btime · disco, capcom sonson, technos matmania · bigprowr. SN × 3: sega bankp · combh, starforce (VGM은 SN 둘).
 
 ### U1-e3 — 코나미 SN · AY (v2.5.21) 끝
 - 새 `HootPsgBoard` (Z80 + AY · SN 범용, `HootArchive.PsgBoard` 집합 · `--test hootpsg`): circusc (SN 래치 A000h · A001h · A002h, 타이머 (사이클 >> 9) & 1Eh), mikie (SN 8002h · 8004h, #2 클럭 3.58MHz → 톤 주기 반으로), trackfld (SN 래치 A000h · C000h, 타이머 ÷1024 & 0Fh), hyperspt · sbasketb (SN 래치 E001h · E002h, 타이머 ÷1024 & 3). VLM5030 · DAC는 버림.

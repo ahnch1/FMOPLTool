@@ -47,6 +47,17 @@ public static class HootPsgBoard
         public bool TimerTable;
         /// <summary>칩 자리 비교 전에 주소에 거는 마스크 (거울, 메모리 배치만). 0 = 안 씀. circusc · trackfld = E007h.</summary>
         public int ChipMask;
+        /// <summary>메모리 주소 마스크 (A15 안 이음 = 7FFFh) · I/O 포트 마스크 (Bomb Jack = 91h, 거울 6Eh).</summary>
+        public int AddrMask = 0xFFFF, IoMask = 0xFF;
+        /// <summary>ROM 거울 마스크 (Calorie = 3FFFh: ROM ~3FFFh가 4000h~7FFFh에 거울).</summary>
+        public int RomMask = 0xFFFF;
+        /// <summary>래치를 읽으면 0으로 지움 (Bomb Jack · Swimmer soundlatch_read_and_clear).</summary>
+        public bool LatchReadClears;
+        /// <summary>래치 읽기 = (대기 bit7) | (명령 &amp; 7Fh) (Tube Panic), 대기는 LatchAckW 쓰기로 지움.</summary>
+        public bool LatchPending7;
+        public int LatchAckW = -1;
+        /// <summary>LS74 (Cop 01 · Mag Max): 래치 읽기 = (명령 &lt;&lt; 1) | Q, Q는 이 주기 (Hz)마다 CLR 값으로 서고, AY #1 포트 B (reg 15) bit0 = CLR (0이면 Q도 0).</summary>
+        public double Ls74Hz;
         /// <summary>SN마다 클럭 (비면 SnClock). VGM은 첫 칩 클럭 하나라 다른 칩은 톤 주기를 비율로 고쳐 씀 (Mikie: SN #2 = 3.58MHz).</summary>
         public double[] SnClocks = new double[0];
         /// <summary>주기 IRQ · NMI (Hz, 0 = 없음), 가림 쓰기 자리 (bit0 = 1이면 켬, -1 = 늘 켬).</summary>
@@ -74,6 +85,31 @@ public static class HootPsgBoard
         // hyperspt: ROM ~3FFFh, RAM 4000h~4FFFh, 6000h 명령, 8000h 타이머 (÷1024 & 3, bit2 = VLM 바쁨 0), E001h SN 래치 · E002h SN에 씀, E000h DAC · A000h · C000h~ VLM (버림)
         ["konami/hyperspt"] = new Layout { Name = "Konami Hyper Sports", RomEnd = 0x4000, RamStart = 0x4000, RamEnd = 0x5000, RamMask = 0xFFF, Latch = 0x6000, Timer = 0x8000, TimerDiv = 1024, TimerAnd = 3, SnLatch = 0xE001, SnTrigger = new[] { 0xE002 }, SnClock = 14318181 / 8.0, Sn76496 = false },
         // sbasketb: hyperspt와 같은 사운드 맵, ROM ~1FFFh
+        // ---- U1-f (v2.5.22) ----
+        // tehkan bombjack: Z80 3MHz, ROM ~3FFFh (A15 안 이음), RAM 4000h~47FFh (거울 ~5FFFh), 6000h 명령 (읽으면 지움, 폴링), NMI = 화면 (60Hz). AY × 3 1.5MHz, 포트 00h · 01h / 10h · 11h / 80h · 81h (거울 6Eh)
+        ["tehkan/bombjack"] = new Layout { Name = "Tehkan Bomb Jack", Io = true, IoMask = 0x91, AddrMask = 0x7FFF, ChipMask = 0xE000, RomEnd = 0x4000, RamStart = 0x4000, RamEnd = 0x6000, RamMask = 0x7FF, Latch = 0x6000, LatchReadClears = true, Poll = true, NmiHz = 60, CpuClock = 3000000, AyClock = 1500000,
+            AyAddr = new[] { 0x00, 0x10, 0x80 }, AyData = new[] { 0x01, 0x11, 0x81 }, AyRead = new int[0] },
+        // tecmo solomon: Z80 3.072MHz, ROM ~3FFFh, RAM 4000h~47FFh, 8000h 명령 (= NMI), 주기 IRQ 120Hz. YM2149 × 3 1.5MHz, 포트 10h · 11h / 20h · 21h / 30h · 31h
+        ["tecmo/solomon"] = new Layout { Name = "Tecmo Solomon's Key", Io = true, RomEnd = 0x4000, RamStart = 0x4000, RamEnd = 0x4800, RamMask = 0x7FF, Latch = 0x8000, LatchNmi = true, IrqHz = 120, CpuClock = 3072000, AyClock = 1500000,
+            AyAddr = new[] { 0x10, 0x20, 0x30 }, AyData = new[] { 0x11, 0x21, 0x31 } },
+        // nichibutsu cop01: Z80 2.5MHz, ROM ~7FFFh, RAM C000h~C7FFh, 8000h = 받음 (IRQ 내림), 포트 06h 명령 = (명령 << 1) | LS74 Q (화면마다 둘 = 120Hz), 명령 = IRQ. AY × 3 1.25MHz, 포트 00h · 01h / 02h · 03h / 04h · 05h
+        ["nichibutsu/cop01"] = new Layout { Name = "Nichibutsu Cop 01", Io = true, RomEnd = 0x8000, RamStart = 0xC000, RamEnd = 0xC800, RamMask = 0x7FF, Latch = 0x06, Ls74Hz = 120, CpuClock = 2500000, AyClock = 1250000,
+            AyAddr = new[] { 0x00, 0x02, 0x04 }, AyData = new[] { 0x01, 0x03, 0x05 } },
+        // nichibutsu magmax: Z80 2.5MHz, ROM ~3FFFh (A15 안 이음), 4000h = 받음, RAM 6000h~67FFh (거울 ~7FFFh), 나머지 = cop01
+        ["nichibutsu/magmax"] = new Layout { Name = "Nichibutsu Mag Max", Io = true, AddrMask = 0x7FFF, RomEnd = 0x4000, RamStart = 0x6000, RamEnd = 0x8000, RamMask = 0x7FF, Latch = 0x06, Ls74Hz = 120, CpuClock = 2500000, AyClock = 1250000,
+            AyAddr = new[] { 0x00, 0x02, 0x04 }, AyData = new[] { 0x01, 0x03, 0x05 } },
+        // nichibutsu tubep: Z80 2.496MHz, ROM ~3FFFh, RAM E000h~E7FFh, D000h 읽기 = IRQ 내림, IRQ = 화면마다 둘 (선 64 · 192), 포트 06h = (대기 bit7) | 명령, 07h 쓰기 = 받음 (폴링). AY × 3 1.248MHz
+        ["nichibutsu/tubep"] = new Layout { Name = "Nichibutsu Tube Panic", Io = true, RomEnd = 0x4000, RamStart = 0xE000, RamEnd = 0xE800, RamMask = 0x7FF, Latch = 0x06, LatchPending7 = true, LatchAckW = 0x07, Poll = true, IrqHz = 120, CpuClock = 19968000 / 8.0, AyClock = 19968000 / 16.0,
+            AyAddr = new[] { 0x00, 0x02, 0x04 }, AyData = new[] { 0x01, 0x03, 0x05 } },
+        // tehkan swimmer (Swimmer · Guzzler): Z80 2MHz, ROM ~0FFFh, RAM 2000h~23FFh (거울 ~2FFFh), 3000h 명령 (읽으면 지움, = IRQ hold), 4000h = NMI 내림, 주기 NMI 4MHz ÷ 4000h. AY × 2 2MHz, 포트 00h 자료 · 01h 주소 / 80h · 81h
+        ["tehkan/swimmer"] = new Layout { Name = "Tehkan Swimmer", Io = true, ChipMask = 0xF000, RomEnd = 0x1000, RamStart = 0x2000, RamEnd = 0x3000, RamMask = 0x3FF, Latch = 0x3000, LatchReadClears = true, Reads = new Dictionary<int, int> { [0x4000] = 0xFF }, NmiHz = 4000000 / 16384.0, CpuClock = 2000000, AyClock = 2000000,
+            AyAddr = new[] { 0x01, 0x81 }, AyData = new[] { 0x00, 0x80 } },
+        // jaleco fcombat: Z80 3.328MHz, ROM ~3FFFh, RAM 4000h~47FFh, 6000h 명령 (폴링, 인터럽트 없음). YM2149 × 3 1.664MHz, 8001h 읽기 · 8002h 자료 · 8003h 주소 (A000h · C000h도)
+        ["jaleco/fcombat"] = new Layout { Name = "Jaleco Field Combat", RomEnd = 0x4000, RamStart = 0x4000, RamEnd = 0x4800, RamMask = 0x7FF, Latch = 0x6000, Poll = true, CpuClock = 19968000 / 6.0, AyClock = 19968000 / 12.0,
+            AyAddr = new[] { 0x8003, 0xA003, 0xC003 }, AyData = new[] { 0x8002, 0xA002, 0xC002 }, AyRead = new[] { 0x8001, 0xA001, 0xC001 } },
+        // bootleg masao: Z80 1.79MHz, ROM ~0FFFh, RAM 2000h~23FFh, 4000h AY 자료 (읽기도), 6000h 주소, 명령 = AY 포트 A + IRQ hold
+        ["bootleg/masao"] = new Layout { Name = "Mario Bros. bootleg (Masao)", RomEnd = 0x1000, RamStart = 0x2000, RamEnd = 0x2400, RamMask = 0x3FF, AyCmdChip = 0, CpuClock = 14318181 / 8.0, AyClock = 14318181 / 8.0,
+            AyAddr = new[] { 0x6000 }, AyData = new[] { 0x4000 }, AyRead = new[] { 0x4000 } },
         ["konami/sbasketb"] = new Layout { Name = "Konami Super Basketball", RomEnd = 0x2000, RamStart = 0x4000, RamEnd = 0x4400, RamMask = 0x3FF, Latch = 0x6000, Timer = 0x8000, TimerDiv = 1024, TimerAnd = 3, SnLatch = 0xE001, SnTrigger = new[] { 0xE002 }, SnClock = 14318181 / 8.0, Sn76496 = false },
     };
 
@@ -131,7 +167,9 @@ public static class HootPsgBoard
         public readonly Dictionary<int, int> OtherWrites = new Dictionary<int, int>(), OtherReads = new Dictionary<int, int>();
         public Dictionary<int, int> PcCount;
 
-        private int latch, snLatch;
+        private int latch, snLatch, ls74Q, ls74Clr = 1;
+        private bool pending;
+        private double nextLs74 = double.MaxValue;
         private bool irqLine, nmiLine, irqOn, nmiOn;
         private readonly int[] ayAddr = new int[3];
         private readonly int[,] ayReg = new int[3, 16], ayLast = new int[3, 16];
@@ -145,6 +183,7 @@ public static class HootPsgBoard
             irqOn = l.IrqMask < 0; nmiOn = l.NmiMask < 0;
             if (l.IrqHz > 0) nextIrq = l.CpuClock / l.IrqHz;
             if (l.NmiHz > 0) nextNmi = l.CpuClock / l.NmiHz;
+            if (l.Ls74Hz > 0) nextLs74 = l.CpuClock / l.Ls74Hz;
             Cpu = new Z80(this);
             Cpu.PC = 0; Cpu.SP = 0xFFFF; Cpu.Im = 1;
         }
@@ -162,6 +201,7 @@ public static class HootPsgBoard
         private void Send(int v)
         {
             latch = v;
+            pending = true;
             if (L.Poll) return;
             if (L.LatchNmi) nmiLine = true; else irqLine = true;
         }
@@ -182,6 +222,7 @@ public static class HootPsgBoard
                 double now = Cpu.Cycles;
                 if (now >= nextIrq) { nextIrq += L.CpuClock / L.IrqHz; if (irqOn) irqLine = true; }
                 if (now >= nextNmi) { nextNmi += L.CpuClock / L.NmiHz; if (nmiOn) nmiLine = true; }
+                if (now >= nextLs74) { nextLs74 += L.CpuClock / L.Ls74Hz; ls74Q = ls74Clr; }
                 if (nmiLine)
                 {
                     nmiLine = false;
@@ -205,7 +246,7 @@ public static class HootPsgBoard
                 }
                 if (Cpu.Halted && !irqLine && !nmiLine)
                 {
-                    double next = Math.Min(end, Math.Min(nextIrq, nextNmi));
+                    double next = Math.Min(end, Math.Min(nextLs74, Math.Min(nextIrq, nextNmi)));
                     Cpu.Cycles = Math.Max(Cpu.Cycles + 4, (long)Math.Ceiling(next));
                     continue;
                 }
@@ -232,6 +273,7 @@ public static class HootPsgBoard
         {
             int r = ayAddr[chip];
             ayReg[chip, r] = v;
+            if (r == 15 && chip == 0 && L.Ls74Hz > 0) { ls74Clr = v & 1; ls74Q &= ls74Clr; }
             if (r >= 14) return;
             if (r != 13 && ayLast[chip, r] == v) return;
             ayLast[chip, r] = v;
@@ -264,7 +306,15 @@ public static class HootPsgBoard
         /// <summary>칩 자리 읽기 (메모리 · 포트 공통). 못 찾으면 null.</summary>
         private int? ChipRead(int a)
         {
-            if (a == L.Latch) { LatchReads++; return latch; }
+            if (a == L.Latch)
+            {
+                LatchReads++;
+                int v0 = latch;
+                if (L.LatchPending7) v0 = (pending ? 0x80 : 0) | (latch & 0x7F);
+                else if (L.Ls74Hz > 0) v0 = ((latch << 1) & 0xFF) | ls74Q;
+                if (L.LatchReadClears) latch = 0;
+                return v0;
+            }
             if (a == L.LatchClear) { latch = 0; return 0; }
             if (a == L.Timer) return TimerValue();
             for (int i = 0; i < L.AyRead.Length; i++) if (a == L.AyRead[i]) return AyRead(i);
@@ -285,32 +335,33 @@ public static class HootPsgBoard
             if (a == L.IrqMask) { irqOn = (v & 1) != 0; if (!irqOn) irqLine = false; return true; }
             if (a == L.NmiMask) { nmiOn = (v & 1) != 0; return true; }
             if (a == L.LatchClear) { latch = 0; return true; }
+            if (a == L.LatchAckW) { pending = false; return true; }
             return false;
         }
 
         public byte Read(int a)
         {
-            a &= 0xFFFF;
-            if (a < L.RomEnd) return Rom[a];
+            a &= L.AddrMask;
+            if (a < L.RomEnd) return Rom[a & L.RomMask];
             if (a >= L.RamStart && a < L.RamEnd) return Ram[(a - L.RamStart) & L.RamMask];
-            if (!L.Io) { var v = ChipRead(L.ChipMask != 0 ? a & L.ChipMask : a); if (v.HasValue) return (byte)v.Value; }
+            { var v = ChipRead(L.ChipMask != 0 ? a & L.ChipMask : a); if (v.HasValue) return (byte)v.Value; }   // I/O 보드도 래치 · 받음 자리는 메모리일 수 있음
             OtherReads.TryGetValue(a, out int c); OtherReads[a] = c + 1;
             return 0xFF;
         }
 
         public void Write(int a, byte v)
         {
-            a &= 0xFFFF;
+            a &= L.AddrMask;
             if (a >= L.RamStart && a < L.RamEnd) { Ram[(a - L.RamStart) & L.RamMask] = v; return; }
             if (a < L.RomEnd) return;
-            if (!L.Io && ChipWrite(L.ChipMask != 0 ? a & L.ChipMask : a, v)) return;
+            if (ChipWrite(L.ChipMask != 0 ? a & L.ChipMask : a, v)) return;
             OtherWrites.TryGetValue(a, out int c); OtherWrites[a] = c + 1;
         }
 
         public byte In(int p)
         {
             if (!L.Io) return 0xFF;
-            var v = ChipRead(p & 0xFF);
+            var v = ChipRead(p & L.IoMask);
             if (v.HasValue) return (byte)v.Value;
             OtherReads.TryGetValue(0x10000 | (p & 0xFF), out int c); OtherReads[0x10000 | (p & 0xFF)] = c + 1;
             return 0xFF;
@@ -319,7 +370,7 @@ public static class HootPsgBoard
         public void Out(int p, byte v)
         {
             if (!L.Io) return;
-            if (ChipWrite(p & 0xFF, v)) return;
+            if (ChipWrite(p & L.IoMask, v)) return;
             OtherWrites.TryGetValue(0x10000 | (p & 0xFF), out int c); OtherWrites[0x10000 | (p & 0xFF)] = c + 1;
         }
 

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.30** (`Directory.Build.props`).
+- 마지막 버전: **v2.5.31** (`Directory.Build.props`).
 - hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30).
-- **다음 할 일: m-2 나머지** (YM5/6 효과 · SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31).
+- **다음 할 일: m-2 나머지** (SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,12 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### m-2b — YM5 · YM6 특수 효과 (v2.5.31) 끝
+- STSound (GPL v2+) YmMusic.cpp `player` · `readYm6Effect`, Ym2149Ex.cpp `sidVolumeCompute` · `syncBuzzer*`를 **읽기만** 하고 `AyDumpFormats.YmEffects`로 새로 씀.
+- 타이머 Hz = 2,457,600 / ({0,4,10,16,50,64,100,200}[분주 레지스터 bit5~7] × 카운트 R14 · R15). 프레임마다: SID · Buzzer 멈춤 → 그 프레임 코드로 다시 시작, 디지드럼은 끝날 때까지 (코드 있는 프레임마다 처음부터).
+- VGM으로: 44,100Hz 걸음마다 바뀐 레지스터만 씀 (쉼은 모아서). SID = R8+v 음량 ↔ 0 (위상은 계속 이어짐), 디지드럼 = R7에 그 채널 톤 · 노이즈 끔 (9 << v) + R8+v = 표본 (4비트 속성이면 그대로, 8비트면 STSound 음량 표 >> 7에 가장 가까운 단계), 끝나면 그 프레임 끝까지 R7 끔 + 프레임 음량 (STSound와 같이). Buzzer = R13 = 모양 (R8+v 아래 4비트).
+- 남김: Sinus-SID (STSound에도 없음), 실제 YM5/6 효과 곡으로 귀 확인 (sc68 · STSound 곡 모음이 있으면).
 
 ### m-2a — MBM (MoonBlaster 1.4) (v2.5.30) 끝
 - `KssDrivers.Mbm(곡, MBK)` = libkss `src/kss/mbm2kss.c` (ISC, Mamiya mbm2kssx 바탕) 그대로: KSSX 머리 + 200h 틀 (3E00h, init 3E40h, play FD9Fh = H.TIMI) + MBR143 ("AB"부터, 머리 16바이트를 MBPLAY · MBKLOAD · MBMLOAD 점프로) + MBK (8038h) + 곡. 뱅크: MBK 있으면 4~6 (표본 4 · 5, 곡 6), 없으면 6 하나, MBKLOAD = RET. 장치 "2" = MSX-AUDIO + MSX-MUSIC.

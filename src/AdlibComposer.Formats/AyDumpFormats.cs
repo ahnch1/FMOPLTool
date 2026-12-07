@@ -14,7 +14,14 @@ namespace AdlibComposer.Formats;
 /// <item><b>VTX</b> (ZX 스펙트럼 · CPC, Vortex): "ay" / "ym", 스테레오 방식, 되돌아갈 프레임, 클럭, 프레임 Hz, 해, 풀린 크기, 글 5개 (제목 · 작곡 · 프로그램 · 트래커 · 설명), 머리말 없는 -lh5- 흐름 → 레지스터 14개 평면.</item>
 /// <item><b>PSG</b> (ZX 스펙트럼 에뮬레이터 기록): "PSG" 1Ah + 16바이트 머리말, FFh = 프레임 끝, FEh n = 4n 프레임 쉼, FDh = 끝, 00h~0Fh rr vv = 레지스터 쓰기. 1.7734MHz · 50Hz.</item>
 /// </list>
-/// R13 (엔벨로프 모양)은 FFh가 아닐 때만 쓴다 (쓰면 엔벨로프를 처음부터). YM5 · YM6의 특수 효과 (SID 음 · 디지드럼 · Sinus-SID · Sync-Buzzer, R14 · R15와 R1 · R3 · R6 · R8~R10의 윗비트)는 아직 내지 않고 윗비트를 지워 보통 AY로 낸다.
+/// R13 (엔벨로프 모양)은 FFh가 아닐 때만 쓴다 (쓰면 엔벨로프를 처음부터).
+/// <para>YM5 · YM6 특수 효과 (v2.5.31~, 동작은 STSound (GPL) YmMusic.cpp · Ym2149Ex.cpp를 보고 이 프로그램이 새로 씀 — 코드를 옮기지 않음):
+/// MFP 타이머 주파수 = 2,457,600 / (분주 표 {0, 4, 10, 16, 50, 64, 100, 200}[윗 3비트] × 카운트) 로, 프레임 안에서 44,100Hz 걸음마다 AY 쓰기를 더 만든다.
+/// SID 음 = 그 채널 음량을 타이머마다 (R8+v 아래 4비트) ↔ 0으로 뒤집음, 디지드럼 = 그 채널 톤 · 노이즈를 끄고 (R7) 음량 레지스터를 표본 값 (DAC)으로,
+/// Sync-Buzzer = 타이머마다 R13 다시 씀 (엔벨로프 처음부터, 모양 = R8+v 아래 4비트). Sinus-SID는 STSound도 소리를 내지 않아 무시.
+/// YM5: R1 bit4~5 = SID 채널 (R6 분주 · R14 카운트), R3 bit4~5 = 디지드럼 채널 (R8 분주 · R15 카운트, 표본 = 그 채널 R8+v 아래 5비트).
+/// YM6: R1 · R3 윗 4비트 = 효과 둘 (bit6~7 종류: 0 SID · 1 디지드럼 · 2 Sinus-SID · 3 Sync-Buzzer, bit4~5 채널), 분주 R6 · R8, 카운트 R14 · R15.
+/// 효과는 프레임마다 다시 정함 (SID · Buzzer는 프레임마다 멈췄다 다시, 디지드럼은 끝까지 이어 울리고 효과 코드가 있는 프레임마다 처음부터).</para>
 /// </summary>
 public static class AyDumpFormats
 {
@@ -32,6 +39,11 @@ public static class AyDumpFormats
         public byte[] Regs;
         public bool Ym, Effects;
         public int Stereo;
+        /// <summary>YM5 / YM6 디지드럼 (표본 바이트 그대로, <see cref="Drum4Bit"/>면 아래 4비트 = AY 음량).</summary>
+        public System.Collections.Generic.List<byte[]> Drums = new System.Collections.Generic.List<byte[]>();
+        public bool Drum4Bit;
+        /// <summary>5 = YM5!, 6 = YM6! (효과 풀이가 다름), 그 밖 0.</summary>
+        public int EffectVersion;
     }
 
     public static VgmSong LoadYm(string path) { return Finish(ReadYm(File.ReadAllBytes(path)), path); }
@@ -78,7 +90,17 @@ public static class AyDumpFormats
                 d.LoopFrame = (int)Be32(b, ref p);
                 int skip = Be16(b, ref p);
                 p += skip;
-                for (int i = 0; i < drums && p + 4 <= b.Length; i++) { long size = Be32(b, ref p); p += (int)Math.Min(size, b.Length - p); }
+                for (int i = 0; i < drums && p + 4 <= b.Length; i++)
+                {
+                    long size = Be32(b, ref p);
+                    int n = (int)Math.Max(0, Math.Min(size, b.Length - p));
+                    var drum = new byte[n];
+                    Array.Copy(b, p, drum, 0, n);
+                    d.Drums.Add(drum);
+                    p += n;
+                }
+                d.Drum4Bit = (attrib & 4) != 0;
+                d.EffectVersion = id == "YM6!" ? 6 : 5;
                 d.Title = Str(b, ref p); d.Author = Str(b, ref p); d.Comment = Str(b, ref p);
                 if (d.Frames < 0 || p + (long)d.Frames * 16 > b.Length) d.Frames = Math.Max(0, (b.Length - p) / 16);
                 d.Regs = Planes(b, p, d.Frames, 16, (attrib & 1) != 0);
@@ -165,11 +187,21 @@ public static class AyDumpFormats
         w.SetHeaderByte(0x79, 0x01);
         double frameSamples = VgmSong.Rate / d.FrameHz, owed = 0;
         var last = Enumerable.Repeat(-1, 14).ToArray();
+        var fx = d.Effects && d.EffectVersion >= 5 ? new YmEffects(d) : null;
+        long pend = 0;
+        void Put(int r, int v, bool always = false)
+        {
+            if (!always && v == last[r]) return;
+            last[r] = v;
+            if (pend > 0) { w.Wait(pend); pend = 0; }
+            w.Write(0xA0, r, v);
+        }
         for (int f = 0; f < d.Frames; f++)
         {
-            if (f == d.LoopFrame && f > 0) { w.MarkLoop(); for (int r = 0; r < 14; r++) last[r] = -1; }
+            if (f == d.LoopFrame && f > 0) { if (pend > 0) { w.Wait(pend); pend = 0; } w.MarkLoop(); for (int r = 0; r < 14; r++) last[r] = -1; }
             else if (f == 0 && d.LoopFrame == 0) w.MarkLoop();
             int at = f * 16;
+            fx?.StartFrame(d.Regs, at);
             for (int r = 0; r < 14; r++)
             {
                 int v = d.Regs[at + r];
@@ -183,22 +215,147 @@ public static class AyDumpFormats
                 if (r == 13)
                 {
                     if (v == 0xFF) continue;
-                    v &= 0x0F;
+                    Put(13, v & 0x0F, true);
+                    continue;
                 }
-                else if (v == last[r]) continue;
-                last[r] = v;
-                w.Write(0xA0, r, v);
+                if (fx != null) v = fx.Override(r, v);
+                Put(r, v);
             }
             owed += frameSamples;
             long n = (long)owed;
             owed -= n;
-            w.Wait(n);
+            if (fx == null || !fx.Active) { pend += n; fx?.Skip(n); continue; }
+            for (long k = 0; k < n; k++)
+            {
+                fx.Step(Put);
+                pend++;
+            }
         }
+        if (pend > 0) w.Wait(pend);
         var song = VgmFormat.Read(w.ToArray());
         song.SourceFormat = d.Format + " · " + d.Frames + " 프레임 · " + d.FrameHz + "Hz" + (d.LoopFrame > 0 ? " · 루프" : "");
         song.TitleEn = w.Title;
         song.AuthorEn = d.Author;
         return song;
+    }
+
+    /// <summary>YM5 · YM6 특수 효과: 프레임 안 44,100Hz 걸음마다 AY 쓰기를 만든다 (설명은 클래스 머리).</summary>
+    private sealed class YmEffects
+    {
+        private static readonly int[] Prediv = { 0, 4, 10, 16, 50, 64, 100, 200 };
+        private const double MfpClock = 2457600;
+        /// <summary>STSound YM 음량 표 (선형 DAC 값 → 가까운 4비트 음량을 고를 때).</summary>
+        private static readonly int[] YmLevel = { 62, 161, 265, 377, 580, 774, 1155, 1575, 2260, 3088, 4570, 6233, 9330, 13187, 21220, 32767 };
+        private static readonly byte[] Nearest = BuildNearest();
+
+        private readonly Dump d;
+        private readonly bool[] sid = new bool[3], drum = new bool[3], held = new bool[3];
+        private readonly int[] sidVol = new int[3], frameVol = new int[3];
+        private readonly double[] sidPhase = new double[3], sidRate = new double[3];
+        private readonly byte[][] drumData = new byte[3][];
+        private readonly double[] drumPos = new double[3], drumRate = new double[3];
+        private bool buzz;
+        private int buzzShape, frameMixer;
+        private double buzzPhase, buzzRate;
+
+        public YmEffects(Dump d) { this.d = d; }
+
+        public bool Active => sid[0] || sid[1] || sid[2] || drum[0] || drum[1] || drum[2] || held[0] || held[1] || held[2] || buzz;
+
+        private static byte[] BuildNearest()
+        {
+            var t = new byte[256];
+            for (int x = 0; x < 256; x++)
+            {
+                int best = 0;
+                for (int i = 1; i < 16; i++) if (Math.Abs((YmLevel[i] >> 7) - x) < Math.Abs((YmLevel[best] >> 7) - x)) best = i;
+                t[x] = (byte)best;
+            }
+            return t;
+        }
+
+        private static double TimerHz(int prediv, int count) { int p = Prediv[prediv & 7] * count; return p > 0 ? MfpClock / p : 0; }
+
+        public void StartFrame(byte[] regs, int at)
+        {
+            for (int v = 0; v < 3; v++) { sid[v] = false; held[v] = false; frameVol[v] = regs[at + 8 + v] & 0x1F; }
+            frameMixer = regs[at + 7];
+            buzz = false;
+            if (d.EffectVersion == 6)
+            {
+                Ym6(regs, at, regs[at + 1], regs[at + 6], regs[at + 14]);
+                Ym6(regs, at, regs[at + 3], regs[at + 8], regs[at + 15]);
+                return;
+            }
+            int code = (regs[at + 1] >> 4) & 3;
+            if (code != 0) StartSid(code - 1, TimerHz(regs[at + 6] >> 5, regs[at + 14]), regs[at + 8 + code - 1] & 15);
+            code = (regs[at + 3] >> 4) & 3;
+            if (code != 0) StartDrum(code - 1, regs[at + 8 + code - 1] & 31, TimerHz(regs[at + 8] >> 5, regs[at + 15]));
+        }
+
+        private void Ym6(byte[] regs, int at, int code, int prediv, int count)
+        {
+            code &= 0xF0;
+            if ((code & 0x30) == 0) return;
+            int v = ((code & 0x30) >> 4) - 1;
+            double hz = TimerHz(prediv >> 5, count);
+            switch (code & 0xC0)
+            {
+                case 0x00: StartSid(v, hz, regs[at + 8 + v] & 15); break;
+                case 0x40: StartDrum(v, regs[at + 8 + v] & 31, hz); break;
+                case 0x80: break;   // Sinus-SID: STSound도 소리 없음
+                default:
+                    if (hz > 0) { buzz = true; buzzShape = regs[at + 8 + v] & 15; buzzRate = hz / VgmSong.Rate; buzzPhase = 0; }
+                    break;
+            }
+        }
+
+        private void StartSid(int v, double hz, int vol)
+        {
+            if (hz <= 0) return;
+            sid[v] = true; sidVol[v] = vol; sidRate[v] = hz / VgmSong.Rate;
+        }
+
+        private void StartDrum(int v, int n, double hz)
+        {
+            if (n >= d.Drums.Count || hz <= 0 || d.Drums[n].Length == 0) return;
+            drum[v] = true; drumData[v] = d.Drums[n]; drumPos[v] = 0; drumRate[v] = hz / VgmSong.Rate;
+        }
+
+        private int Mixer() { int m = frameMixer; for (int v = 0; v < 3; v++) if (drum[v] || held[v]) m |= 9 << v; return m; }
+
+        /// <summary>프레임 머리 레지스터 쓰기를 효과에 맞게 (디지드럼 채널 = 톤 · 노이즈 끔).</summary>
+        public int Override(int r, int v)
+        {
+            if (r == 7) return Mixer();
+            return v;
+        }
+
+        public void Skip(long n) { for (int v = 0; v < 3; v++) sidPhase[v] = (sidPhase[v] + sidRate[v] * n) % 2; }
+
+        /// <summary>한 걸음 (1/44100초): 이 걸음의 레지스터를 쓰고 다음 걸음으로.</summary>
+        public void Step(Action<int, int, bool> put)
+        {
+            for (int v = 0; v < 3; v++)
+            {
+                if (sid[v]) put(8 + v, sidPhase[v] >= 1 ? sidVol[v] : 0, false);
+                else if (drum[v])
+                {
+                    var data = drumData[v];
+                    int x = data[Math.Min(data.Length - 1, (int)drumPos[v])];
+                    put(8 + v, d.Drum4Bit ? x & 15 : Nearest[x], false);
+                    drumPos[v] += drumRate[v];
+                    if (drumPos[v] >= data.Length) { drum[v] = false; held[v] = true; put(8 + v, frameVol[v] & 15, false); }
+                }
+            }
+            put(7, Mixer(), false);
+            for (int v = 0; v < 3; v++) sidPhase[v] = (sidPhase[v] + sidRate[v]) % 2;
+            if (buzz)
+            {
+                buzzPhase += buzzRate;
+                if (buzzPhase >= 1) { buzzPhase -= Math.Floor(buzzPhase); put(13, buzzShape, true); }
+            }
+        }
     }
 
     /// <summary>레지스터 자료 → 프레임마다 16바이트 (planar = 레지스터 평면 순서). 모자란 레지스터는 0, R13 = FFh.</summary>

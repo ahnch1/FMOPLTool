@@ -557,6 +557,75 @@ public static class ModizerFormatTests
         return n;
     }
 
+    /// <summary>YM5 / YM6 곡 (프레임 순서, 50Hz · 2MHz · 되돌이 0). regsOf(f) = 프레임 f의 레지스터 16개.</summary>
+    private static byte[] MakeYm56(string id, int frames, Func<int, int[]> regsOf, byte[][] drums, bool drum4Bit)
+    {
+        var y = new List<byte>(System.Text.Encoding.ASCII.GetBytes(id + "LeOnArD!"));
+        void Be32(long x) { y.Add((byte)(x >> 24)); y.Add((byte)(x >> 16)); y.Add((byte)(x >> 8)); y.Add((byte)x); }
+        void Be16(int x) { y.Add((byte)(x >> 8)); y.Add((byte)x); }
+        Be32(frames); Be32(drum4Bit ? 4 : 0); Be16(drums.Length); Be32(2000000); Be16(50); Be32(0); Be16(0);
+        foreach (var dr in drums) { Be32(dr.Length); y.AddRange(dr); }
+        y.AddRange(System.Text.Encoding.ASCII.GetBytes("Fx\0\0\0"));
+        for (int f = 0; f < frames; f++) { var r = regsOf(f); for (int k = 0; k < 16; k++) y.Add((byte)r[k]); }
+        y.AddRange(System.Text.Encoding.ASCII.GetBytes("End!"));
+        return y.ToArray();
+    }
+
+    private static List<(long t, int reg, int val)> AyWrites(VgmSong v)
+    {
+        var l = new List<(long, int, int)>();
+        long t = 0;
+        for (int p = v.DataOffset; p < v.DataEnd; p += Math.Max(1, VgmFormat.CommandLength(v.Data, p)))
+        {
+            byte c = v.Data[p];
+            if (c == 0xA0) l.Add((t, v.Data[p + 1], v.Data[p + 2]));
+            else if (c == 0x61) t += v.Data[p + 1] | (v.Data[p + 2] << 8);
+            else if (c == 0x62) t += 735;
+            else if (c == 0x63) t += 882;
+            else if (c >= 0x70 && c <= 0x7F) t += (c & 15) + 1;
+        }
+        return l;
+    }
+
+    private static void YmEffectTest(Action<string, bool, string> check)
+    {
+        // YM6: 효과 1 = SID 채널 A (R6 분주 1 = 4, R14 123 → 4,995Hz), 효과 2 = 디지드럼 채널 B (프레임 0만, R8 분주 2 = 10, R15 20 → 12,288Hz, 표본 0 = 15 · 0 200개, 4비트)
+        var drum = new byte[200];
+        for (int i = 0; i < drum.Length; i++) drum[i] = (byte)(i % 2 == 0 ? 15 : 0);
+        var y6 = MakeYm56("YM6!", 50, f => { var r = new int[16]; r[0] = 0x80; r[2] = 0x90; r[7] = 0x38; r[8] = 0x0C | (2 << 5); r[9] = 0; r[13] = 0xFF;
+            r[1] = 0x10; r[6] = 1 << 5; r[14] = 123; if (f == 0) { r[3] = 0x60; r[15] = 20; } return r; }, new[] { drum }, true);
+        var d6 = AyDumpFormats.ReadYm(y6);
+        var v6 = AyDumpFormats.ToVgm(d6);
+        var w6 = AyWrites(v6);
+        int sidWrites = w6.Count(x => x.reg == 8);
+        var r9 = w6.Where(x => x.reg == 9).ToList();
+        var r7 = w6.Where(x => x.reg == 7).Select(x => x.val).ToList();
+        check("YM6: digidrum read (1 × 200, 4-bit), effect version 6", d6.EffectVersion == 6 && d6.Drums.Count == 1 && d6.Drums[0].Length == 200 && d6.Drum4Bit, d6.Drums.Count + " " + d6.EffectVersion);
+        check("YM6 SID voice A: R8 toggles 12 ↔ 0 at timer rate (≈ 4,995 / s)", Math.Abs(sidWrites - 4995) < 120 && w6.Where(x => x.reg == 8).All(x => x.val == 12 || x.val == 0), sidWrites + " writes");
+        long drumEnd = r9.Count > 0 ? r9.Max(x => x.t) : 0;
+        check("YM6 digidrum voice B: R9 = sample levels at 12,288 Hz (200 samples ≈ 718 samples long), tone + noise off (R7 | 12h) then back",
+            r9.Count(x => x.val == 15) >= 90 && r9.Count(x => x.val == 0) >= 90 && drumEnd > 650 && drumEnd < 800 && r7.Contains(0x38 | 0x12) && r7.Last() == 0x38,
+            "R9 " + r9.Count + " writes, last at " + drumEnd + ", R7 " + string.Join(",", r7.Distinct().Select(x => x.ToString("X2"))));
+        check("YM6 effects: length unchanged (1 s)", Math.Abs(v6.LengthSeconds - 1.0) < 0.01, v6.LengthSeconds.ToString("0.000"));
+
+        // YM6 Sync-Buzzer: 효과 1 종류 3 채널 A (R14 246 → 2,497Hz), 모양 = R8 아래 4비트 (0Eh)
+        var yb = MakeYm56("YM6!", 25, f => { var r = new int[16]; r[0] = 0x20; r[7] = 0x3E; r[8] = 0x1E; r[11] = 0x40; r[13] = f == 0 ? 0x0E : 0xFF; r[1] = 0xD0; r[6] = 1 << 5; r[14] = 246; return r; }, new byte[0][], false);
+        var wb = AyWrites(AyDumpFormats.ToVgm(AyDumpFormats.ReadYm(yb)));
+        int r13 = wb.Count(x => x.reg == 13);
+        check("YM6 Sync-Buzzer: R13 rewritten at timer rate (≈ 1,248 in 0.5 s), shape 0Eh", Math.Abs(r13 - 1249) < 40 && wb.Where(x => x.reg == 13).All(x => x.val == 0x0E), r13 + " writes");
+
+        // YM5: R1 bit4~5 = SID 채널 B (R6 분주 3 = 16, R14 100 → 1,536Hz), R3 bit4~5 = 디지드럼 (8비트 표본 → 가까운 4비트 음량)
+        var d8 = new byte[100];
+        for (int i = 0; i < d8.Length; i++) d8[i] = (byte)(i < 50 ? 255 : 0);
+        var y5 = MakeYm56("YM5!", 50, f => { var r = new int[16]; r[7] = 0x38; r[9] = 0x0A; r[13] = 0xFF; r[1] = 0x20; r[6] = 3 << 5; r[14] = 100;
+            r[10] = 0; if (f == 10) { r[3] = 0x30; r[8] = 1 << 5; r[15] = 40; } return r; }, new[] { d8 }, false);
+        var w5 = AyWrites(AyDumpFormats.ToVgm(AyDumpFormats.ReadYm(y5)));
+        int sid5 = w5.Count(x => x.reg == 9);
+        var r10 = w5.Where(x => x.reg == 10).Select(x => x.val).ToList();
+        check("YM5 SID voice B ≈ 1,536 / s, digidrum voice C 8-bit → volume 15 then 0", Math.Abs(sid5 - 1536) < 100 && r10.Contains(15) && r10.Contains(0) && w5.Any(x => x.reg == 7 && x.val == (0x38 | 0x24)),
+            sid5 + " SID writes, R10 " + string.Join(",", r10.Distinct()));
+    }
+
     private static void LhaYmTest(Action<string, bool, string> check)
     {
         // LHA 단계 0 (-lh0-)으로 감싼 YM3
@@ -597,6 +666,8 @@ public static class ModizerFormatTests
                 && yd.Regs[16 * 3 + 0] == 0x43 && FirstAy(yv, 1) == 0x01 && FirstAy(yv, 8) == 0x0F,
                 yd.Frames + " " + yd.Title + " R1 " + FirstAy(yv, 1).ToString("X2") + " R8 " + FirstAy(yv, 8).ToString("X2"));
         }
+
+        YmEffectTest(check);
 
         // PSG (ZX): 프레임 3개 + FEh 1 (= 4 프레임) + FDh
         var psg = new List<byte>(System.Text.Encoding.ASCII.GetBytes("PSG\x1a")); psg.AddRange(new byte[12]);

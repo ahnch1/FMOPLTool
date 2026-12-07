@@ -21,7 +21,7 @@ internal enum MusicFileKind { None, Adlib, Tracker, Midi, Vgm, Audio }
 internal sealed class FileBrowser : UserControl, ISongList
 {
     private static readonly string[] AdlibExt = { ".rol", ".ims", ".sop", ".mus" };
-    private static readonly string[] TrackerExt = { ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm" };
+    private static readonly string[] TrackerExt = { ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3" };
     private static readonly string[] MidiExt = MidiFiles.Extensions;   // .mid · .midi · .wrk · .xmi · .mdi
     private static readonly string[] VgmExt = AdlibComposer.Audio.ChipSongs.Extensions.ToArray();
     private static readonly string[] AudioExt = { ".mp3", ".wav", ".wma", ".m4a", ".aac", ".flac" };

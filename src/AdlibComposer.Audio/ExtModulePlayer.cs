@@ -170,7 +170,7 @@ public sealed class ExtModulePlayer
 
     private void SetTempo(int t)
     {
-        tempo = Math.Max(32, Math.Min(255, t));
+        tempo = Math.Max(32, Math.Min(mod != null && mod.Kind.Length > 0 ? 1000 : 255, t));   // MED 빠르기는 255를 넘을 수 있음
         samplesPerTick = Rate * 2.5 / tempo / SpeedFactor;
     }
 
@@ -419,7 +419,7 @@ public sealed class ExtModulePlayer
                 ins = mod.InstrumentAt(c.InsNo);
                 if (ins == null) return;
                 smpNo = ins.KeySample[n];
-                if (mod.IsIt) realNote = ins.KeyNote[n];
+                realNote = ins.KeyNote[n];   // XM은 그대로 (KeyNote = 음), IT · MED는 음 바꾸기
             }
             var smp = mod.SampleAt(smpNo);
             realNote = Math.Max(0, Math.Min(119, realNote + Transpose(c.Index)));

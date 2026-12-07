@@ -6,7 +6,7 @@ using System.Text;
 namespace AdlibComposer.Formats;
 
 /// <summary>
-/// 그 밖의 모듈 형식 (MTM · 669 · ULT · FAR · PTM · OKT · AMF · DBM · GDM …)을 XM 모델 (<see cref="ExtModule"/>, IsIt = false)로 옮긴다 — 재생 전용.
+/// 그 밖의 모듈 형식 (MTM · 669 · ULT · FAR · PTM · OKT · AMF · DBM · GDM · MED (MMD0~3) …)을 XM 모델 (<see cref="ExtModule"/>, IsIt = false)로 옮긴다 — 재생 전용.
 /// <para>바탕: libxmp <c>src/loaders</c> (Extended Module Player, Copyright (C) 1996-2024 Claudio Matsuoka and Hipolito Carraro Jr, MIT 허락 —
 /// 아래 "MIT 허락문" 참고). 파일 배치 · 음 번호 · 효과 번역을 그 로더에서 옮겼고, libxmp 효과 번호를 XM 효과로 바꾼다 (<see cref="Fx"/>).
 /// XM에 없는 효과 (669 · FAR 고유 미끄럼, 음 미끄럼 …)는 가까운 XM 효과로 바꾸거나 버린다 — 소리는 원래 재생기와 조금 다를 수 있다.</para>
@@ -19,7 +19,7 @@ namespace AdlibComposer.Formats;
 /// </summary>
 internal static class XmpLoaders
 {
-    public static readonly string[] Extensions = { ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm" };
+    public static readonly string[] Extensions = { ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3" };
 
     /// <summary>머리말로 형식 이름 (모르면 null).</summary>
     public static string Detect(byte[] d)
@@ -32,6 +32,7 @@ internal static class XmpLoaders
         if (d.Length >= 16 && Ascii(d, 0, 8) == "OKTASONG") return "okt";
         if (d.Length >= 40 && d[0] == 'A' && d[1] == 'M' && d[2] == 'F' && (d[3] == 0x01 || (d[3] >= 0x08 && d[3] <= 0x0E))) return "amf";
         if (d.Length >= 60 && Ascii(d, 0, 4) == "DBM0") return "dbm";
+        if (d.Length >= 52 && d[0] == 'M' && d[1] == 'M' && d[2] == 'D' && (d[3] == '0' || d[3] == '1' || d[3] == '2' || d[3] == '3' || d[3] == 'C')) return "med";
         if (d.Length >= 137 && d[0] == 'G' && d[1] == 'D' && d[2] == 'M' && d[3] == 0xFE && Ascii(d, 0x47, 4) == "GMFS") return "gdm";
         return null;
     }
@@ -49,6 +50,7 @@ internal static class XmpLoaders
             case "amf": return Amf(d);
             case "dbm": return Dbm(d);
             case "gdm": return Gdm(d);
+            case "med": return Med(d);
         }
         throw new InvalidDataException("알 수 없는 모듈 형식입니다.");
     }
@@ -65,6 +67,7 @@ internal static class XmpLoaders
             case "amf": return ExtModule.Text(d, 4, 32);
             case "dbm": return ExtModule.Text(d, 16, 44);
             case "gdm": return ExtModule.Text(d, 4, 32);
+            case "med": try { return Med(d).Title; } catch (Exception) { return ""; }
         }
         return "";
     }
@@ -1129,6 +1132,235 @@ internal static class XmpLoaders
         int sp = smpOfs;
         for (int i = 0; i < nIns; i++) m.Samples[i].Data = SampleData(d, ref sp, lens[i], m.Samples[i].Is16Bit, SampleFlags.Unsigned);
         OneInstrumentPerSample(m);
+        return m;
+    }
+
+    // ================================================================ MED · OctaMED MMD0 · MMD1 · MMDC · MMD2 · MMD3 (libxmp mmd1_load.c · mmd3_load.c · mmd_common.c)
+    // 표본 악기만 (신스 · 하이브리드 · IFF 옥타브 악기는 소리 없음). 음: 표본 악기의 옮김 (36 + strans, MMD3 · 확장 표본은 −24)과
+    // MMD0~2의 3옥타브 감기 (넘는 옥타브는 내림)를 악기의 KeyNote로.
+
+    private static readonly int[] MedTemposCompat = { 195, 97, 65, 49, 39, 32, 28, 24, 22, 20 }, MedTempos8ch = { 179, 164, 152, 141, 131, 123, 116, 110, 104, 99 };
+
+    private static int MedTempo(int tempo, bool bpmOn, bool ch8)
+    {
+        if (tempo > 0)
+        {
+            if (ch8) return MedTempos8ch[Math.Min(10, tempo) - 1];
+            if (tempo <= 10 && !bpmOn) return MedTemposCompat[tempo - 1];
+        }
+        return tempo;
+    }
+
+    /// <summary>MED 빠르기 → XM BPM (틱 = MED_TIME_FACTOR 2.64 × 0.25 ÷ 빠르기 초, BPM 방식 = 10 × 4 ÷ 박자 길이, 8채널 = XM과 같음).</summary>
+    private static int MedXmBpm(int tempo, bool bpmOn, int bpmLen, bool ch8)
+    {
+        double t = MedTempo(tempo, bpmOn, ch8);
+        double factor = ch8 ? 1 : bpmOn ? bpmLen / 4.0 : 10 / 2.64;
+        return (int)Math.Max(32, Math.Round(t * factor));
+    }
+
+    private static void MedEffect(ref ExtCell c, int fxt, int fxp, bool hasNote, bool bpmOn, int bpmLen, bool ch8, bool hexVol)
+    {
+        switch (fxt)
+        {
+            case 0x00: Fx(ref c, FX_ARPEGGIO, fxp); return;
+            case 0x01: case 0x02: if (fxp != 0) Fx(ref c, fxt, fxp); return;
+            case 0x03: case 0x05: case 0x06: case 0x07: case 0x0A: case 0x0B: Fx(ref c, fxt, fxp); return;
+            case 0x04: Fx(ref c, FX_VIBRATO, (fxp & 0xF0) | Math.Min(15, (fxp & 15) * 2)); return;   // MED 04 = PT 진동 두 배 깊이
+            case 0x09: if (fxp >= 1 && fxp <= 0x20) Fx(ref c, FX_SPEED, Math.Min(0x1F, fxp)); return;
+            case 0x0C: Fx(ref c, FX_VOLSET, hexVol ? fxp : (fxp >> 4) * 10 + (fxp & 15)); return;
+            case 0x0D: Fx(ref c, FX_VOLSLIDE, fxp); return;
+            case 0x0F:
+                if (fxp == 0) { Fx(ref c, FX_BREAK, 0); return; }
+                if (fxp <= 0xF0) { Fx(ref c, FX_SPEED, Math.Min(255, MedXmBpm(fxp, bpmOn, bpmLen, ch8))); return; }
+                switch (fxp)
+                {
+                    case 0xF1: Fx(ref c, FX_EXTENDED, 0x93); return;
+                    case 0xF2: Fx(ref c, FX_EXTENDED, 0xD3); return;
+                    case 0xF3: Fx(ref c, FX_EXTENDED, 0x92); return;
+                    case 0xFF: c.Note = ExtModule.NoteCut; return;
+                }
+                return;
+            case 0x11: Fx(ref c, FX_EXTENDED, 0x10 | Math.Min(15, fxp)); return;
+            case 0x12: Fx(ref c, FX_EXTENDED, 0x20 | Math.Min(15, fxp)); return;
+            case 0x14: Fx(ref c, FX_VIBRATO, fxp); return;
+            case 0x16: Fx(ref c, FX_EXTENDED, 0x60 | Math.Min(15, fxp)); return;
+            case 0x18: Fx(ref c, FX_EXTENDED, 0xC0 | Math.Min(15, fxp)); return;
+            case 0x19: Fx(ref c, FX_OFFSET, fxp); return;
+            case 0x1A: if (fxp != 0) Fx(ref c, FX_EXTENDED, 0xA0 | Math.Min(15, fxp)); return;
+            case 0x1B: if (fxp != 0) Fx(ref c, FX_EXTENDED, 0xB0 | Math.Min(15, fxp)); return;
+            case 0x1D: Fx(ref c, FX_IT_BREAK, fxp); return;
+            case 0x1E: Fx(ref c, FX_EXTENDED, 0xE0 | Math.Min(15, fxp)); return;
+            case 0x1F:
+                if (fxp == 0 || !hasNote) return;
+                if ((fxp >> 4) != 0) Fx(ref c, FX_EXTENDED, 0xD0 | (fxp >> 4)); else Fx(ref c, FX_EXTENDED, 0x90 | (fxp & 15));
+                return;
+            case 0x2E:
+                if (fxp >= 0xF0 || fxp <= 0x10) { int pn = ((sbyte)fxp + 16) << 3; Fx(ref c, FX_SETPAN, Math.Min(0xFF, pn)); }
+                return;
+        }
+    }
+
+    private static ExtModule Med(byte[] d)
+    {
+        string id = Ascii(d, 0, 4);
+        bool mmdc = id == "MMDC";
+        int ver = mmdc ? 0 : id[3] - '0';
+        int songOfs = B32(d, 8), blockArr = B32(d, 16), smplArr = B32(d, 24), expOfs = B32(d, 32);
+        int s0 = songOfs;
+        if (s0 <= 0 || s0 + 788 > d.Length) throw new InvalidDataException("MED 곡 머리가 잘렸습니다.");
+        int nBlocks = B16(d, s0 + 504), songLen = B16(d, s0 + 506);
+        int defTempo = B16(d, s0 + 764), playTransp = (sbyte)d[s0 + 766], flags = d[s0 + 767], flags2 = d[s0 + 768], tempo2 = d[s0 + 769], nIns = d[s0 + 787];
+        if (nBlocks > (ver >= 2 ? 0xFFFF : 255) || nIns > 63) throw new InvalidDataException("MED 머리말이 이상합니다.");
+        bool hexVol = (flags & 0x10) != 0, ch8 = (flags & 0x40) != 0, bpmOn = (flags2 & 0x20) != 0;
+        int bpmLen = 1 + (flags2 & 0x1F);
+        var m = NewModule(ver >= 2 ? "OctaMED MMD" + ver : mmdc ? "MED MMDC" : "MED MMD" + ver, 1);
+        m.Speed = Math.Max(1, tempo2 == 0 ? 6 : tempo2);
+        m.Tempo = MedXmBpm(defTempo, bpmOn, bpmLen, ch8);
+
+        // 주문
+        if (ver >= 2)
+        {
+            int seqTable = B32(d, s0 + 508);
+            int ps = B32(d, seqTable);
+            if (ps > 0 && ps + 42 <= d.Length)
+            {
+                int len = Math.Min(255, B16(d, ps + 40));
+                for (int i = 0; i < len; i++) { int o = B16(d, ps + 42 + i * 2); if (o < 0x8000) m.Orders.Add(o); }
+            }
+        }
+        else for (int i = 0; i < Math.Min(256, songLen); i++) m.Orders.Add(d[s0 + 508 + i]);
+
+        // 확장 자료: 곡 이름 · 악기 이름 · 표본 확장 (잔 음높이 · 깃발 · 긴 되풀이)
+        int expSmp = 0, sEntries = 0, sSize = 0, iinfo = 0, iEntries = 0, iSize = 0;
+        if (expOfs > 0 && expOfs + 52 <= d.Length)
+        {
+            expSmp = B32(d, expOfs + 4); sEntries = B16(d, expOfs + 8); sSize = B16(d, expOfs + 10);
+            int anno = B32(d, expOfs + 12), annoLen = B32(d, expOfs + 16);
+            iinfo = B32(d, expOfs + 20); iEntries = B16(d, expOfs + 24); iSize = B16(d, expOfs + 26);
+            int nameOfs = B32(d, expOfs + 44), nameLen = B32(d, expOfs + 48);
+            if (nameOfs > 0 && nameLen > 0) m.Title = ExtModule.Text(d, nameOfs, Math.Min(nameLen, 64));
+            if (ver < 2 && anno > 0 && annoLen > 0 && annoLen <= 0x10000) m.Message = ExtModule.Text(d, anno, annoLen);
+        }
+
+        // 블록 (패턴)
+        var blocks = new int[nBlocks];
+        int chn = 1;
+        for (int i = 0; i < nBlocks; i++)
+        {
+            blocks[i] = B32(d, blockArr + i * 4);
+            if (blocks[i] == 0) continue;
+            int tracks = ver > 0 ? B16(d, blocks[i]) : U8(d, blocks[i]);
+            chn = Math.Max(chn, tracks);
+        }
+        if (chn > ExtModule.MaxChannels) throw new InvalidDataException("MED 채널 수가 이상합니다.");
+        m.Channels = chn;
+        for (int i = 0; i < nBlocks; i++)
+        {
+            int b = blocks[i];
+            if (b == 0) { m.Patterns.Add(new ExtPattern(64, chn)); continue; }
+            int tracks, lines, q;
+            if (ver > 0) { tracks = B16(d, b); lines = B16(d, b + 2) + 1; q = b + 8; }
+            else { tracks = U8(d, b); lines = U8(d, b + 1) + 1; q = b + 2; }
+            if (lines > 9999) throw new InvalidDataException("MED 블록 줄 수가 이상합니다.");
+            int cellSize = ver > 0 ? 4 : 3, size = tracks * lines * cellSize;
+            var buf = new byte[size];
+            if (mmdc)
+            {
+                for (int j = 0; j < size && q < d.Length;)
+                {
+                    int pack = d[q++];
+                    if ((pack & 0x80) != 0) { j += 256 - pack; continue; }
+                    pack = Math.Min(pack + 1, size - j);
+                    int n = Math.Max(0, Math.Min(pack, d.Length - q));
+                    Array.Copy(d, q, buf, j, n);
+                    q += pack; j += pack;
+                }
+            }
+            else Array.Copy(d, q, buf, 0, Math.Max(0, Math.Min(size, d.Length - q)));
+            var pat = new ExtPattern(lines, chn);
+            for (int r = 0, o = 0; r < lines; r++)
+                for (int k = 0; k < tracks; k++, o += cellSize)
+                {
+                    int note, ins, fxt, fxp;
+                    if (ver > 0) { note = buf[o] & 0x7F; ins = buf[o + 1] & 0x3F; fxt = buf[o + 2]; fxp = buf[o + 3]; }
+                    else { note = buf[o] & 0x3F; ins = (buf[o + 1] >> 4) | ((buf[o] & 0x80) >> 3) | ((buf[o] & 0x40) >> 1); fxt = buf[o + 1] & 15; fxp = buf[o + 2]; }
+                    var cell = new ExtCell { Instrument = (byte)ins };
+                    if (note != 0) cell.Note = Note(note + 12 + playTransp);
+                    MedEffect(ref cell, fxt, fxp, note != 0, bpmOn, bpmLen, ch8, hexVol);
+                    if (k < chn) pat[r, k] = cell;
+                }
+            m.Patterns.Add(pat);
+        }
+
+        // 악기
+        for (int i = 0; i < nIns; i++)
+        {
+            int so = s0 + i * 8;
+            int rep = B16(d, so) << 1, replen = B16(d, so + 2) << 1, svol = d[so + 6], strans = (sbyte)d[so + 7];
+            int fin = 0, iflags = 0; long lrep = -1, lrepLen = -1;
+            if (expSmp > 0 && i < sEntries && sSize >= 4)
+            {
+                int e = expSmp + i * sSize;
+                fin = (sbyte)U8(d, e + 3);
+                if (sSize >= 8) iflags = U8(d, e + 5);
+                if (sSize >= 18) { lrep = (uint)B32(d, e + 10); lrepLen = (uint)B32(d, e + 14); }
+            }
+            var ins = new ExtInstrument();
+            if (iinfo > 0 && i < iEntries && iSize >= 40) ins.Name = ExtModule.Text(d, iinfo + i * iSize, 40);
+            m.Instruments.Add(ins);
+            int ofs = B32(d, smplArr + i * 4);
+            if (ofs <= 0 || ofs + 6 > d.Length) continue;
+            int length = B32(d, ofs), type = (short)B16(d, ofs + 4);
+            int stype = type & ~(0x10 | 0x18 | 0x20);
+            if (type < 0 || (stype != 0 && stype != 7)) continue;   // 신스 · 하이브리드 · IFF 옥타브: 소리 없음
+            bool ext = ver >= 2 && sSize >= 8;
+            bool loop = ext ? (iflags & 1) != 0 : B16(d, so + 2) > 1;
+            bool disabled = ext && (iflags & 4) != 0;
+            int trans = 36 + strans - ((ver >= 3 && stype == 0) || stype == 7 ? 24 : 0);
+            var s = new ExtSample { Name = ins.Name, Volume = disabled ? 0 : Math.Min(64, svol), C5Speed = C5(fin: fin << 4) };
+            s.Is16Bit = (type & 0x10) != 0;
+            s.IsStereo = (type & 0x20) != 0;
+            int frames = s.Is16Bit ? length >> 1 : length;
+            int q = ofs + 6;
+            var data = SampleData(d, ref q, frames, s.Is16Bit, SampleFlags.BigEndian);
+            if (s.IsStereo)
+            {
+                var right = SampleData(d, ref q, frames, s.Is16Bit, SampleFlags.BigEndian);
+                for (int k = 0; k < frames; k++) data[k] = (short)((data[k] + right[k]) / 2);
+            }
+            s.Data = data;
+            s.Loop = loop; s.PingPong = ext && (iflags & 8) != 0;
+            if (lrep >= 0) { s.LoopStart = (int)Math.Min(int.MaxValue, lrep); s.LoopEnd = (int)Math.Min(int.MaxValue, lrep + lrepLen); }
+            else { s.LoopStart = rep; s.LoopEnd = rep + replen; }
+            XmReader.FixLoop(s);
+            m.Samples.Add(s);
+            int sn = m.Samples.Count;
+            int octaves = stype == 7 ? 5 : 3;
+            for (int n = 0; n < 120; n++)
+            {
+                ins.KeySample[n] = sn;
+                int key = n + 12, oct = key / 12, xpo = 0;
+                if (ver < 3) { if (oct < 1) xpo = 12 * (1 - oct); else if (oct > octaves) xpo = -12 * (oct - octaves); }
+                ins.KeyNote[n] = Math.Max(0, Math.Min(119, n + xpo + trans));
+            }
+        }
+
+        // 채널 볼륨 · 팬
+        for (int c = 0; c < chn; c++)
+        {
+            if (ver >= 2)
+            {
+                int tv = B32(d, s0 + 516), tp = B32(d, s0 + 524);
+                if (tv > 0) m.ChannelVolume[c] = Math.Min(64, U8(d, tv + c));
+                m.ChannelPan[c] = tp > 0 ? Pan(0x80 + Math.Min(127, 8 * (sbyte)U8(d, tp + c))) : 32;
+            }
+            else
+            {
+                if (c < 16) m.ChannelVolume[c] = Math.Min(64, (int)d[s0 + 770 + c]);
+                m.ChannelPan[c] = (((c + 1) / 2) % 2) == 0 ? 16 : 48;
+            }
+        }
         return m;
     }
 }

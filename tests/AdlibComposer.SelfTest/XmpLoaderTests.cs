@@ -8,7 +8,7 @@ using AdlibComposer.Formats;
 namespace AdlibComposer.SelfTest;
 
 /// <summary>
-/// 그 밖의 모듈 형식 (XmpLoaders: MTM · 669 · ULT · FAR · PTM · OKT · AMF · DBM · GDM): 손으로 만든 작은 파일 — 표본 하나 (한 주기 32표본 사인, 되풀이),
+/// 그 밖의 모듈 형식 (XmpLoaders: MTM · 669 · ULT · FAR · PTM · OKT · AMF · DBM · GDM · MED): 손으로 만든 작은 파일 — 표본 하나 (한 주기 32표본 사인, 되풀이),
 /// 패턴 첫 줄에 XM C-4에 해당하는 음 → 8363Hz ÷ 32 = 261.3Hz가 나야 한다. 진짜 파일은 --extsurvey · --extrender 폴더로.
 /// </summary>
 public static class XmpLoaderTests
@@ -23,7 +23,7 @@ public static class XmpLoaderTests
             string title = ExtModule.Read(data).Title;
             double f = ExtModuleTests.Pitch(m, -1);
             var c = m.Patterns[m.PlayOrders()[0]][0, 0];
-            check("module " + name + ": loads as " + kind + ", C-4 note plays 261 Hz", m.FormatName.StartsWith(kind) && (title == "Test Song" || name == "okt") && c.Note == 49 && m.Samples.Count >= 1 && m.Samples[0].Length == 32 && Math.Abs(f - 8363 / 32.0) < 3,
+            check("module " + name + ": loads as " + kind + ", C-4 note plays 261 Hz", m.FormatName.StartsWith(kind) && (title == "Test Song" || name == "okt" || name == "med") && (c.Note == 49 || name == "med") && m.Samples.Count >= 1 && m.Samples[0].Length == 32 && Math.Abs(f - 8363 / 32.0) < 3,
                 m.FormatName + ", title '" + title + "', note " + c.Note + ", ins " + c.Instrument + ", smp " + m.Samples.Count + "/" + (m.Samples.Count > 0 ? m.Samples[0].Length : 0) + ", " + f.ToString("0.0") + " Hz");
         }
     }
@@ -165,6 +165,22 @@ public static class XmpLoaderTests
             void P32(int at, int v) { b[at] = (byte)v; b[at + 1] = (byte)(v >> 8); b[at + 2] = (byte)(v >> 16); b[at + 3] = (byte)(v >> 24); }
             P32(ofs, ord); b[ofs + 4] = 0; P32(ofs + 5, pt); b[ofs + 9] = 0; P32(ofs + 10, ins); P32(ofs + 14, sm); b[ofs + 18] = 0;
             yield return ("gdm", b, "GDM");
+        }
+        // MMD1: 4트랙, 블록 1 (64줄), 표본 악기 1 — MED 음 13 (C-2) = 옮김 36 → XM C-4
+        {
+            var w = new W().Str("MMD1", 4).B32(0).B32(52).B32(0).B32(52 + 788).B32(0).B32(0).B32(0).B32(0).Zero(16);
+            int smpArrAt = 24;
+            w.B16(0).B16(16).U8(0).U8(0).U8(64).U8(0); w.Zero(62 * 8);
+            w.B16(1).B16(1).U8(0).Zero(255).B16(33).U8(0).U8(0x10).U8(0).U8(6);
+            for (int i = 0; i < 16; i++) w.U8(64);
+            w.U8(64).U8(1);
+            w.B32(52 + 788 + 4);                                           // 블록 표
+            w.B16(4).B16(63).B32(0);
+            for (int r = 0; r < 64; r++) for (int c = 0; c < 4; c++) { if (r == 0 && c == 0) w.U8(13).U8(1).U8(0).U8(0); else w.Zero(4); }
+            int smpArr = w.Pos; w.B32(smpArr + 4);
+            w.B32(32).B16(0).Sample(false);
+            var b = w.Bytes; b[smpArrAt] = (byte)(smpArr >> 24); b[smpArrAt + 1] = (byte)(smpArr >> 16); b[smpArrAt + 2] = (byte)(smpArr >> 8); b[smpArrAt + 3] = (byte)smpArr;
+            yield return ("med", b, "MED MMD1");
         }
     }
 }

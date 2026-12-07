@@ -87,7 +87,7 @@ public sealed class ExtModule
 
     // ================================================================ 읽기
 
-    public static readonly string[] Extensions = { ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm" };
+    public static readonly string[] Extensions = { ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3" };
 
     public static bool IsExtModule(string path)
     {

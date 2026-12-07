@@ -16,6 +16,11 @@ namespace AdlibComposer.Audio;
 /// WHG 둘째 OPN FD45h · FD46h. 클럭 1.2288MHz. driver fm7 = FM 음원 카드 없음 (OPN 읽기 FFh → PSG 판), fm77av = OPN 있음.</para>
 /// <para>hoot 포트: FD58h 읽기 = 명령 (1 재생 · 2 멈춤, 읽으면 비움), FD59h~FD5Ch = 곡 코드 바이트 0~3,
 /// FD59h 쓰기 n = bgm n을 mdata_addr에 (FFh = 받음만). 180초 미리 렌더 → VGM (YM2203 (둘) + AY-3-8910).</para>
+/// <para>팔콤 형식 (v2.5.27~ U2-d, <see cref="FalcomType"/>: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav — 문서 없음, PATCH를 거꾸로 읽어 맞춤):
+/// 시작 = PATCH가 덮는 리셋 벡터 (FFFEh). 곡 코드 = 위 4비트 prog 번호 · 4~11비트 bgm 번호 · 아래 4비트 깃발.
+/// FD80h 읽기 = 명령 (읽으면 비움), FD82h = prog 번호 (0 = 멈춤), FD85h = 깃발 (xanadu: bit0 싸움 · bit1 음식 없음; ys: 곡 안 번호),
+/// FD83h 쓰기 = prog 파일을, FD84h 쓰기 = bgm 파일을 Y 레지스터 주소에 (PATCH가 보통 Y = v × 100h로 맞춤, ys2는 Y = 8C00h).
+/// 처리기가 FD03h를 읽지 않으므로 타이머 IRQ는 받으면 내려가고, OPN 타이머 IRQ가 꺼져 있으면 FD02h 막음과 상관없이 온다 (PSG 곡: xanadu PSG 판, ys FM-7 prog 1~4).</para>
 /// </summary>
 public static class HootFm7
 {
@@ -25,7 +30,16 @@ public static class HootFm7
     public static bool Handles(string driver, string type)
     {
         string d = (driver ?? "").Trim().ToLowerInvariant();
-        return (d == "fm7" || d == "fm77av") && string.Equals((type ?? "").Trim(), "generic", StringComparison.OrdinalIgnoreCase);
+        return ((d == "fm7" || d == "fm77av") && string.Equals((type ?? "").Trim(), "generic", StringComparison.OrdinalIgnoreCase)) || FalcomType(driver, type) != null;
+    }
+
+    /// <summary>팔콤 형식 (fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav), 아니면 null.</summary>
+    public static string FalcomType(string driver, string type)
+    {
+        string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
+        if ((d == "fm7" || d == "fm77av") && (t == "xanadu" || t == "xanadu2")) return t;
+        if (d == "mucomfm" && (t == "ys" || t == "ysav")) return t;
+        return null;
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -42,10 +56,12 @@ public static class HootFm7
         {
             HasOpn = !string.Equals((e.Driver ?? "").Trim(), "fm7", StringComparison.OrdinalIgnoreCase),   // fm7 = FM 음원 카드 없는 FM-7 (PSG 판), fm77av = OPN 안에 있음
             DataAddr = e.Option("mdata_addr", 0x4000) & 0xFFFF,
+            Falcom = FalcomType(e.Driver, e.Type),
             DataSize = Math.Max(0, e.Option("mdata_size", 0)),
             FileSize = Math.Max(0, e.Option("mfile_size", 0)),
         };
         var bgm = new Dictionary<int, string>();
+        var progs = new Dictionary<int, string>();
         foreach (var (type, off, text) in e.Roms)
         {
             switch (type)
@@ -60,6 +76,7 @@ public static class HootFm7
                     }
                 case "bgm": bgm[(int)off] = text; break;
                 case "irom": break;   // FM77AV 이니시에이터 ROM: 시작 코드가 쓰지 않음
+                case "prog": progs[(int)off] = text; break;   // 팔콤 형식: FD83h 쓰기로 넣음
                 default: m.Unsupported.Add(type); break;
             }
         }
@@ -70,7 +87,15 @@ public static class HootFm7
             if (d == null && m.Missing.Count < 64) m.Missing.Add(name);
             return d;
         };
-        m.Cpu.PC = e.Option("init_pc", 0) & 0xFFFF;
+        m.Prog = n =>
+        {
+            if (!progs.TryGetValue(n, out var name)) return null;
+            var d = file(name);
+            if (d == null && m.Missing.Count < 64) m.Missing.Add(name);
+            return d;
+        };
+        int reset = m.Ram[0xFFFE] << 8 | m.Ram[0xFFFF];
+        m.Cpu.PC = e.Option("init_pc", m.Falcom != null ? reset : 0) & 0xFFFF;
         m.Cpu.CC = Cpu6809.FlagI | Cpu6809.FlagF;
         m.RunSeconds(2);
         return m;
@@ -120,7 +145,9 @@ public static class HootFm7
         public readonly byte[] Ram = new byte[0x10000];
         public readonly Cpu6809 Cpu;
         public int DataAddr, DataSize, FileSize;
-        public Func<int, byte[]> Bgm = n => null;
+        public Func<int, byte[]> Bgm = n => null, Prog = n => null;
+        /// <summary>팔콤 형식 (xanadu · xanadu2 · ys · ysav) 또는 null.</summary>
+        public string Falcom;
         public readonly List<string> Missing = new List<string>();
         public readonly HashSet<string> Unsupported = new HashSet<string>();
         /// <summary>칩 쓰기 (시간 = 44100Hz 샘플, 재생 명령부터; chip 0 = PSG, 1 = OPN, 2 = WHG OPN).</summary>
@@ -161,7 +188,9 @@ public static class HootFm7
 
         public void RunSeconds(double s) { Run((long)(CpuClock * s)); }
 
-        private bool IrqLine { get { return (timerPending && (irqMask & 4) != 0) || opn.Flags != 0 || whg.Flags != 0; } }
+        /// <summary>팔콤 PSG 곡 (OPN 타이머 IRQ를 켜지 않음): 타이머 IRQ가 FD02h 막음과 상관없이 온다 (팔콤은 모두 받으면 내려감 — 처리기가 FD03h를 읽지 않음).</summary>
+        private bool FalcomTimer { get { return Falcom != null && (opn.Ctl & 0x0C) == 0; } }
+        private bool IrqLine { get { return (timerPending && (Falcom != null ? FalcomTimer : (irqMask & 4) != 0)) || opn.Flags != 0 || whg.Flags != 0; } }
 
         public void Run(long cycles)
         {
@@ -171,7 +200,7 @@ public static class HootFm7
                 long now = Cpu.Cycles;
                 if (now >= nextTimer) { nextTimer += timerPeriod; timerPending = true; }
                 opn.Tick(now); whg.Tick(now);
-                if (IrqLine && Cpu.Irq()) Irqs++;
+                if (IrqLine && Cpu.Irq()) { Irqs++; if (Falcom != null) timerPending = false; }
                 if (Cpu.Waiting)
                 {
                     long next = Math.Min(nextTimer, Math.Min(Math.Min(opn.NextA, opn.NextB), Math.Min(whg.NextA, whg.NextB)));
@@ -203,6 +232,9 @@ public static class HootFm7
                 case 0xFD17: return (byte)(HasOpn && opn.Flags != 0 ? 0xF7 : 0xFF);
                 case 0xFD47: return (byte)(whg.Flags != 0 ? 0xF7 : 0xFF);
                 case 0xFD58: { int c = command; command = 0; if (c != 0) Commands++; return (byte)c; }
+                case 0xFD80: if (Falcom != null) { int c = command; command = 0; if (c != 0) Commands++; return (byte)c; } break;
+                case 0xFD82: if (Falcom != null) return (byte)((code >> 12) & 0x0F); break;
+                case 0xFD85: if (Falcom != null) return (byte)(code & 0x0F); break;
                 case 0xFD59: return (byte)code;
                 case 0xFD5A: return (byte)(code >> 8);
                 case 0xFD5B: return (byte)(code >> 16);
@@ -227,6 +259,9 @@ public static class HootFm7
                 case 0xFD16: opn.Data = v; return;
                 case 0xFD45: OpnCommand(whg, 2, v); return;
                 case 0xFD46: whg.Data = v; return;
+                case 0xFD81: if (Falcom != null) return; break;   // 받음
+                case 0xFD83: if (Falcom != null) { LoadAt(Prog((code >> 12) & 0x0F), Cpu.Y); return; } break;
+                case 0xFD84: if (Falcom != null) { LoadAt(Bgm((code >> 4) & 0xFF), Cpu.Y); return; } break;
                 case 0xFD59:
                     if (v != 0xFF)
                     {
@@ -243,6 +278,13 @@ public static class HootFm7
                     return;
             }
             OtherWrites.TryGetValue(a, out int c); OtherWrites[a] = c + 1;
+        }
+
+        private void LoadAt(byte[] d, int at)
+        {
+            if (d == null) return;
+            for (int i = 0; i < d.Length && at + i < 0xFD00; i++) Ram[at + i] = d[i];
+            Loads++;
         }
 
         private void PsgCommand(int cmd)

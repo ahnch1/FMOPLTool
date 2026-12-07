@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.26** (`Directory.Build.props`).
-- hoot 재생 안 됨: **481** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김).
-- **다음 할 일: U2-d** (total-plan 2절 P1 표). 그 뒤 … (P1 표 순서).
+- 마지막 버전: **v2.5.27** (`Directory.Build.props`).
+- hoot 재생 안 됨: **472** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27).
+- **다음 할 일: U2-e Pico** (total-plan 2절 P1 표). 그 뒤 m-1 → … (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U2-d — FM-7 팔콤 · Ys (v2.5.27) 끝
+- **fm7 · fm77av xanadu 2 · xanadu2 2, fm7 xanadu (PSG) 1 · xanadu2 (PSG) 1, mucomfm ysav 2 · ys 1** (9 / 9, `HootFm7.FalcomType`): 2001년 hoot 소스 없이 PATCH를 6809로 읽어 맞춤. PATCH가 FFxxh와 벡터를 덮음 → 리셋 벡터 (FFFEh)에서 시작.
+  곡 코드 = prog (위 4비트) · bgm (4~11비트) · 깃발 (아래 4비트). FD80h 읽기 = 명령 (읽으면 비움), FD81h 쓰기 = 받음, FD82h = prog 번호 (0 = 멈춤), FD85h = 깃발 (xanadu bit0 싸움 · bit1 음식 없음, ys 곡 안 번호). FD83h · FD84h 쓰기 = prog · bgm 파일을 **Y 레지스터 주소에** (보통 Y = 쓴 값 × 100h, ys2만 Y = 8C00h · 값 = prog 번호). PATCH 앞 8바이트 × prog 표 (prog 쪽 · bgm 쪽 · 곡 번호 변수 · init · IRQ 처리기).
+- 타이머: 팔콤 처리기는 FD03h를 읽지 않음 → 팔콤에선 타이머 IRQ를 받으면 내려가게, 그리고 OPN 타이머 IRQ (27h bit2 · 3)가 꺼져 있을 때만 (FD02h와 상관없이). xanadu2 OPN prog 1은 FD02h = 05h를 쓰지만 곡 박자는 OPN 타이머 B (IRQ마다 26h · 27h = 38h → 3Ah로 다시 걸기) — 2 ms 타이머까지 오면 4배 빨라짐. ys FM-7 prog 1~4는 FFE5h = 0 (PATCH가 지움) → PSG로 내고 2 ms 타이머로 박자, OMAKEP (prog 5)만 OPN.
+- 남김: OPN 프리스케일러 (2Dh · 2Eh · 2Fh)는 아직 안 봄 (xanadu1 OPN이 2Dh · 2Eh = ÷3을 씀 → 박자 · 음높이가 다를 수 있음, 들어 볼 것).
+- `HootArchive.Mark` `.fmopl_hoot74` → `75`. 481 → 472.
 
 ### U2-c — PC-98 · PC-88 (v2.5.26) 끝 (rashin · burai · Dome · Laptick 남김)
 - **pc98vx amd98 5** (relics98 × 2 · zone_98 · mv1_98 · mv2_98): `Pc98Machine.Board.Amd98` — AY-3-8910 × 3 (1.9968MHz로 둠, `Chips/PsgTriple`). 포트는 위 바이트 00h (relics) · 38h (zone · mv1) 모두: D8h · D9h = 1 · 2번 주소, DAh · DBh = 자료 (읽기 = 레지스터). 3번은 1번 포트 B (R15) = 자료 버스, 2번 포트 B = BDIR · BC1 (43h = 주소 잡기, 41h = 쓰기, 40h = 쉼). 8253 DEh 제어 (B6h) · DCh 카운터 (3E80h) → IRQ3 (INT 0Bh). 칩 쓰기 = 기록 종류 5 (칩 × 16 + R).

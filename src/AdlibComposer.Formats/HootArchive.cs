@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot74";
+    private const string Mark = ".fmopl_hoot75";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -48,7 +48,8 @@ public static class HootArchive
                 || t == "starship"                                                                         // 옛 hoot starship.cpp 이름, 지금 PATCH = hoot 포트 (init_pc E000h, v2.5.26~)
                 || t == "romancia" || t == "xanadu" || t == "xanadu2" || t == "asteka2";   // hoot oldfalcom.cpp 규약 (HootPc88 Falcom)   // 8801-11 = OPN을 사운드 보드 II 포트 (A8h~) · generic = OPNA (옛 이름)
             case "x1": return t == "psg" || t == "opm" || t == "opn";   // opn = YM2203 보드 00E0h (HootX1, v2.5.25~)
-            case "fm7": case "fm77av": return t == "generic";                                            // 6809 + PSG · OPN (HootFm7)
+            case "mucomfm": return t == "ys" || t == "ysav";   // 팔콤 Ys (HootFm7 Falcom, v2.5.27~)
+            case "fm7": case "fm77av": return t == "generic" || t == "xanadu" || t == "xanadu2";   // 6809 + PSG · OPN (HootFm7), xanadu · xanadu2 = 팔콤 (v2.5.27~)
             case "neogeo": return t == "generic";
             case "dataeast": return t == "thndzone" || t == "thunderzone" || t == "supbtime" || t == "deco32" || t == "wolffang" || t == "generic"   // HuC6280 + YM2151 + OKIM6295 × 2
                 || t == "midres"   // HuC6280 + YM3812 + YM2203 + OKIM6295 (HootDeco midres 배치)

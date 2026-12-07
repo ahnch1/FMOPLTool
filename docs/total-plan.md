@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.26)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.27)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -39,12 +39,12 @@
 | U2-a SG-1000 | 7 끝 (v2.5.24) | S | **끝**: 새 `HootSg1000` — hoot.exe의 롬 CRC32 표 (시작 코드 · 자리 · play 주소)를 옮겨 `Sgc` 기계 SG-1000 모드 (기종 3)로. 7 / 7, 곡 모두 소리 | hoot.exe 표 (사실 정보) |
 | U2-b MyVision · MSX ascii16 · dq1 · dq2 · X1 opn · PS/1 | 8 (6 끝, v2.5.25) | S~M | **끝**: 새 `HootMyVision` (hoot.exe 롬 CRC32 표) 4, `HootMsx` ASCII16 카트리지 (fmpac), `HootX1` opn (YM2203 00E0h, Ishtar), PC/AT ps1 (SN76496 205h, Silpheed). **남김**: msx dq1 · dq2 (hoot.exe에 규약 없음 — 소리 드라이버 직접 찾기, total-todo) | MAME myvision.cpp, openMSX (ASCII16), DOSBox-X ps1_sound.cpp |
 | U2-c PC-98 amd98 · rashin · burai · soundorchestra, PC-88 4 | 19 (12 끝, v2.5.26) | M | **끝**: PC-98 AMD-98 보드 (AY × 3 D8h~DBh · 3번 = 1 · 2번 포트 B, 8253 DCh · DEh → IRQ3) pc98vx 5, Sound Orchestra (OPN + YM3812 18Ch · 18Eh) 3, pc88 starship (init_pc E000h) · konami snatcher (= pc88 opna 판) · pc80sr opn (Xanadu). **남김**: pc98 rashin 5 · burai 1 (hoot.exe 안 드라이버 규약), pc98dos amd98 Dome (MUSIC.COM = OPN SSG 포트 B로 칩 고름), pc88 8801-10 Laptick, mv2_98 (zip에 PROG 없음) | MAME · Neko Project II kai (AMD-98) |
-| U2-d FM-7 팔콤 · Ys | 9 | M | hoot oldfalcom · mucom 규약을 `HootFm7`에 | hoot 2001 소스 (회사 PC) |
+| U2-d FM-7 팔콤 · Ys | 9 끝 (v2.5.27) | M | **끝**: `HootFm7` 팔콤 형식 — 리셋 벡터에서 시작, FD80h 명령 · FD82h prog · FD85h 깃발, FD83h · FD84h = prog · bgm을 Y 주소에, 타이머 IRQ = 받으면 내려감 · OPN 타이머 안 쓰는 PSG 곡만. xanadu · xanadu2 (PSG · OPN) · ys · ysav 9 / 9 | PATCH 디스어셈블 (hoot 2001 소스 없이) |
 | U2-e Pico | 3 | M | 68000 + SN76489 + uPD7759 (칩 모두 있음) | MAME · PicoDrive |
 | m-1 ORG (Organya) | — | S | modizer M4-5 | libpixel (modizer) · NXEngine-evo |
 | m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | — | S 각각 | modizer 남긴 것 | libkss mbm2kss.c · STSound · asap |
 
-**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536, U1-e1 뒤 532, U1-e2 뒤 526, U1-e3 뒤 519, U1-f 뒤 510, U1-g 뒤 506 — U1 끝, U2-a 뒤 499, U2-b 뒤 492, U2-c 뒤 481)
+**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536, U1-e1 뒤 532, U1-e2 뒤 526, U1-e3 뒤 519, U1-f 뒤 510, U1-g 뒤 506 — U1 끝, U2-a 뒤 499, U2-b 뒤 492, U2-c 뒤 481, U2-d 뒤 472)
 
 ### P2. 계획해 둔 것 마무리
 

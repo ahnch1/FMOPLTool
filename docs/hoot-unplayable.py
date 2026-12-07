@@ -21,6 +21,10 @@ for m in re.finditer(r'((?:case\s+"[^"]+":\s*)+)return(.*?);', body, re.S):
     types = set(re.findall(r't == "([^"]+)"', m.group(2)))
     for d in re.findall(r'"([^"]+)"', m.group(1)):
         rules[d] = types
+# HootArchive.PsgBoard = { "드라이버/형식", ... } (v2.5.21~)
+mp = re.search(r'PsgBoard = new HashSet<string>\s*\{(.*?)\}', src, re.S)
+for k in re.findall(r'"([^"/]+)/([^"]+)"', mp.group(1) if mp else ""):
+    rules.setdefault(k[0], set()).add(k[1])
 mb = src[src.index("public static bool MidiPlayable"):src.index("public static bool IsPc98Generic")]
 midi = set(re.findall(r'd == "([^"]+)"', mb)) | {"pc98vx", "pc98", "pc88va"}
 

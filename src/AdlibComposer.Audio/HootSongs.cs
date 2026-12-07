@@ -129,6 +129,12 @@ public static class HootSongs
             v = HootM72.Render(e, dir, code);
             what = "아이렘 M72 사운드 보드 · 명령 0x" + code.ToString("X2");
         }
+        else if (HootPsgBoard.Handles(driver, e.Type))
+        {
+            // hoot 아케이드 Z80 + AY · SN 옛 보드: 사운드 CPU에서 ROM을 돌려 미리 렌더
+            v = HootPsgBoard.Render(e, dir, code);
+            what = HootPsgBoard.LayoutOf(driver, e.Type).Name + " 사운드 보드 · 명령 0x" + code.ToString("X2");
+        }
         else if (HootOpmBoard.Handles(driver, e.Type))
         {
             // hoot 아케이드 Z80 + YM2151 + OKIM6295 보드 (CPS-1 · Double Dragon 2 · 3): 사운드 보드에서 사운드 ROM을 돌려 미리 렌더

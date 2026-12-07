@@ -26,7 +26,7 @@ public static class HootKonamiAy
     {
         if (!string.Equals((driver ?? "").Trim(), "konami", StringComparison.OrdinalIgnoreCase)) return false;
         string t = (type ?? "").Trim().ToLowerInvariant();
-        return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger";
+        return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger" || t == "rocnrope" || t == "hustler";   // v2.5.21: rocnrope = timeplt_audio, hustler = frogger 맵 (ROM 비트 바꿈 없음, MAME scobra hustler_sound_map)
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -57,9 +57,9 @@ public static class HootKonamiAy
         }
         if (!any) missing.Add("(code)");
         string ty = (e.Type ?? "").Trim().ToLowerInvariant();
-        bool timeplt = ty == "timeplt" || ty == "pooyan";   // pooyan = timeplt 보드 (Pooyan · Loco-Motion · Tactician)
+        bool timeplt = ty == "timeplt" || ty == "pooyan" || ty == "rocnrope";   // pooyan = timeplt 보드 (Pooyan · Loco-Motion · Tactician)
         if (ty == "frogger") for (int i = 0; i < 0x800; i++) rom[i] = (byte)((rom[i] & 0xFC) | ((rom[i] & 1) << 1) | ((rom[i] >> 1) & 1));   // MAME init_frogger
-        var m = new Machine(rom, timeplt) { Frogger = ty == "frogger" };
+        var m = new Machine(rom, timeplt) { Frogger = ty == "frogger" || ty == "hustler" };
         m.ClearBit7 = ty == "pooyan";   // Pooyan 계열: 드라이버가 bit7 = 멈춤으로 봄 — hoot 코드 (86h · 92h …)는 bit7을 빼고 보냄
         if (timeplt)
         {

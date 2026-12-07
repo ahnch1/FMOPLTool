@@ -26,9 +26,13 @@ public static class HootArchive
     /// snes spc (rom offset = 곡 코드 → 그 .spc), msx kss · nes nsf · gb gbs (곡 코드 = 파일 안 곡 번호).
     /// 옵션 midiout이 있는 항목(MIDI 판)은 색인에서 뺀다.
     /// </summary>
+    /// <summary>HootPsgBoard (Z80 + AY · SN 옛 보드, v2.5.21~) 배치가 있는 "드라이버/형식" — HootPsgBoard.Layouts와 같게 둠 (SelfTest가 확인).</summary>
+    public static readonly HashSet<string> PsgBoard = new HashSet<string> { "konami/circusc", "konami/mikie", "konami/trackfld", "konami/hyperspt", "konami/sbasketb" };
+
     public static bool Playable(string driver, string type)
     {
         string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
+        if (PsgBoard.Contains(d + "/" + t)) return true;
         switch (d)
         {
             case "pc98dos": case "pc9821dos": case "pc88vados": case "pc98vx": case "pc98": case "pc88va": return t == "opn" || t == "opna" || t == "86" || t == "beep" || (d == "pc98dos" && t == "soundblaster16");
@@ -93,7 +97,7 @@ public static class HootArchive
             case "banpresto": return t == "dbz" || t == "ultraman"                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard 배치)
                 || t == "agallet" || t == "metmqstr" || t == "mazinger" || t == "macross2"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
                 || t == "godzilla" || t == "sdgndmps";                                                     // 세이부 사운드 + YM2151 (HootSeibu raiden2)
-            case "konami": return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
+            case "konami": return t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger" || t == "rocnrope" || t == "hustler"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
                 || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors" || t == "blkpanther" || t == "flakattack" || t == "weclemans" || t == "gradius3" || t == "tmnt"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)
                 || t == "053260" || t == "glfgreat"   // Z80 + YM2151 + K053260 (HootKonami53260, glfgreat v2.5.20)
                 || t == "054539" || t == "054539x2" || t == "dadandan" || t == "gaiapolis" || t == "polycomm" || t == "prmrsocr"   // Z80 + (YM2151) + K054539 × 1~2 (HootKonami54539, 뒤 넷 v2.5.19)

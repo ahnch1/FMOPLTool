@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.20** (`Directory.Build.props`).
-- hoot 재생 안 됨: **526** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20).
-- **다음 할 일: U1-e3 코나미 SN · AY 옛 보드** (아래 3절). 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
+- 마지막 버전: **v2.5.21** (`Directory.Build.props`).
+- hoot 재생 안 됨: **519** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21).
+- **다음 할 일: U1-f Z80 + AY · SN 옛 보드** (아래 3절) → U1-g 남코 · 세가 WSG. 그 뒤 U1-f → … (total-plan 2절 P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -52,10 +52,16 @@
 
 ## 3. 다음 단계 체크리스트
 
-### U1-e3 코나미 SN · AY 옛 보드 — 다음
-- 대상 (konami, 칩 = SN76496 · AY-3-8910): gberet · mrgoemon (SN 하나, 사운드 CPU 없음? — MAME gberet.cpp 확인), circusc · mikie · shaolins (kicker) · rocnrope · megazone · hustler · divebomb · kontest · gyruss · yiear · jailbrek · hyperspt · trackfld · sbasketb (VLM5030 / DAC 섞임 → 음성은 빼고 먼저).
-- 기존 틀: `HootKonamiAy` (Z80 + AY × 2: scramble · timeplt · pooyan · frogger). `HootKonamiIronHorse`. 맵은 하위 에이전트 (sonnet)로 모으면 빠름 (U1-e2 때 14세트 3분).
-- 메인 CPU가 소리 (사운드 CPU 없음)면 hoot 코드가 메인 CPU 롬일 수 있음 → xml `rom type` · offset 먼저 보기.
+### U1-f Z80 + AY · SN 옛 보드 — 다음
+- 틀: `HootPsgBoard` (v2.5.21) — 배치만 더하면 됨: `HootPsgBoard.Layouts`에 `["드라이버/형식"] = new Layout {...}` + `HootArchive.PsgBoard`에 같은 키 + `HootPsgBoardTests.Archives`에 zip 이름. `docs/hoot-unplayable.py`가 PsgBoard 집합도 읽음 (v2.5.21).
+- 후보 (hoot-chiplist " "로 AY / SN 거름): tehkan bombjack · pbaction (AY × 3), tecmo solomon (AY × 3), toaplan tigerh · slapfght (alcon · getstar) · perfrman (AY × 2), dataeast btime · disco, universal mrdo (SN × 2, 메인 CPU?), sega bankp · combh (SN × 3 — VGM은 SN 둘), calorie, snk mainsnk · canvas, capcom higemaru · sonson, nichibutsu cop01 · magmax · tubep (AY × 3), tehkan swimmer · guzzler, technos matmania · bigprowr (+ DAC), taito arkanoid · chaknpop, jaleco fcombat, bootleg masao, nintendo popeye.
+- 사운드 CPU가 없는 보드 (메인 CPU 소리)는 hoot code가 무엇을 하는지 먼저 확인 (hoot는 메인 롬을 그대로 돌리는 경우가 많아 IRQ · 입력 포트가 필요할 수 있음) → 어려우면 뒤로.
+
+### U1-e3 — 코나미 SN · AY (v2.5.21) 끝
+- 새 `HootPsgBoard` (Z80 + AY · SN 범용, `HootArchive.PsgBoard` 집합 · `--test hootpsg`): circusc (SN 래치 A000h · A001h · A002h, 타이머 (사이클 >> 9) & 1Eh), mikie (SN 8002h · 8004h, #2 클럭 3.58MHz → 톤 주기 반으로), trackfld (SN 래치 A000h · C000h, 타이머 ÷1024 & 0Fh), hyperspt · sbasketb (SN 래치 E001h · E002h, 타이머 ÷1024 & 3). VLM5030 · DAC는 버림.
+- `HootKonamiAy`: rocnrope (= timeplt_audio), hustler (frogger 맵, 롬 비트 바꿈 없음).
+- 526 → 519. hoot 곡 목록이 `<range>`만 있는 항목 (trackfld · hyperspt)은 시험이 1~6을 씀.
+- 남김: gyruss (AY × 5 + i8039 DAC), megazone (Z80 ↔ 메인 공유 RAM + i8039), 메인 CPU 소리: gberet · mrgoemon (Z80, SN = F200h 값 + F400h 쓰기, K005849 NMI 8번/화면), kontest (Z80, SN 00h · 04h), divebomb (Z80 셋, SN × 6), yiear · jailbrek · kicker (6809).
 
 ### U1-e2 남김
 - K007232 × 2: chqflag (YM2151 IRQ → NMI, soundlatch2 data_pending = IRQ, A01Ch 확장 음량), ajax (B80Ch 확장 음량), spy (YM3812 IRQ → NMI), bottom9 (YM 없음, NMI 8번/화면 F000h로 켬) — VgmPlayer에 둘째 K007232 (이 프로그램 안 명령 DBh에 칩 번호) 필요.

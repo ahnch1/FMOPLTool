@@ -90,6 +90,8 @@ public sealed class VgmSong
     /// <summary>OKI MSM5232 (타이토 사운드 보드 — hoot 렌더만): 이 프로그램 안 명령 C9h rr vv 00.</summary>
     public double Msm5232Clock;
     public byte[] Y8950Rom;
+    /// <summary>둘째 Y8950 ADPCM 표본 (hoot Cyber Tank) — 있으면 ADPCM 칩 둘, 명령 DCh rr vv 01.</summary>
+    public byte[] Y8950Rom2;
     /// <summary>PPZ8 (PC-98 소프트웨어 PCM 8채널, FMP · PMD) 음색 묶음 — VGM에 없음: FMP · PMD 렌더가 세우고, 이 프로그램 안 명령 DDh oo ll hh (<see cref="Fmp.Ppz8Recorder"/>).</summary>
     public Fmp.Ppz8Data Ppz8;
     /// <summary>PMD86의 86 PCM (P86) 음색 묶음 — VGM에 없음: PMD 렌더가 세우고, 이 프로그램 안 명령 DAh ff ll hh (<see cref="Pmd.P86Recorder"/>).</summary>

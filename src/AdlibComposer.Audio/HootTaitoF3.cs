@@ -25,7 +25,7 @@ public static class HootTaitoF3
     public const double DefaultSeconds = 180, DefaultFade = 4, BootSeconds = 1;
 
     /// <summary>게임 이름 형식이지만 같은 F3 사운드 보드 (main0~3 · sub0~1 · pcm, 옵션 없음): Ring Rage · Riding Fight · Grid Seeker.</summary>
-    public static readonly string[] GameTypes = { "ringrage", "ridingf", "gseeker" };   // galastrm: zip의 표본 ROM 이름 (c99-06~09)이 목록 (c99-07~10)과 달라 뺌
+    public static readonly string[] GameTypes = { "ringrage", "ridingf", "gseeker", "galastrm" };   // galastrm (Super Z System, v2.5.36~): 지금 zip은 목록 이름 (c99-07~10)을 가짐, "pcms" = pcm과 같이
 
     public static bool Handles(string driver, string type)
     {
@@ -104,12 +104,12 @@ public static class HootTaitoF3
         foreach (var (type, off, text) in e.Roms)
         {
             var d = file(text);
-            if (d == null) { if (type.StartsWith("sub") || type == "pcm") m.Missing.Add(text); continue; }
+            if (d == null) { if (type.StartsWith("sub") || type.StartsWith("pcm")) m.Missing.Add(text); continue; }
             switch (type)
             {
                 case "sub0": sub0 = d; break;
                 case "sub1": sub1 = d; break;
-                case "pcm": pcm.Add((off, d)); break;
+                case "pcm": case "pcms": pcm.Add((off, d)); break;   // pcms = galastrm c99-07 (목록 자리 600000h 그대로)
                 case "main0": main[0] = d; break;
                 case "main1": main[1] = d; break;
                 case "main2": main[2] = d; break;

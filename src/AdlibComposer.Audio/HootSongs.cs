@@ -201,6 +201,12 @@ public static class HootSongs
             v = HootTaitoBubble.Render(e, dir, code);
             what = "Taito Bubble Bobble 사운드 보드 · 명령 0x" + code.ToString("X2");
         }
+        else if (HootCyberTank.Handles(driver, e.Type))
+        {
+            // hoot 타이토 cybertnk: 사운드 CPU (Z80 + Y8950 × 2 → YMF262 + ADPCM × 2)에서 ROM을 돌려 미리 렌더
+            v = HootCyberTank.Render(e, dir, code);
+            what = "Cyber Tank Z80 + Y8950 × 2 사운드 보드 · 명령 0x" + code.ToString("X2");
+        }
         else if (HootSnkOpl.Handles(driver, e.Type))
         {
             // hoot SNK 3526_8950 · 3526x2: 사운드 CPU (Z80 + OPL × 2 → YMF262)에서 ROM을 돌려 미리 렌더

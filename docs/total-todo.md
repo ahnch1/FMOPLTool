@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.35** (`Directory.Build.props`).
-- hoot 재생 안 됨: **457** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35).
-- **다음 할 일: P2 U4-c** (cybertnk 68000 + Y8950 × 2, galastrm 표본 ROM 이름), 그다음 m-3 모듈 로더.
+- 마지막 버전: **v2.5.36** (`Directory.Build.props`).
+- hoot 재생 안 됨: **455** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**.
+- **다음 할 일: P2 m-3 모듈 로더** (libxmp loaders → `ExtModule`).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U4-c — Cyber Tank · Galactic Storm (v2.5.36) 끝
+- `HootCyberTank` (MAME misc/cybertnk.cpp sound_map): 사운드 CPU는 **Z80 3.579545MHz** (계획의 "68000"은 틀림), 롬 0000h~7FFFh, RAM 8000h~9FFFh, Y8950 #1 A000h (읽기 = 상태) · A001h (쓰기 = 자료, 읽기 = 명령 래치), #2 C000h · C001h, A005h · A006h nop. 명령 = 래치 IRQ hold (처리기 0038h가 A001h → 9000h), 본 고리가 Y8950 #1 타이머 깃발로 박자.
+- FM 둘 = YMF262 두 뱅크 (`HootSnkOpl`과 같음), ADPCM 둘 = `VgmSong.Y8950Rom` · 새 `Y8950Rom2` (pcm1 ss1 · ss3 / pcm2 ss2 · ss4), 재생기는 Y8950Adpcm 칩 둘 — 명령 DCh rr vv **칩 번호** (00 · 01).
+- 곡 F7h~FEh (BGM 8) · 효과음 01h~25h 모두 소리 (`--test hootctank`, HOOT_SONGS=1).
+- galastrm: zip에 c99-07~10이 생김 → 표본 형식 `pcms`를 pcm으로 (`HootTaitoF3`). 10곡 중 8곡 소리.
+- 457 → 455. `HootArchive.Mark` → `79`.
 
 ### U4-b — mexico86 사운드 CPU · Legend of Kage · Halley's Comet (v2.5.35) 끝
 - `HootTaitoOpn.Mexico86Sound` (MAME taito/kikikai.cpp sound_map): Z80 6MHz, 공유 RAM 8000h~A7FFh + A800h~BFFFh, YM2203 C000h (IRQ 안 이음), vblank IRQ. 명령 = 공유 RAM 한 바이트 (FFh = 빔) + EFh 소리 켬.

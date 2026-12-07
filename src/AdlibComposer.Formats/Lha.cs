@@ -6,7 +6,7 @@ using System.Text;
 namespace AdlibComposer.Formats;
 
 /// <summary>
-/// LHA / LZH 압축 (LHarc): 머리말 단계 0 · 1 · 2, 방식 -lh0- · -lz4- (그대로) · -lh4- · -lh5- · -lh6- · -lh7- (LZ77 + 정적 허프만).
+/// LHA / LZH 압축 (LHarc): 머리말 단계 0 · 1 · 2, 방식 -lh0- · -lz4- (그대로) · -lh1- (LZ77 4KB + 적응 허프만, v2.5.33~ lhasa lh1_decoder.c (ISC, © Simon Howard)를 옮김) · -lh4- · -lh5- · -lh6- · -lh7- (LZ77 + 정적 허프만).
 /// YM (아타리 ST) · VTX (ZX, 머리말 없는 -lh5- 흐름) 곡과 .lzh / .lha 압축 폴더에 쓴다. 외부 라이브러리 없이 직접 쓴 것 (방식은 LHA 명세 · STSound LzhLib과 같음).
 /// <para>한 블록: 블록 크기 16비트 → 길이 부호 표 (NT = 19, 5비트, 셋째 뒤 0 건너뜀) → 문자·길이 부호 길이 (NC = 510, 9비트) → 위치 부호 표 (NP = 사전 비트 + 1, 4 · 5비트).
 /// 문자·길이 부호 c &lt; 256 = 바이트, 아니면 길이 c − 253, 위치 = 위치 부호 j (j &gt; 1이면 2^(j−1) + j−1비트) + 1 만큼 뒤에서 베낀다. 허프만 부호는 길이 순 · 기호 순 정규 부호.</para>
@@ -170,11 +170,211 @@ public static class Lha
                 Array.Copy(src, at, o, 0, o.Length);
                 return o;
             }
+            case "-lh1-": return new Lh1Decoder(src, at, packedSize).Run(originalSize);
             case "-lh4-": return new Decoder(src, at, packedSize, 12, 4).Run(originalSize);
             case "-lh5-": return new Decoder(src, at, packedSize, 13, 4).Run(originalSize);
             case "-lh6-": return new Decoder(src, at, packedSize, 15, 5).Run(originalSize);
             case "-lh7-": return new Decoder(src, at, packedSize, 16, 5).Run(originalSize);
-            default: throw new InvalidDataException("LHA 방식 " + method + "은 풀지 못합니다 (-lh0- · -lh4- ~ -lh7-만).");
+            default: throw new InvalidDataException("LHA 방식 " + method + "은 풀지 못합니다 (-lh0- · -lh1- · -lh4- ~ -lh7-만).");
+        }
+    }
+
+    /// <summary>
+    /// -lh1- (LHarc 1.x): 고리 4KB (처음 빈칸), 314 코드 (0~255 바이트, 256~ = 길이 3~60 복사) 적응 허프만 (빈도 같은 마디 묶음, 뿌리 빈도 32K에서 다시 짬),
+    /// 거리 = 위 6비트 (고정 길이 3~8비트 표) + 아래 6비트. lhasa <c>lib/lh1_decoder.c</c> (ISC 라이선스, © 2011-2012 Simon Howard)를 그대로 옮김.
+    /// </summary>
+    private sealed class Lh1Decoder
+    {
+        private const int Ring = 4096, NumCodes = 314, NumNodes = NumCodes * 2 - 1, ReorderLimit = 32 * 1024, Threshold = 3;
+        private static readonly int[] OffsetFdist = { 1, 3, 8, 12, 24, 16 };
+
+        private struct Node { public bool Leaf; public int Child, Parent, Freq, Group; }
+
+        private readonly byte[] src;
+        private readonly int end;
+        private int pos;
+        private uint bitBuf;
+        private int bits;
+        private readonly byte[] ring = new byte[Ring];
+        private int ringPos;
+        private readonly Node[] nodes = new Node[NumNodes];
+        private readonly int[] leafNodes = new int[NumCodes];
+        private readonly int[] groups = new int[NumNodes], groupLeader = new int[NumNodes];
+        private int numGroups;
+        private readonly byte[] offsetLookup = new byte[256], offsetLengths = new byte[64];
+
+        public Lh1Decoder(byte[] src, int at, int len)
+        {
+            this.src = src; pos = at; end = Math.Min(src.Length, at + len);
+            InitGroups(); InitTree(); InitOffsets();
+            for (int i = 0; i < Ring; i++) ring[i] = (byte)' ';
+        }
+
+        // 비트 읽기 (MSB 먼저). 끝을 넘으면 0으로 채움 (lhasa는 -1로 멈춤 — 원래 크기에서 멈추므로 같음)
+        private int Peek(int n)
+        {
+            while (bits < n) { uint b = pos < end ? src[pos] : 0u; pos++; bitBuf |= b << (24 - bits); bits += 8; }
+            return (int)(bitBuf >> (32 - n));
+        }
+        private int Read(int n) { int r = Peek(n); bitBuf <<= n; bits -= n; return r; }
+
+        private int AllocGroup() { return groups[numGroups++]; }
+        private void FreeGroup(int g) { groups[--numGroups] = g; }
+        private void InitGroups() { for (int i = 0; i < NumNodes; i++) groups[i] = i; numGroups = 0; }
+
+        private void InitTree()
+        {
+            int ni = NumNodes - 1;
+            int leafGroup = AllocGroup();
+            for (int i = 0; i < NumCodes; i++)
+            {
+                nodes[ni] = new Node { Leaf = true, Child = i, Freq = 1, Group = leafGroup };
+                groupLeader[leafGroup] = ni;
+                leafNodes[i] = ni;
+                ni--;
+            }
+            int child = NumNodes - 1;
+            while (ni >= 0)
+            {
+                nodes[ni].Leaf = false;
+                nodes[ni].Child = child;
+                nodes[child].Parent = ni;
+                nodes[child - 1].Parent = ni;
+                nodes[ni].Freq = (nodes[child].Freq + nodes[child - 1].Freq) & 0xFFFF;
+                nodes[ni].Group = nodes[ni].Freq == nodes[ni + 1].Freq ? nodes[ni + 1].Group : AllocGroup();
+                groupLeader[nodes[ni].Group] = ni;
+                ni--;
+                child -= 2;
+            }
+        }
+
+        private void InitOffsets()
+        {
+            int code = 0, offset = 0;
+            for (int i = 0; i < OffsetFdist.Length; i++)
+            {
+                int len = i + 3, iter = 1 << (8 - len);
+                for (int j = 0; j < OffsetFdist[i]; j++)
+                {
+                    for (int k = 0; k < iter; k++) offsetLookup[code | k] = (byte)offset;
+                    offsetLengths[offset] = (byte)len;
+                    code = (code + iter) & 0xFF;
+                    offset++;
+                }
+            }
+        }
+
+        private void FixChildren(int index)
+        {
+            if (nodes[index].Leaf) leafNodes[nodes[index].Child] = index;
+            else { nodes[nodes[index].Child].Parent = index; nodes[nodes[index].Child - 1].Parent = index; }
+        }
+
+        private int MakeGroupLeader(int ni)
+        {
+            int li = groupLeader[nodes[ni].Group];
+            if (li == ni) return ni;
+            (nodes[li].Leaf, nodes[ni].Leaf) = (nodes[ni].Leaf, nodes[li].Leaf);
+            (nodes[li].Child, nodes[ni].Child) = (nodes[ni].Child, nodes[li].Child);
+            FixChildren(ni);
+            FixChildren(li);
+            return li;
+        }
+
+        private void IncrementNodeFreq(int ni)
+        {
+            nodes[ni].Freq = (nodes[ni].Freq + 1) & 0xFFFF;
+            if (ni < NumNodes - 1 && nodes[ni].Group == nodes[ni + 1].Group)
+            {
+                groupLeader[nodes[ni].Group]++;
+                if (nodes[ni].Freq == nodes[ni - 1].Freq) nodes[ni].Group = nodes[ni - 1].Group;
+                else { nodes[ni].Group = AllocGroup(); groupLeader[nodes[ni].Group] = ni; }
+            }
+            else if (nodes[ni].Freq == nodes[ni - 1].Freq)
+            {
+                FreeGroup(nodes[ni].Group);
+                nodes[ni].Group = nodes[ni - 1].Group;
+            }
+        }
+
+        private void Reconstruct()
+        {
+            int leaf = 0;
+            for (int i = 0; i < NumNodes; i++)
+                if (nodes[i].Leaf)
+                {
+                    nodes[leaf].Leaf = true;
+                    nodes[leaf].Child = nodes[i].Child;
+                    nodes[leaf].Freq = ((nodes[i].Freq + 1) & 0xFFFF) / 2;
+                    leaf++;
+                }
+            leaf = NumCodes - 1;
+            int child = NumNodes - 1;
+            int k = NumNodes - 1;
+            while (k >= 0)
+            {
+                while (child - k < 2) { nodes[k] = nodes[leaf]; leafNodes[nodes[leaf].Child] = k; k--; leaf--; }
+                int freq = nodes[child].Freq + nodes[child - 1].Freq;
+                while (leaf >= 0 && freq >= nodes[leaf].Freq) { nodes[k] = nodes[leaf]; leafNodes[nodes[leaf].Child] = k; k--; leaf--; }
+                nodes[k].Leaf = false;
+                nodes[k].Freq = freq & 0xFFFF;
+                nodes[k].Child = child;
+                nodes[child].Parent = k;
+                nodes[child - 1].Parent = k;
+                k--;
+                child -= 2;
+            }
+            InitGroups();
+            int g = AllocGroup();
+            nodes[0].Group = g;
+            groupLeader[g] = 0;
+            for (int i = 1; i < NumNodes; i++)
+            {
+                if (nodes[i].Freq == nodes[i - 1].Freq) nodes[i].Group = nodes[i - 1].Group;
+                else { g = AllocGroup(); nodes[i].Group = g; groupLeader[g] = i; }
+            }
+        }
+
+        private int ReadCode()
+        {
+            int ni = 0;
+            while (!nodes[ni].Leaf) ni = nodes[ni].Child - Read(1);
+            int code = nodes[ni].Child;
+            if (nodes[0].Freq >= ReorderLimit) Reconstruct();
+            nodes[0].Freq = (nodes[0].Freq + 1) & 0xFFFF;
+            ni = leafNodes[code];
+            while (ni != 0)
+            {
+                ni = MakeGroupLeader(ni);
+                IncrementNodeFreq(ni);
+                ni = nodes[ni].Parent;
+            }
+            return code;
+        }
+
+        private int ReadOffset()
+        {
+            int off = offsetLookup[Peek(8)];
+            Read(offsetLengths[off]);
+            return (off << 6) | Read(6);
+        }
+
+        public byte[] Run(int size)
+        {
+            var o = new byte[size];
+            int n = 0;
+            void Put(byte b) { if (n < size) o[n] = b; n++; ring[ringPos] = b; ringPos = (ringPos + 1) % Ring; }
+            while (n < size)
+            {
+                if (pos > end + 4) throw new InvalidDataException("-lh1- 자료가 모자랍니다.");
+                int code = ReadCode();
+                if (code < 0x100) { Put((byte)code); continue; }
+                int offset = ReadOffset();
+                int count = code - 0x100 + Threshold;
+                int start = ringPos - offset + Ring - 1;
+                for (int i = 0; i < count; i++) Put(ring[(start + i) % Ring]);
+            }
+            return o;
         }
     }
 

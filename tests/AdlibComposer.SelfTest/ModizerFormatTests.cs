@@ -707,8 +707,31 @@ public static class ModizerFormatTests
         }
         finally { File.Delete(tmpLzh); }
 
-        // 실제 LZH (lh5 등): 모든 항목 CRC
+        // -lh1- (v2.5.33): lhasa 시험 압축 파일 (LHarc 1.13 · 아미가 · OS/2 · 길이 0 ~ 2MB) 모든 항목 CRC
         string inc = SopTests.FindDir("_incoming");
+        string lhasaDir = inc == null ? null : Path.Combine(inc, "modizer-master", "libs", "libzxtune", "libzxtune", "3rdparty", "lhasa", "test", "archives");
+        if (lhasaDir != null && Directory.Exists(lhasaDir))
+        {
+            var lh1Files = new[] { "lengths/lh1-0.lzh", "lengths/lh1-1.lzh", "lengths/lh1-64k.lzh", "lengths/lh1-1m.lzh", "lengths/lh1-2m.lzh", "lharc113/lh1.lzh", "lharc113/long.lzh", "lha_amiga_122/lh1.lzh", "lha_os2_208/lh1.lzh" };
+            int n1 = 0, ok1 = 0; string bad1 = "";
+            var t1 = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var rel in lh1Files)
+            {
+                string fp = Path.Combine(lhasaDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(fp)) continue;
+                var ab = File.ReadAllBytes(fp);
+                foreach (var x in Lha.ReadEntries(ab).Where(x => !x.IsDirectory && x.Method == "-lh1-"))
+                {
+                    n1++;
+                    try { var o = Lha.Extract(ab, x); if (o.Length == x.OriginalSize && Lha.Crc16(o) == x.Crc) ok1++; else bad1 += " " + rel + ":" + x.Name; }
+                    catch (Exception ex) { bad1 += " " + rel + ":" + x.Name + " " + ex.Message; }
+                }
+            }
+            check("LHA -lh1- (lhasa test archives): every entry CRC-16 ok", n1 >= 8 && ok1 == n1, ok1 + "/" + n1 + ", " + t1.ElapsedMilliseconds + " ms" + bad1);
+        }
+        else Console.WriteLine("SKIP  LHA -lh1- (lhasa test archives not found)");
+
+        // 실제 LZH (lh5 등): 모든 항목 CRC
         string real = inc == null ? null : Directory.GetFiles(inc, "*.lzh", SearchOption.TopDirectoryOnly).Concat(Directory.Exists(Path.Combine(inc, "Hootarchive")) ? Directory.GetFiles(Path.Combine(inc, "Hootarchive"), "*.lzh") : new string[0]).FirstOrDefault();
         if (real == null) { Console.WriteLine("SKIP  LHA real archive (_incoming/**/*.lzh not found)"); return; }
         var rb = File.ReadAllBytes(real);

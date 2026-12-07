@@ -128,7 +128,7 @@ public static class ExtModuleTests
     }
 
     /// <summary>0번 줄 음을 note로 바꿔 (−1 = 그대로) from~to초의 주파수 (영점 교차).</summary>
-    private static double Pitch(ExtModule m, int note, double from = 0.2, double to = 0.6)
+    internal static double Pitch(ExtModule m, int note, double from = 0.2, double to = 0.6)
     {
         if (note > 0) { var c = m.Patterns[0][0, 0]; c.Note = (byte)note; m.Patterns[0][0, 0] = c; }
         var pcm = Render(m, to);

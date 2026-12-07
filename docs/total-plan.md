@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.36)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.37)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -52,7 +52,7 @@
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
 | U4 타이토 H2b · H3 | 16 (U4-a 7 끝 v2.5.34, U4-b 6 끝 v2.5.35, U4-c 2 끝 v2.5.36 — **U4 끝**, 16 중 15: 나머지 1은 U5 bshark) | M~L (요청 자리 찾기가 위험) | **U4-a 끝**: 옛 tnzs 서브 CPU (tnzs × 2 · kageki · chukatai · plumppop · insectx · arkanoid2) = `HootTaitoOpn.TnzsSub` — 공유 RAM 명령 · 큐, 메인 인사 · MCU 확인은 롬 고침, EFh 소리 켬. 469 → 462. **U4-b 끝**: kikikai (9FFFh) · kicknrun (A700h) = `Mexico86Sound`, kage = 래치 + YM2203 × 2, halleysc × 2 = `HootTaitoSj` + EFh. 462 → 457. **U4-c 끝**: cybertnk = `HootCyberTank` (사운드 CPU는 Z80, Y8950 × 2 → YMF262 + ADPCM 둘), galastrm = F3 보드 (pcms). 457 → 455. | MAME tnzs.cpp · mexico86.cpp · halleys.cpp · lkage.cpp · cybertnk.cpp |
-| m-3 모듈 로더 (M4-4) | — | M × 2~3 | MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM → `ExtModule` | libxmp `src/loaders` |
+| m-3 모듈 로더 (M4-4) | 10 형식 (m-3a 5 끝 v2.5.37) | M × 2~3 | MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM → `ExtModule`. **m-3a 끝**: MTM · 669 · ULT · FAR · PTM = `XmpLoaders` (libxmp 효과 → XM 효과, XM에 없는 효과는 가까운 것 · 버림). 남은 것: m-3b OKT · AMF · DBM · GDM, m-3c MED | libxmp `src/loaders` |
 
 **P2 합계: 약 6단계, hoot → 약 435** (U4-a 뒤 462, U4-b 뒤 457, U4-c 뒤 455)
 
@@ -134,7 +134,7 @@ hoot는 P1~P5 **약 45단계로 580 → 140 안팎**. 남는 140 = 메가드라�
 | openMSX | github.com/openMSX/openMSX | MSX ASCII16 매퍼 등 | GPL-2.0 |
 | DOSBox-X | github.com/joncampbell123/dosbox-x | PS/1 오디오 카드 | GPL-2.0 |
 | PicoDrive | github.com/notaz/picodrive | Sega Pico | 비상업 조건 — 동작만 참고 |
-| libxmp | github.com/libxmp/libxmp | 모듈 로더 (P2 m-3) | 지금은 MIT로 알고 있음 — 확인 |
+| libxmp | github.com/libxmp/libxmp | 모듈 로더 (P2 m-3) | MIT (로더 파일 머리말 확인, `XmpLoaders.cs`에 허락문) |
 | modizer-master | (회사 PC `_incoming`) | asap · sc68 · websid · highly* · libpixel · libkss mbm2kss · v2m | 라이브러리마다 |
 | hoot 2001 소스 · hoot.exe | 회사 PC `_incoming/hoot code`, `Hootarchive/hoot.exe` | FM-7 팔콤 규약, 메가드라이브 진입점 (hoot.exe 역어셈블) | — |
 

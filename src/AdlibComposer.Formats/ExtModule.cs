@@ -17,6 +17,8 @@ public sealed class ExtModule
     public const byte NoteNone = 0, NoteFade = 253, NoteCut = 254, NoteOff = 255;
 
     public bool IsIt;
+    /// <summary>XM · IT 아닌 형식 (MTM · 669 …, <see cref="XmpLoaders"/>)의 이름 — 비면 XM · IT.</summary>
+    public string Kind = "";
     public string Title = "";
     public string FilePath;
     public string Tracker = "";
@@ -49,7 +51,7 @@ public sealed class ExtModule
     public List<ExtInstrument> Instruments = new List<ExtInstrument>();
     public List<ExtSample> Samples = new List<ExtSample>();
 
-    public string FormatName { get { return IsIt ? "IT · Impulse Tracker" : "XM · FastTracker 2"; } }
+    public string FormatName { get { return Kind.Length > 0 ? Kind : IsIt ? "IT · Impulse Tracker" : "XM · FastTracker 2"; } }
 
     /// <summary>재생할 주문 (IT 254 건너뜀 빼고 255에서 끝, 없는 패턴 번호도 뺌).</summary>
     public List<int> PlayOrders()
@@ -85,12 +87,12 @@ public sealed class ExtModule
 
     // ================================================================ 읽기
 
-    public static readonly string[] Extensions = { ".xm", ".it" };
+    public static readonly string[] Extensions = { ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm" };
 
     public static bool IsExtModule(string path)
     {
         string e = Path.GetExtension(path ?? "").ToLowerInvariant();
-        return e == ".xm" || e == ".it";
+        return Array.IndexOf(Extensions, e) >= 0;
     }
 
     public static ExtModule Load(string path)
@@ -107,7 +109,7 @@ public sealed class ExtModule
         var d = ZipPath.ReadAllBytes(path);
         if (d.Length >= 30 && d[0] == 'I' && d[1] == 'M' && d[2] == 'P' && d[3] == 'M') return Text(d, 4, 26);
         if (d.Length >= 37 && Encoding.ASCII.GetString(d, 0, 17).Equals("Extended Module: ", StringComparison.OrdinalIgnoreCase)) return Text(d, 17, 20);
-        return "";
+        return XmpLoaders.ReadTitle(d);
     }
 
     /// <summary>머리말 보고 XM / IT를 가른다.</summary>
@@ -115,7 +117,8 @@ public sealed class ExtModule
     {
         if (d.Length >= 4 && d[0] == 'I' && d[1] == 'M' && d[2] == 'P' && d[3] == 'M') return ItReader.Read(d);
         if (d.Length >= 17 && Encoding.ASCII.GetString(d, 0, 17).Equals("Extended Module: ", StringComparison.OrdinalIgnoreCase)) return XmReader.Read(d);
-        throw new InvalidDataException("XM · IT 파일이 아닙니다.");
+        if (XmpLoaders.Detect(d) != null) return XmpLoaders.Read(d);
+        throw new InvalidDataException("XM · IT · 그 밖의 모듈 파일이 아닙니다.");
     }
 
     internal static string Text(byte[] d, int off, int len)

@@ -5,6 +5,9 @@
     <AssemblyName>AdlibComposer.Audio</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Resources\organya.bin.gz" LogicalName="AdlibComposer.Audio.organya.bin.gz" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\AdlibComposer.Core\AdlibComposer.Core.csproj" />
     <ProjectReference Include="..\AdlibComposer.Formats\AdlibComposer.Formats.csproj" />
     <ProjectReference Include="..\AdlibComposer.Nuked\AdlibComposer.Nuked.csproj" />

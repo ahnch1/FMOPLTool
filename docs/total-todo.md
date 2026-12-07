@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.28** (`Directory.Build.props`).
+- 마지막 버전: **v2.5.29** (`Directory.Build.props`).
 - hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**.
-- **다음 할 일: m-1 ORG** (total-plan 2절 P1 표). 그 뒤 m-2 → P2 (P1 표 순서).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29).
+- **다음 할 일: m-2** (MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### m-1 — ORG (Organya) (v2.5.29) 끝
+- 원본: `_incoming/modizer-master/libs/libpixel` 안 JTE ORG Player v1.08 `in_org.c` (WTFPL v2). 선율 채널 0~7 = Wave100 (100 × 256, 부호 있음), 드럼 8~15 = 표본 (부호 없는 8비트, 22050 + pitch − 1000Hz).
+  걸음 = tempo × 44100 / 1000 표본. 음 높이: 선율 2^(key/12 − 2.4) × (44100 + pitch − 1000) / 44100, 드럼 key / 28 × freq / 44100. 팬 L = min(1, 1.5 − pan/8), R = min(1, pan/8). 음량 = vol + 50, 표본 길이를 넘으면 3/4.
+- 표본 묶음 = scratchpad `orgres.py`가 만든 `src/AdlibComposer.Audio/Resources/organya.bin.gz` ("ORGW", 개수, 표마다 길이 + 바이트, gzip). **csproj에 `WithCulture="false"` 꼭** — 이름 `organya.bin.gz`의 "bin"을 문화권으로 보고 위성 어셈블리 (`bin/AdlibComposer.Audio.resources.dll`)로 빼 버림.
+- 다른 점: 16비트로 섞음 (원본 8비트 자름 대신 ×128), Org-03은 Org-02 드럼 표. 길이 = 되돌이 끝 + (끝 − 시작), 되돌이 안에 음표 없으면 되돌이 시작 (0이면 마지막 걸음 + 2초)에서 끝.
+- 시험 `--test org` (메모리에 만든 Org-02 · Org-01 곡). 실제 .org 파일로는 아직 안 들어 봄.
 
 ### U2-e — 세가 피코 (v2.5.28) 끝
 - xml = 롬 하나 + 곡 번호 range (81h~)뿐 → **hoot.exe 롬 CRC32 표**: 한 줄 1Ch바이트 (CRC32 · 03334AF7h · FFFFFFFFh · 드라이버 표 주소 · 요청 주소 아래 16비트 · FFFFFFFFh · 0), 파일 오프셋 4B1098h~4B1CA0h에 111줄 + 4B2090h 근처 등 (찾는 법: 롬 CRC32를 바이트로). **같은 표에 메가드라이브 게임 줄이 섞여 있음 → U3 (smd 게임별 형식)에서 SMPS 68k 게임은 이 표로 바로 될 수 있음.**

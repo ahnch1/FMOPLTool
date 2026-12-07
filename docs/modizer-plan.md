@@ -150,7 +150,7 @@
 - [x] M4-2e SQT (v2.5.8, `Zx/Sqt` = sqtracker_compiled.cpp 읽기 (주소 = 머리 표본 자리 − 10만큼 옮김, 채널 하나짜리 원 패턴) + sqt_supp.cpp 재생 (같은 위치끼리 묶어 위치마다 3채널 패턴으로, 효과 켠 채널만 템포 · 감쇠, 채널 C → A 차례). 견본 SQT 2곡 3000 프레임 같음 → M4-2 끝)
 - [x] M4-3 AY (v2.5.9, modizer는 AY를 zxtune로 냄 → `AyEmul` = ay.cpp (곡 · 블록 · 0번지 IM1/IM2 재생기 · 메모리 채움) + ay_supp.cpp (Computer: 프레임마다 인터럽트 창 24틱 + Execute, PortsPlexer: ZX · CPC 자동, 비퍼) 옮김, Z80 = `Cpu/ZxZ80` (기존 Z80에서 갈라 z80ex처럼 접두어마다 한 걸음 · 표 T-state (`ZxZ80Timing` = opcodes/*.dat에서 생성) · EI/접두어 뒤 인터럽트 막음 · HALT · IM0/1 13T · IM2 19T). 프레임 끝 = zxtune Oscillator 고정소수 셈 그대로 (틱당 20105355/65536 · 213/65536 — 실제 프레임은 약 69,795틱). 기준 프로그램 `tests/refharness/zxay_emul_harness.cpp` (zxtune + z80ex 그대로) — 견본 5개 · 8곡 3000 프레임 포트 쓰기가 틱까지 같음. 소리 = 이 프로그램 AY 흉내 + 비퍼 (zxtune 소리 칩과의 크기 대조는 안 함))
 - [ ] M4-4 모듈 로더: MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM (libxmp 로더 → `ExtModule`)
-- [ ] M4-5 ORG (Organya) · V2M
+- [ ] M4-5 ORG (Organya) · V2M — **ORG 끝 (v2.5.29, `Organya` = JTE ORG Player in_org.c (WTFPL, modizer libpixel) 옮김: 선율 Wave100 · 드럼 표본 34개를 `Resources/organya.bin.gz`로, 스스로 도는 칩. 16비트로 섞음 (원본 8비트 자름 대신), Org-03 드럼 = Org-02 표)**. V2M은 남김
 
 ### M5 — 새 칩 · 작은 새 기계 (hoot와 겹치는 것 먼저)
 - [ ] M5-1 VGM 칩: YM2151 × 2 · GA20 · MultiPCM · YMZ280B · C352 · YMF278B(ROM 필요) — 각각 hoot 항목도 같이 엶

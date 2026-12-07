@@ -31,6 +31,7 @@ public static class ChipSongs
         (Gbs.Extensions, Gbs.Load),
         (Mdx.Extensions, Mdx.Load),
         (Hvl.Extensions, Hvl.Load),
+        (Organya.Extensions, Organya.Load),
         (Pt3Format.Extensions, Pt3Format.Load),
         (AyEmul.Extensions, AyEmul.Load),
         (AdlibComposer.Formats.Zx.ZxTrackers.Extensions, AdlibComposer.Formats.Zx.ZxTrackers.Load),

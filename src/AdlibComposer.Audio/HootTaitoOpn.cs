@@ -20,14 +20,24 @@ public static class HootTaitoOpn
 {
     public const double DefaultSeconds = 180, DefaultFade = 4;
 
-    public enum Cmd { LatchNmi, LatchIrq }
+    public enum Cmd { LatchNmi, LatchIrq, SharedRam }
 
     public sealed class Layout
     {
         public string Name;
         public double CpuClock, OpnClock, AyClock;
         public int RomEnd = 0x8000, RamStart, RamEnd;
-        public int BankStart = -1, BankSize = 0x4000;   // 뱅크 창 (없으면 −1), 롬 안 뱅크 n = n × BankSize
+        public int BankStart = -1, BankSize = 0x4000;   // 뱅크 창 (없으면 −1), 롬 안 뱅크 n = BankBase + n × BankSize
+        public int BankBase, BankReg = -1, BankMask = 7; // BankReg = 뱅크를 고르는 메모리 자리 (없으면 YM2203 포트 A)
+        public bool OpnNoIrq;                            // YM2203 IRQ가 안 이어짐 (tnzs 서브 CPU)
+        public int CmdAddr = -1;                         // Cmd.SharedRam: 메인 CPU가 곡 번호를 쓰는 공유 RAM 자리
+        public int Inputs = -1, InputsEnd = -1;          // 입력 · MCU 자리 (읽기 = InputValue)
+        public byte InputValue = 0xFF;
+        public byte[] InputValues;                       // 자리마다 읽기 값 (Inputs부터, 없으면 InputValue) — tnzs MCU C001h 상태 01h = 보낼 것 있음 · 받을 칸 빔
+        public int DipRead = -1;                         // YM2203 포트 A · B 읽기 = DIP 스위치 (≥ 0이면 이 값, 기본 꺼짐 = FFh)
+        public int CmdIdle = -1;                         // Cmd.SharedRam: 비어 있음 값 (부팅 때 CmdAddr에 넣음, 없으면 −1)
+        public (int addr, int val)[] Pokes = new (int, int)[0];      // 부팅 전 RAM에 넣을 값 (메인 CPU 인사 등)
+        public (int addr, byte[] expect, byte[] bytes)[] Patches = new (int, byte[], byte[])[0];   // 롬 고침 (메인 CPU · MCU 기다림 건너뛰기) — 원래 바이트가 expect일 때만
         public int Opn = -1, OpnIo = -1, Ay = -1;       // 메모리 · I/O 자리 (없으면 −1)
         public int Latch = -1, LatchIo = -1, NmiOn = -1, NmiOff = -1, Status = -1;
         public Cmd Command;
@@ -47,13 +57,53 @@ public static class HootTaitoOpn
         Name = "kabukiz", CpuClock = 6000000, OpnClock = 3000000, RamStart = 0xE000, RamEnd = 0x10000, BankStart = 0x8000,
         OpnIo = 0x00, LatchIo = 0x02, Command = Cmd.LatchIrq, OpnTimerNmi = true,
     };
+    /// <summary>옛 tnzs 보드의 서브 CPU (taito/tnzs.cpp base_sub_map): Z80 6MHz, ROM ~7FFFh + 뱅크 8000h~9FFFh (8KB × 4, 롬 8000h~), 뱅크 A000h,
+    /// YM2203 B000h (3MHz, IRQ 안 이음, 포트 A · B = DIP), 입력 · MCU C000h~C002h, RAM D000h~DFFFh, 공유 RAM E000h~EFFFh, vblank IRQ 60Hz.
+    /// 서브 CPU가 입력 · 소리를 맡고 메인 CPU와는 공유 RAM으로만 이야기한다 → 메인 CPU 인사 · MCU (i8742, 롬 없음) 확인을 롬 고침으로 건너뛰고,
+    /// 곡 번호는 공유 RAM의 명령 자리 (또는 16칸 큐의 첫 칸, FFh = 비어 있음)에 넣는다. 먼저 EFh (소리 켬, EEh = 끔)를 보낸다.</summary>
+    public static Layout TnzsSub(string name, int cmdAddr, bool mcu = true) => new Layout
+    {
+        Name = name, CpuClock = 6000000, OpnClock = 3000000, RamStart = 0xD000, RamEnd = 0xF000,
+        BankStart = 0x8000, BankSize = 0x2000, BankBase = 0x8000, BankReg = 0xA000, BankMask = 3,
+        Opn = 0xB000, OpnNoIrq = true, Inputs = 0xC000, InputsEnd = 0xC003, IrqHz = 60, DipRead = 0xFF,
+        InputValues = mcu ? new byte[] { 0x00, 0x01, 0xFF } : null,   // MCU: 자료 00h (동전 0), 상태 01h (보낼 것 있음 · 받을 칸 빔)
+        Command = Cmd.SharedRam, CmdAddr = cmdAddr, CmdIdle = 0xFF, SoundOn = 0xEF,
+    };
 
-    public static Layout LayoutOf(string type)
+    private static readonly byte[] Call3 = { 0xCD }, Nop3 = { 0, 0, 0 };
+    private static (int, int)[] Queue(int at) => Enumerable.Range(at + 1, 15).Select(a => (a, 0xFF)).ToArray();
+
+    /// <summary>The New Zealand Story (tnzsjo, b53-11): 부팅 EF11h = 1 기다림, 00DBh = MCU 초기화 (5A · A5 인사), 0666h = 롬 합 (고치면 틀리므로 0692h = RET). 명령 EF10h.</summary>
+    public static readonly Layout Tnzs = Patched(TnzsSub("tnzs", 0xEF10), new[] { (0xEF11, 1) }, (0x00DB, Call3, Nop3), (0x0692, new byte[] { 0xC8 }, new byte[] { 0xC9 }));
+    /// <summary>Extermination (extrmatn, b06-19): tnzs와 같은 틀, MCU 초기화 01D7h.</summary>
+    public static readonly Layout Extrmatn = Patched(TnzsSub("extrmatn", 0xEF10), new[] { (0xEF11, 1) }, (0x01D7, Call3, Nop3));
+    /// <summary>Plump Pop (a98-11): tnzs와 같은 틀, MCU 초기화 02A7h.</summary>
+    public static readonly Layout PlumpPop = Patched(TnzsSub("plumppop", 0xEF10), new[] { (0xEF11, 1) }, (0x02A7, Call3, Nop3));
+    /// <summary>Chuka Taisen (b44-12w): 00C6h = 메인 CPU 인사 (E003h = 55h · AAh), 명령 큐 E005h~E014h.</summary>
+    public static readonly Layout Chukatai = Patched(TnzsSub("chukatai", 0xE005), Queue(0xE005), (0x00C6, Call3, Nop3));
+    /// <summary>Insector X (b97-07): 01D2h · 01EAh = 메인 CPU 인사 (EC09h = EEh, 0), 입력은 MCU 없이 C000h~, 명령 큐 EC70h~EC7Fh.</summary>
+    public static readonly Layout InsectorX = Patched(TnzsSub("insectx", 0xEC70, mcu: false), Queue(0xEC70), (0x01D2, Call3, Nop3), (0x01EA, Call3, Nop3));
+    /// <summary>Kageki (b35-17): 인사 없음, 입력 C000h~ (MCU 없음), 서브 CPU가 스스로 EFh를 냄. 명령 E03Eh (40h~6Fh = 목소리 표본 — 둘째 Z80 DAC, 아직 안 함).</summary>
+    public static readonly Layout Kageki = Patched(Without(TnzsSub("kageki", 0xE03E, mcu: false)), new (int, int)[0]);
+    /// <summary>Arkanoid - Revenge of DOH (arknoid2j, b08-06): 0A87h 롬 합 (0A9Ah → JR), MCU 인사 55h · AAh (0AFDh) · 5Ah (0B5Dh) 건너뜀. 명령 큐 E733h~E742h.</summary>
+    public static readonly Layout Arkanoid2 = Patched(TnzsSub("arkanoid2", 0xE733), Queue(0xE733),
+        (0x0A9A, new byte[] { 0x28, 0x07 }, new byte[] { 0x18, 0x07 }), (0x0AFD, Call3, new byte[] { 0xC3, 0x17, 0x0B }), (0x0B5D, Call3, new byte[] { 0xC3, 0x65, 0x0B }));
+
+    private static Layout Without(Layout l) { l.SoundOn = -1; return l; }
+    private static Layout Patched(Layout l, (int, int)[] pokes, params (int, byte[], byte[])[] patches) { l.Pokes = pokes; l.Patches = patches; return l; }
+
+    public static Layout LayoutOf(string type, string archive = null)
     {
         switch ((type ?? "").Trim().ToLowerInvariant())
         {
             case "lsasquad": return LsaSquad;
             case "kabukiz": return KabukiZ;
+            case "tnzs": return string.Equals((archive ?? "").Trim(), "extrmatn", StringComparison.OrdinalIgnoreCase) ? Extrmatn : Tnzs;
+            case "plumppop": return PlumpPop;
+            case "chukatai": return Chukatai;
+            case "insectx": return InsectorX;
+            case "kageki": return Kageki;
+            case "arkanoid2": return Arkanoid2;
             default: return null;
         }
     }
@@ -71,9 +121,9 @@ public static class HootTaitoOpn
         return m.ToVgm(seconds, fade);
     }
 
-    public static Machine Boot(HootArchive.Entry e, Func<string, byte[]> file)
+    public static Machine Boot(HootArchive.Entry e, Func<string, byte[]> file, Layout layout = null, Dictionary<int, int> probe = null)
     {
-        var lay = LayoutOf(e.Type) ?? LsaSquad;
+        var lay = layout ?? LayoutOf(e.Type, e.Archive) ?? LsaSquad;
         var rom = new byte[0x20000];
         var missing = new List<string>();
         var unsupported = new HashSet<string>();
@@ -88,7 +138,14 @@ public static class HootTaitoOpn
             any = true;
         }
         if (!any) missing.Add("(code)");
-        var m = new Machine(lay, rom);
+        foreach (var (pa, pe, pb) in lay.Patches)
+        {
+            if (pe == null || rom.Skip(pa).Take(pe.Length).SequenceEqual(pe)) Array.Copy(pb, 0, rom, pa, pb.Length);
+            else unsupported.Add("patch " + pa.ToString("X4") + " (롬 판이 다름)");
+        }
+        var m = new Machine(lay, rom) { Probe = probe };
+        foreach (var (ra, rv) in lay.Pokes) m.Ram[ra - lay.RamStart] = (byte)rv;
+        if (lay.Command == Cmd.SharedRam && lay.CmdAddr >= 0 && lay.CmdIdle >= 0) m.Ram[lay.CmdAddr - lay.RamStart] = (byte)lay.CmdIdle;
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
         m.RunSeconds(1);
@@ -106,6 +163,11 @@ public static class HootTaitoOpn
         /// <summary>칩 쓰기: chip 0 = YM2203, 2 = AY.</summary>
         public readonly List<(double t, int chip, int reg, int val)> Log = new List<(double, int, int, int)>();
         public int Irqs, Nmis, LatchReads;
+        /// <summary>진단: 이 CPU가 쓰기 전에 읽은 RAM 자리와 횟수 (null = 안 셈) — 메인 CPU → 소리 입력 자리 찾기.</summary>
+        public Dictionary<int, int> Probe;
+        /// <summary>진단: PC마다 걸음 수 (null = 안 셈).</summary>
+        public Dictionary<int, int> PcHits;
+        private readonly bool[] written;
         public readonly Dictionary<int, int> OtherWrites = new Dictionary<int, int>(), OtherReads = new Dictionary<int, int>();
 
         private int latch, bank;
@@ -125,6 +187,7 @@ public static class HootTaitoOpn
             L = layout;
             Rom = rom;
             Ram = new byte[layout.RamEnd - layout.RamStart];
+            written = new bool[Ram.Length];
             nmiOn = layout.NmiOnAtStart;
             irqCycles = layout.IrqHz > 0 ? layout.CpuClock / layout.IrqHz : double.MaxValue;
             nextIrq = irqCycles;
@@ -144,6 +207,7 @@ public static class HootTaitoOpn
         /// <summary>메인 CPU가 명령 래치를 씀.</summary>
         public void Send(int code)
         {
+            if (L.Command == Cmd.SharedRam) { if (L.CmdAddr >= 0) Ram[L.CmdAddr - L.RamStart] = (byte)code; return; }
             latch = code;
             pending = true;
             if (L.Command == Cmd.LatchIrq) latchIrq = true;
@@ -190,7 +254,7 @@ public static class HootTaitoOpn
                 if (now >= nextTimerA) { nextTimerA += TimerAPeriod; if ((timerCtl & 4) != 0) { timerFlags |= 1; tick = true; } }
                 if (now >= nextTimerB) { nextTimerB += TimerBPeriod; if ((timerCtl & 8) != 0) { timerFlags |= 2; tick = true; } }
                 if (tick && L.OpnTimerNmi) UpdateNmi();
-                bool line = periodicIrq || latchIrq || (!L.OpnTimerNmi && timerFlags != 0);
+                bool line = periodicIrq || latchIrq || (!L.OpnTimerNmi && !L.OpnNoIrq && timerFlags != 0);
                 if (line && Cpu.Iff1)
                 {
                     periodicIrq = false; latchIrq = false;   // hold: 받으면 내려감 (YM2203 타이머는 깃발을 지울 때까지)
@@ -207,6 +271,7 @@ public static class HootTaitoOpn
                     Cpu.Cycles = Math.Max(Cpu.Cycles + 1, Math.Min(end, next));
                     continue;
                 }
+                if (PcHits != null) { PcHits.TryGetValue(Cpu.PC, out int h); PcHits[Cpu.PC] = h + 1; }
                 Cpu.Step();
             }
         }
@@ -214,6 +279,7 @@ public static class HootTaitoOpn
         private byte OpnRead(int a)
         {
             if ((a & 1) == 0) return (byte)(timerFlags & 3);   // 상태 (바쁨 없음)
+            if (L.DipRead >= 0 && (opnAddr == 0x0E || opnAddr == 0x0F)) return (byte)L.DipRead;
             return (byte)(opnAddr < 0x10 ? opnReg[opnAddr] : 0);   // SSG 레지스터 되읽기
         }
 
@@ -221,8 +287,13 @@ public static class HootTaitoOpn
         {
             a &= 0xFFFF;
             if (a < L.RomEnd) return Rom[a];
-            if (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + L.BankSize) return Rom[(bank * L.BankSize + a - L.BankStart) % Rom.Length];
-            if (a >= L.RamStart && a < L.RamEnd) return Ram[a - L.RamStart];
+            if (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + L.BankSize) return Rom[(L.BankBase + bank * L.BankSize + a - L.BankStart) % Rom.Length];
+            if (a >= L.RamStart && a < L.RamEnd)
+            {
+                if (Probe != null && !written[a - L.RamStart]) { Probe.TryGetValue(a, out int n); Probe[a] = n + 1; }
+                return Ram[a - L.RamStart];
+            }
+            if (a >= L.Inputs && a < L.InputsEnd) return L.InputValues != null && a - L.Inputs < L.InputValues.Length ? L.InputValues[a - L.Inputs] : L.InputValue;
             if (L.Opn >= 0 && (a & ~1) == L.Opn) return OpnRead(a);
             if (a == L.Latch) return ReadLatch();
             if (a == L.Status) return (byte)(pending ? 1 : 0);   // bit0 = 래치 있음, bit1 = 소리 → 메인 (늘 비어 있음)
@@ -242,7 +313,8 @@ public static class HootTaitoOpn
         public void Write(int a, byte v)
         {
             a &= 0xFFFF;
-            if (a >= L.RamStart && a < L.RamEnd) { Ram[a - L.RamStart] = v; return; }
+            if (a >= L.RamStart && a < L.RamEnd) { Ram[a - L.RamStart] = v; written[a - L.RamStart] = true; return; }
+            if (a == L.BankReg) { bank = v & L.BankMask; return; }
             if (a < L.RomEnd || (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + L.BankSize)) return;
             if (L.Opn >= 0 && (a & ~1) == L.Opn) { OpnPort(a & 1, v); return; }
             if (L.Ay >= 0 && a == L.Ay) { ayAddr = v & 15; return; }
@@ -275,7 +347,7 @@ public static class HootTaitoOpn
             if (reg < 0x10) opnReg[reg] = v;
             switch (reg)
             {
-                case 0x0E: if (L.BankStart >= 0 && v != 0xFF) bank = v & 7; return;   // 포트 A = 뱅크 (kabukiz sound_bank_w)
+                case 0x0E: if (L.BankStart >= 0 && L.BankReg < 0 && v != 0xFF) bank = v & 7; return;   // 포트 A = 뱅크 (kabukiz sound_bank_w)
                 case 0x0F: return;   // 포트 B (kabukiz DAC — 아직 안 씀)
                 case 0x24: timerA = (timerA & 3) | (v << 2); return;
                 case 0x25: timerA = (timerA & 0x3FC) | (v & 3); return;

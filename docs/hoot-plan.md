@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.28)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.34)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,374 재생 가능 · 544 안 됨**.
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,456 재생 가능 · 462 안 됨**.
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **397 / 1,329** | 3절 U1 · U4 · U5 |
+| roms (아케이드) | **352 / 1,329** | 3절 U1 · U4 · U5 |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |
@@ -54,7 +54,7 @@
   - 남코 WSG (`HootNamcoWsgZ80` 재사용 시험): pacman · jrpacman · rallyx × 2 · pp · pp2, sega pengo × 2
 - [ ] **U2. 작은 가정용 (칩은 이미 있음)**: ~~sega sg1000 7~~ (**U2-a 끝, v2.5.24** `HootSg1000`: hoot.exe 롬 CRC32 표 → `Sgc` SG-1000 모드), ~~nichibutsu myvision 4~~ (**U2-b 끝, v2.5.25** `HootMyVision`, ascii16 · x1 opn · ps1도), ~~fm7 팔콤 xanadu · xanadu2 · mucomfm ys 9~~ (**U2-d 끝, v2.5.27** `HootFm7` 팔콤 형식: PATCH의 FD80h~FD85h 규약), ~~sega pico 3~~ (**U2-e 끝, v2.5.28** `HootPico`: hoot.exe 롬 CRC32 표 → 68000 + SMPS 68k), msx dq1 · dq2 2 (남음), ~~pc88 4 · pc98 15~~ (**U2-c 끝, v2.5.26**: amd98 · soundorchestra · starship · snatcher · pc80sr 됨, 남음 = rashin 5 · burai 1 · pc98dos amd98 Dome · pc88 8801-10), ~~pcatdos ps1 · x1 opn 각 1~~
 - [ ] **U3. 메가드라이브 게임별 형식 100**: 롬 한 개 + 곡 코드뿐, 진입 주소 옵션 없음 → hoot가 게임마다 드라이버 위치를 안다. 엔진별로 묶어 (SMPS 68k: sonic1 · sonic2 · shinobi …, 코나미 · 테크노소프트 tf2~4 · 팔콤 등) 엔진 하나에 진입점 표를 두는 방식. 먼저 100개를 엔진별로 분류.
-- [ ] **U4. 이미 계획했던 타이토 보드 (16)**: H2b (tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 · kicknrun · kikikai · halleysc × 2 · kage), H3 cybertnk (68000 + Y8950 × 2), galastrm (ROM 이름 차이) — 아래 H2 · H3에 자세히
+- [ ] **U4. 이미 계획했던 타이토 보드 (16)**: (**U4-a 끝, v2.5.34**: tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 = `HootTaitoOpn.TnzsSub`) H2b (tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 · kicknrun · kikikai · halleysc × 2 · kage), H3 cybertnk (68000 + Y8950 × 2), galastrm (ROM 이름 차이) — 아래 H2 · H3에 자세히
 - [ ] **U5. 새 칩 · 새 CPU (약 190, 항목 많은 순)**
   - **C352** + 사운드 CPU H8/3002 · M37702: 남코 System 11 · 12 · 22 · NB-1 · ND-1 **74**
   - SCSP (세가 Model 2A) 24 · YM3438 + 315-5560 (Model 1 · System Multi) 8 · YMF292 (Model 3) 9
@@ -69,7 +69,7 @@
 ### 예전 단계 (H) — 진행 기록
 
 - [x] **H1. MSM5232 칩** — v2.5.11: `Chips/Msm5232` + `HootTaitoMsm` (flstory 5 · nycaptor 3 · msisaac · buggychl, 10 / 10 · 426 / 449곡). 배치는 MAME sound_map (flstory · 40love · nycaptor · wyvernf0 · msisaac · buggychl.cpp), 드라이버는 "소리 켬" 명령 (EFh, buggychl FFh) 전에는 곡을 안 틂. lsasquad는 MSM5232가 아니라 YM2203 + AY → H2로.
-- [ ] **H2. 타이토 래치식 보드** (YM2203 계열 먼저 — 사용자가 들어 보고 싶어 함). H2a ✅ v2.5.12 `HootTaitoOpn`: lsasquad · kabukiz (래치, 20 / 20곡). H2b 남음: 공유 RAM으로 요청을 받는 보드 — 옛 tnzs 보드의 서브 CPU (extrmatn · tnzsjo · kageki · chukatai · insectx · plumppop: ROM ~7FFFh + 뱅크 8000h~9FFFh (A000h), YM2203 B000h, RAM D000h~, 공유 E000h~EFFFh, vblank IRQ) · mexico86 계열 사운드 CPU (kicknrun · kikikai: 공유 8000h~A7FFh, YM2203 C000h) — 게임마다 요청 자리를 디스어셈블로 찾아야 함. 알아낸 것 (2026-12-01): kikikai 사운드 CPU는 부팅 때 ROM 0000h~7FFFh 합이 0인지 확인 (아니면 007Fh에서 멈춤), IRQ마다 9A9Dh (0이 아니면 처리 · 지움) · 9A95h · 9A99h~ (0까지 목록)를 읽음 — 9A9Dh는 곡 번호가 아니라 깃발로 보임. 다음 방법: 사운드 CPU를 몇 초 돌려 공유 RAM에서 읽기만 하고 쓰지 않는 자리 (메인 → 소리 입력)를 모은 뒤, 자리마다 곡 번호를 넣어 FM 키온이 나는 곳을 찾는 시험 (HootTaitoOpn에 Cmd.SharedRam 추가). 이 보드들도 "소리 켬" (EFh) 같은 문이 있을 수 있음 — H1 · H2a의 victnine · nycaptor · buggychl (FFh) · lsasquad 모두 있었음. 그다음 tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
+- [ ] **H2. 타이토 래치식 보드** (YM2203 계열 먼저 — 사용자가 들어 보고 싶어 함). H2a ✅ v2.5.12 `HootTaitoOpn`: lsasquad · kabukiz (래치, 20 / 20곡). H2b-1 ✅ v2.5.34 옛 tnzs 서브 CPU 7항목 (`Cmd.SharedRam`, 메인 인사 · MCU 확인은 롬 고침으로 건너뜀, EFh 소리 켬 — total-todo U4-a). H2b 남음 (kicknrun · kikikai · halleysc · kage): 공유 RAM으로 요청을 받는 보드 — 옛 tnzs 보드의 서브 CPU (extrmatn · tnzsjo · kageki · chukatai · insectx · plumppop: ROM ~7FFFh + 뱅크 8000h~9FFFh (A000h), YM2203 B000h, RAM D000h~, 공유 E000h~EFFFh, vblank IRQ) · mexico86 계열 사운드 CPU (kicknrun · kikikai: 공유 8000h~A7FFh, YM2203 C000h) — 게임마다 요청 자리를 디스어셈블로 찾아야 함. 알아낸 것 (2026-12-01): kikikai 사운드 CPU는 부팅 때 ROM 0000h~7FFFh 합이 0인지 확인 (아니면 007Fh에서 멈춤), IRQ마다 9A9Dh (0이 아니면 처리 · 지움) · 9A95h · 9A99h~ (0까지 목록)를 읽음 — 9A9Dh는 곡 번호가 아니라 깃발로 보임. 다음 방법: 사운드 CPU를 몇 초 돌려 공유 RAM에서 읽기만 하고 쓰지 않는 자리 (메인 → 소리 입력)를 모은 뒤, 자리마다 곡 번호를 넣어 FM 키온이 나는 곳을 찾는 시험 (HootTaitoOpn에 Cmd.SharedRam 추가). 이 보드들도 "소리 켬" (EFh) 같은 문이 있을 수 있음 — H1 · H2a의 victnine · nycaptor · buggychl (FFh) · lsasquad 모두 있었음. 그다음 tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
 - [ ] **H3. 68000 사운드 보드**: bshark (Z 시스템, 68000 + YM2610), cybertnk (68000 + Y8950 둘).
 - 아래 H4~H7 · 그 밖은 이미 재생 형식이 있는 항목의 무음 · 음질 일 → **U1~U5 뒤로 미룸** (2026-12-02).
 - [ ] **H4. PC-88 남은 13** (4절) · Lizard 추적, **OPNA ADPCM RAM** (mazekun · hardrank 효과음 · PMD88).

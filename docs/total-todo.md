@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.33** (`Directory.Build.props`).
-- hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**.
-- **다음 할 일: P2** (total-plan 2절 P2 표: U4 타이토 H2b · H3, m-3 모듈 로더).
+- 마지막 버전: **v2.5.34** (`Directory.Build.props`).
+- hoot 재생 안 됨: **462** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34).
+- **다음 할 일: P2 U4-b** (kicknrun · kikikai = mexico86 계열, halleysc, kage), 그다음 U4-c cybertnk · galastrm, m-3 모듈 로더.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,20 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U4-a — 옛 tnzs 보드 서브 CPU (v2.5.34) 끝
+- `HootTaitoOpn.TnzsSub` (MAME taito/tnzs.cpp base_sub_map): 서브 CPU 하나만 돌림 — Z80 6MHz, 뱅크 8000h~9FFFh (롬 8000h + 8KB × (A000h 쓰기 & 3)), YM2203 B000h (IRQ 안 이음), C000h~C002h 입력 · MCU, RAM D000h~DFFFh + 공유 E000h~EFFFh, vblank IRQ 60Hz. 메인 CPU · MCU (i8742, 롬 없음)는 없음.
+- `Cmd.SharedRam`: 곡 번호를 공유 RAM 자리에 (FFh = 비어 있음), 먼저 EFh (소리 켬 — 드라이버의 DFA1h 깃발, EEh = 끔). DIP (YM2203 포트 A · B 읽기) = FFh — 0이면 kageki가 시험 모드 (E042h · E043h)로 감.
+- 게임마다 (배치 `Pokes` · `Patches`, 고침은 원래 바이트가 맞을 때만):
+  - tnzs (tnzsjo b53-11): EF11h = 1 (메인 인사), 00DBh MCU 초기화 (5Ah · A5h) 건너뜀, 0666h 롬 합은 0692h `ret z` → `ret`. 명령 EF10h. MCU 읽기 = C000h 00h (동전 0, 64h 넘으면 6026h에서 멈춤) · C001h 01h.
+  - extrmatn (b06-19): 같은 틀, MCU 초기화 01D7h. plumppop (a98-11): 02A7h.
+  - chukatai (b44-12w): 00C6h 인사 (E003h = 55h → AAh) 건너뜀, 명령 큐 E005h~E014h (16칸, FFh = 빔).
+  - insectx (b97-07): 01D2h · 01EAh 인사 (EC09h = EEh · 0), MCU 없음, 큐 EC70h~EC7Fh.
+  - kageki (b35-17): 인사 없음, 스스로 EFh, 명령 E03Eh (40h~6Fh = 목소리 표본 → 둘째 Z80 DAC, 안 함).
+  - arkanoid2 (arknoid2j b08-06): 0A87h 롬 합 (0A9Ah → jr), MCU 인사 55h · AAh (0AFDh → jp 0B17h) · 5Ah (0B5Dh → jp 0B65h). 큐 E733h~E742h. 효과음은 SSG만.
+- 도구: `docs/z80dis.py` (Z80 역어셈블러, 새로). 진단 `HOOT_PROBE=zip이름 --test hoottopn` = 쓰기 전에 읽는 공유 RAM 자리 → 자리마다 곡 번호 넣어 키온 세기. `HOOT_POKE=EF11=01` · `HOOT_PATCH=00DB=000000` · `HOOT_INPUT=0001FF` · `HOOT_IDLE=FF` · `HOOT_ON=EF` · `HOOT_CMD=EF10` · `HOOT_PCR=시작,끝` (PC 횟수) · `HOOT_PEEK=DFFD,E042` (RAM 값).
+- 469 → 462. `HootArchive.Mark` → `77`.
+- 남김: kageki 목소리 (둘째 Z80 + DAC), 귀로 들어 보기.
 
 ### m-2d — LZH -lh1- (v2.5.33) 끝
 - lhasa `lib/lh1_decoder.c` (ISC, © Simon Howard)를 `Lha.Lh1Decoder`로 그대로 옮김: 고리 4KB (빈칸으로 채움), 314 코드 적응 허프만 (빈도 같은 마디 묶음 · 묶음 우두머리와 바꾸기, 뿌리 빈도 32K에서 다시 짬), 거리 = 위 6비트 (3~8비트 고정 표) + 아래 6비트, 복사 길이 = 코드 − 256 + 3.

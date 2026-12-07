@@ -254,6 +254,21 @@ public static class ModizerFormatTests
         for (int i = 0; i < 22050; i++) { sp.Step(); sp.Generate(out double l, out double rr); sl += l * l; sr += rr * rr; }
         check("SAP STEREO: 2nd POKEY ($D210) → right only", sv.PokeyClock2 > 0 && sv.PokeyStereo && sr > 1e6 && sl < sr / 100, sv.ChipSummary + ", L " + Math.Sqrt(sl / 22050).ToString("0") + " R " + Math.Sqrt(sr / 22050).ToString("0"));
 
+        // TYPE R (레지스터 기록, Furnace식: 빈 줄 뒤 9바이트 × 프레임). 첫 프레임 AUDF1 = 0Dh (CR이어도 몸통으로), 100프레임 = 2 s
+        var rd = new List<byte>(System.Text.Encoding.ASCII.GetBytes("SAP\r\nAUTHOR \"R\"\r\nNAME \"Regs\"\r\nPAL\r\nTYPE R\r\n\r\n"));
+        for (int f = 0; f < 100; f++) rd.AddRange(new byte[] { (byte)(f == 0 ? 0x0D : 0x40 + (f & 0x1F)), 0xAA, 0, 0, 0, 0, 0, 0, 0 });
+        var rh = Sap.ReadHeader(rd.ToArray());
+        var rtr = Sap.Tracks(rh, "x");
+        check("SAP TYPE R: header ends at blank line, 100 frames, length from dump (2 s)", rh.Type == 'R' && rh.RFrames == 100 && rh.Name == "Regs" && Math.Abs(rtr[0].Seconds - 2.0) < 0.01, rh.RFrames + " frames, " + rtr[0].Seconds.ToString("0.00") + " s");
+        var rv = Sap.Render(rd.ToArray(), 0, rtr[0].Seconds, 0);
+        int rw0 = CountWrites(rv, 0x00);
+        check("SAP TYPE R: AUDF1 per frame (changed only), AUDC1 once, first byte 0Dh kept, sounds", rw0 >= 31 && rw0 <= 100 && CountWrites(rv, 0x01) == 1 && Math.Abs(rv.LengthSeconds - 2.0) < 0.02 && Rms(Render(rv, 0.5)) > 200,
+            rw0 + " AUDF1, " + CountWrites(rv, 0x01) + " AUDC1, " + rv.LengthSeconds.ToString("0.00") + " s");
+        var rs = new List<byte>(System.Text.Encoding.ASCII.GetBytes("SAP\r\nTYPE R\r\nSTEREO\r\n\r\n"));
+        for (int f = 0; f < 10; f++) rs.AddRange(new byte[] { 0x30, 0, 0, 0, 0, 0, 0, 0, 0, 0x30, 0xAF, 0, 0, 0, 0, 0, 0, 0 });
+        var rsv = Sap.Render(rs.ToArray(), 0, 0.2, 0);
+        check("SAP TYPE R STEREO: 18 bytes / frame, 2nd POKEY regs (80h+)", Sap.ReadHeader(rs.ToArray()).RFrames == 10 && rsv.PokeyStereo && CountWrites(rsv, 0x81) == 1, "");
+
         string tmp = Path.Combine(Path.GetTempPath(), "fmopl_sap_test.sap");
         File.WriteAllBytes(tmp, b);
         try

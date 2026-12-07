@@ -43,7 +43,7 @@
 | U2-d FM-7 팔콤 · Ys | 9 끝 (v2.5.27) | M | **끝**: `HootFm7` 팔콤 형식 — 리셋 벡터에서 시작, FD80h 명령 · FD82h prog · FD85h 깃발, FD83h · FD84h = prog · bgm을 Y 주소에, 타이머 IRQ = 받으면 내려감 · OPN 타이머 안 쓰는 PSG 곡만. xanadu · xanadu2 (PSG · OPN) · ys · ysav 9 / 9 | PATCH 디스어셈블 (hoot 2001 소스 없이) |
 | U2-e Pico | 3 끝 (v2.5.28) | M | **끝**: 새 `HootPico` — hoot.exe 롬 CRC32 표 (SMPS 68k 드라이버 표 · 요청 바이트) → 68000 + PSG, 초기화 · 요청 · 갱신 60Hz. 3 / 3, 곡 모두 소리. **남김**: PCM (uPD7759 FIFO + IRQ3) | MAME segapico.cpp (I/O 설명) |
 | m-1 ORG (Organya) | 끝 (v2.5.29) | S | **끝**: 새 `Organya` — in_org.c (WTFPL) 옮김, 선율 8 (Wave100) + 드럼 8 (표본 34), 파형 · 표본은 묶은 자원, 되돌이 · 끝, 스스로 도는 칩. 실제 .org 곡으로 들어 보기는 아직 | libpixel (modizer) · NXEngine-evo |
-| m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | MBM 끝 (v2.5.30), YM5/6 끝 (v2.5.31) | S 각각 | modizer 남긴 것. **MBM 끝**: `KssDrivers.Mbm` (mbm2kss.c, ISC) + `Kss` 포트 FEh = libkss처럼 뱅크 밖이면 본 RAM. ADPCM 표본 소리는 남김 | libkss mbm2kss.c · STSound · asap |
+| m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | MBM 끝 (v2.5.30), YM5/6 끝 (v2.5.31), SAP R 끝 (v2.5.32) | S 각각 | modizer 남긴 것. **MBM 끝**: `KssDrivers.Mbm` (mbm2kss.c, ISC) + `Kss` 포트 FEh = libkss처럼 뱅크 밖이면 본 RAM. ADPCM 표본 소리는 남김 | libkss mbm2kss.c · STSound · asap |
 
 **P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536, U1-e1 뒤 532, U1-e2 뒤 526, U1-e3 뒤 519, U1-f 뒤 510, U1-g 뒤 506 — U1 끝, U2-a 뒤 499, U2-b 뒤 492, U2-c 뒤 481, U2-d 뒤 472, U2-e 뒤 469 — U2 끝)
 

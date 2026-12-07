@@ -110,7 +110,7 @@
 ### M1 — 있는 CPU · 칩만으로 (S 위주, 먼저)
 - [x] M1-1 GYM → VgmSong (v2.4.0, `GymFormat`)
 - [x] M1-2 NSFE 청크 · NSF/GBS 곁 M3U 곡 이름 · 길이 (v2.4.1, `Nsfe` — m3u는 NSF · GBS 모두 이미 `NezM3u`)
-- [x] M1-3 SAP (type B · C · D) — 6502 + POKEY, 곡 여럿 (`ChipSongs.multi`) (v2.4.2, `Sap` + TYPE S, STEREO = VGM 둘째 POKEY)
+- [x] M1-3 SAP (type B · C · D) — 6502 + POKEY, 곡 여럿 (`ChipSongs.multi`) (v2.4.2, `Sap` + TYPE S, STEREO = VGM 둘째 POKEY. TYPE R은 v2.5.32)
 - [x] M1-4 MGS · BGM · OPX · MPK · MBM → KSS 이미지 (libkss 드라이버 바이너리를 리소스로, 라이선스 확인) (v2.4.3, `KssDrivers` — 드라이버는 저작물이라 사용자가 resource\kssdrv에 둠 (.bin 또는 libkss .h), 확장 I/O 끝 · 되풀이 감지. MBM은 v2.5.30 (`KssDrivers.Mbm` = mbm2kss.c 그대로, `Kss` 포트 FEh 뱅크 밖 값 = 본 RAM으로 돌아감). 실제 곡 파일로 귀 확인 아직, MSX-AUDIO ADPCM은 소리 안 남)
 - [x] M1-5 SGC (SMS · GG · Coleco) — 다음에 hoot SG-1000 7항목에 같은 코드 (v2.4.4, `Sgc` — hoot SG-1000은 아직)
 - [x] M1-6 LHA -lh5- 풀기 (Formats) → YM · VTX 재생 + LZH 압축 폴더 (todo 5장 항목 같이 닫음) (v2.4.5, `Lha` · `AyDumpFormats` + PSG, YM5/6 특수 효과는 v2.5.31 (`AyDumpFormats.YmEffects` — 타이머 걸음마다 AY 쓰기), VTX 스테레오는 남김)
@@ -172,7 +172,7 @@
 - M1 (있는 CPU · 칩만으로) 전부 끝. M2-1 RAD v2.4.7 · M2-2 D00 v2.4.8 · M2-4 작은 형식 12가지 v2.4.9 · M2-5 LDS · RIX · CFF · DMO · SNG 둘 v2.4.14 · M2-6 XAD v2.4.15 · M2-7 ADL v2.4.16. M2-3a A2M 옛 판 v2.4.17 · M2-3b A2M 판 9~14 · A2T v2.4.18 — M2 (AdLib 형식) 끝. 다음 (사용자 결정): M3 일본 FM 드라이버 단독 파일 (약 4,300줄, 가장 큼).
 - M2 시험 방법: AdPlug `test/testmus` 곡을 `AdPlugHost.Trace`로 돌린 글 기록이 `test/testref/*.ref`와 줄마다 같아야 함 (`ModizerFormatTests.AdPlugRef`). AdPlug에서 옮긴 파일은 LGPL 2.1 (파일 머리에 적음). PSF 컨테이너가 생겼으므로 M6의 xSF (GSF · PSF2 …)는 CPU만 더하면 됨 — 사용자 표본에 GSF 155개 · PSF2가 있다.
 - QSF는 만든 파일로만 확인 (라이브러리 + 미니, 태그, 실제 wof Kabuki 열쇠로 암호화한 작은 롬). 실제 QSF 표본으로 귀 확인 아직.
-- 남긴 것: MBM (MoonBlaster — MSX-AUDIO ADPCM + MBK, `mbm2kss.c`), YM5/6 특수 효과 (v2.5.31 끝, Sinus-SID 빼고), VTX 스테레오 방식 (ABC · ACB …), SAP TYPE R · 코복스, SGC를 hoot SG-1000 7항목에, LZH -lh1-.
+- 남긴 것: MBM (MoonBlaster — MSX-AUDIO ADPCM + MBK, `mbm2kss.c`), YM5/6 특수 효과 (v2.5.31 끝, Sinus-SID 빼고), VTX 스테레오 방식 (ABC · ACB …), SAP 코복스 (TYPE R은 v2.5.32 끝), SGC를 hoot SG-1000 7항목에, LZH -lh1-.
 - 사용자 표본 폴더에 GSF 155 · PSF2가 많다 (M6 "큰 것"): ARM7 (GBA) · MIPS + SPU2는 새 CPU라 따로 정할 일.
 - 작업 요령: bash heredoc 안 파이썬은 `\0` · `\t` · `\x..`를 진짜 바이트로 바꿔 버린다 → C# 글에 역슬래시가 들어가면 파일로 쓴 스크립트 (JSON 바꾸기 목록)를 쓸 것. CRLF 파일 주의.
 - 드라이버 바이너리 (MGSDRV 등)는 저작물이라 저장소에 넣지 않음: `resource\kssdrv`에 원래 파일 또는 libkss `.h`를 사용자가 둔다 (시험은 `_incoming/modizer-master`의 `.h`를 읽음).

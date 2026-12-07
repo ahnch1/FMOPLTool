@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.31** (`Directory.Build.props`).
+- 마지막 버전: **v2.5.32** (`Directory.Build.props`).
 - hoot 재생 안 됨: **469** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31).
-- **다음 할 일: m-2 나머지** (SAP TYPE R · LZH -lh1-, 각각 커밋 하나). 그 뒤 P2 (P1 표 순서).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32).
+- **다음 할 일: m-2 나머지** (LZH -lh1-). 그 뒤 P2 (P1 표 순서).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,11 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### m-2c — SAP TYPE R (v2.5.32) 끝
+- **ASAP 6.0.1 (modizer asap.c)에는 TYPE R이 없음** (B · C · D · S만). 형식은 Furnace `src/engine/export/sapr.cpp` (GPL, 읽기만) 내보내기로 확인: 머리말 줄 (TYPE R, PAL/NTSC, FASTPLAY, TIME) → 빈 줄 → 재생 간격마다 $D200~$D208 9바이트 (STEREO = 18바이트, 둘째 POKEY $D210~).
+- `Sap.ReadHeader`: 줄 끝을 하나씩만 건너뜀 (몸통 첫 바이트가 0Dh · 0Ah여도 됨), TYPE R이면 빈 줄 (또는 $FF $FF) 뒤가 몸통, `RFrames`. `RenderRegisters` = 바뀐 레지스터만 VGM BBh, SKCTL = 3 먼저. 길이 = TIME, 없으면 프레임 수 × 간격.
+- 남김: 실제 TYPE R 곡으로 귀 확인.
 
 ### m-2b — YM5 · YM6 특수 효과 (v2.5.31) 끝
 - STSound (GPL v2+) YmMusic.cpp `player` · `readYm6Effect`, Ym2149Ex.cpp `sidVolumeCompute` · `syncBuzzer*`를 **읽기만** 하고 `AyDumpFormats.YmEffects`로 새로 씀.

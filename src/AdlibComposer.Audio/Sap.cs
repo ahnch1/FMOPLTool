@@ -14,6 +14,8 @@ namespace AdlibComposer.Audio;
 /// POKEY 쓰기($D200~$D20F, STEREO면 둘째 칩 $D210~$D21F)를 VGM(<see cref="VgmSong"/>, POKEY 0xBB)으로 모은다.
 /// <para>머리말 (CR LF 줄, $FF $FF 앞까지): AUTHOR · NAME · DATE "…", SONGS n · DEFSONG n (0부터), TYPE B · C · D · S, INIT · MUSIC · PLAYER 주소 (16진 4자리),
 /// FASTPLAY n (재생 간격 = 주사선 n개, 기본 PAL 312 · NTSC 262), STEREO, NTSC, TIME mm:ss.xxx [LOOP] (곡마다 차례로).</para>
+/// <para>TYPE R (v2.5.32~, 레지스터 기록 — Furnace · RMT 등이 내보냄): 머리말은 빈 줄 (또는 $FF $FF)에서 끝나고, 몸통 = 재생 간격마다 POKEY $D200~$D208 9바이트
+/// (STEREO면 $D210~$D218까지 18바이트)를 그대로. 6502는 돌리지 않음, 길이 = TIME 또는 기록 길이.</para>
 /// <para>몸통 = 블록 (시작 · 끝 주소 + 바이트, 앞에 $FF $FF가 다시 올 수 있음) → 64KB RAM. 돌리는 방법 (참고: modizer asap.c · libGME Sap_Emu):
 /// B = A = 곡으로 INIT 부르고, 간격마다 PLAYER를 JSR. C = PLAYER+3을 A = $70 · X/Y = MUSIC, 다음 A = 0 · X = 곡으로 부르고 간격마다 PLAYER+6.
 /// D = INIT을 A = 곡으로 띄워 두고 (돌아오지 않아도 됨) 간격마다 인터럽트처럼 PLAYER (레지스터를 쌓고 RTI로 돌아감). S = INIT을 띄워 두고 간격마다 $45를 줄여 0이면 $B07B를 늘린다.</para>
@@ -37,8 +39,11 @@ public static class Sap
         public bool Stereo, Ntsc;
         public readonly List<double> Times = new List<double>();
         public readonly List<bool> Loops = new List<bool>();
-        /// <summary>몸통 시작 ($FF $FF 다음).</summary>
+        /// <summary>몸통 시작 ($FF $FF 다음, TYPE R은 빈 줄 다음).</summary>
         public int BodyAt;
+        /// <summary>TYPE R 프레임 수 (재생 간격마다 9 · 18바이트).</summary>
+        public int RFrames;
+        public int RFrameBytes { get { return Stereo ? 18 : 9; } }
         public int Lines { get { return Ntsc ? 262 : 312; } }
         public int PlayLines { get { return FastPlay > 0 ? FastPlay : Lines; } }
         public double Clock { get { return Ntsc ? NtscClock : PalClock; } }
@@ -57,14 +62,21 @@ public static class Sap
         if (d.Length < 7 || Encoding.ASCII.GetString(d, 0, 5) != "SAP\r\n") throw new InvalidDataException("SAP 파일이 아닙니다 (머리말 SAP가 없음).");
         var h = new Header();
         int p = 5;
+        int rBody = -1;
         while (p + 1 < d.Length && !(d[p] == 0xFF && d[p + 1] == 0xFF))
         {
             int end = p;
             while (end < d.Length && d[end] != 0x0D && d[end] != 0x0A) end++;
             string line = KoreanText.Decode(d, p, end - p).Trim();
             p = end;
-            while (p < d.Length && (d[p] == 0x0D || d[p] == 0x0A)) p++;
-            if (line.Length == 0) continue;
+            // 줄 끝 하나만 (CR LF · LF · CR): TYPE R 몸통이 0Dh · 0Ah로 시작할 수 있음
+            if (p < d.Length && d[p] == 0x0D) p++;
+            if (p < d.Length && d[p] == 0x0A) p++;
+            if (line.Length == 0)
+            {
+                if (h.Type == 'R') { rBody = p; break; }
+                continue;
+            }
             int sp = line.IndexOf(' ');
             string tag = (sp < 0 ? line : line.Substring(0, sp)).ToUpperInvariant();
             string arg = sp < 0 ? "" : line.Substring(sp + 1).Trim();
@@ -92,9 +104,16 @@ public static class Sap
                 }
             }
         }
+        if (h.Type == 'R')
+        {
+            h.BodyAt = rBody >= 0 ? rBody : (p + 1 < d.Length ? p + 2 : d.Length);
+            h.RFrames = Math.Max(0, (d.Length - h.BodyAt) / h.RFrameBytes);
+            if (h.RFrames == 0) throw new InvalidDataException("SAP TYPE R에 레지스터 기록이 없습니다.");
+            return h;
+        }
         if (p + 1 >= d.Length) throw new InvalidDataException("SAP 몸통이 없습니다 ($FF $FF가 없음).");
         h.BodyAt = p + 2;
-        if ("BCDS".IndexOf(h.Type) < 0) throw new InvalidDataException("SAP TYPE " + h.Type + "는 아직 재생하지 않습니다 (B · C · D · S).");
+        if ("BCDS".IndexOf(h.Type) < 0) throw new InvalidDataException("SAP TYPE " + h.Type + "는 아직 재생하지 않습니다 (B · C · D · S · R).");
         if (h.Type == 'B' && (h.Init < 0 || h.Player < 0)) throw new InvalidDataException("SAP TYPE B에 INIT · PLAYER가 없습니다.");
         if (h.Type == 'C' && (h.Music < 0 || h.Player < 0)) throw new InvalidDataException("SAP TYPE C에 MUSIC · PLAYER가 없습니다.");
         if ((h.Type == 'D' || h.Type == 'S') && h.Init < 0) throw new InvalidDataException("SAP TYPE " + h.Type + "에 INIT이 없습니다.");
@@ -142,6 +161,7 @@ public static class Sap
                 t.Fade = t.Loop ? DefaultFade : 0.5;
                 if (t.Loop) t.Seconds += DefaultFade;
             }
+            else if (h.Type == 'R') { t.Seconds = h.RFrames * (double)h.PlayLines * LineCycles / h.Clock; t.Fade = 0.5; }
             list.Add(t);
         }
         return list;
@@ -263,6 +283,7 @@ public static class Sap
     public static VgmSong Render(byte[] file, int song, double seconds, double fade = DefaultFade)
     {
         var h = ReadHeader(file);
+        if (h.Type == 'R') return RenderRegisters(file, h, seconds, fade);
         var m = new Machine(h.Player < 0 ? 0 : h.Player);
         LoadBlocks(file, h.BodyAt, m.Ram);
         var cpu = new Cpu6502(m, Cpu6502.Variant.Nes2A03) { DecimalMode = true };
@@ -370,6 +391,41 @@ public static class Sap
         if (!m.UsedPokey) v.UnsupportedChips.Add("(칩 쓰기 없음)");
         if (cpu.UnknownOps > 0 || cpu.Jammed) v.UnsupportedChips.Add("(6502 알 수 없는 명령 " + cpu.UnknownOps + (cpu.Jammed ? ", 멈춤" : "") + ")");
         return v;
+    }
+
+    /// <summary>TYPE R: 재생 간격마다 POKEY 레지스터 9 (· 18)개를 그대로 (바뀐 것만, 처음 프레임은 모두).</summary>
+    private static VgmSong RenderRegisters(byte[] file, Header h, double seconds, double fade)
+    {
+        var w = new VgmWriter { System = "Atari 8-bit (SAP)", Notes = "SAP TYPE R", Title = h.Name, Author = h.Author, Date = h.Date };
+        w.SetClock(VgmWriter.ClockPokey, h.Clock, h.Stereo ? 0x40000000u : 0);
+        double period = (double)h.PlayLines * LineCycles * VgmSong.Rate / h.Clock;
+        long total = (long)(seconds * VgmSong.Rate), at = 0;
+        var last = new int[18];
+        for (int i = 0; i < last.Length; i++) last[i] = -1;
+        bool used = false;
+        for (int c = 0; c < (h.Stereo ? 2 : 1); c++) w.Write(0xBB, 0x0F | (c == 1 ? 0x80 : 0), 3);   // SKCTL = 3 (돌아감)
+        for (int f = 0; f < h.RFrames; f++)
+        {
+            long ts = (long)Math.Round(f * period);
+            if (ts >= total) break;
+            if (ts > at) { w.Wait(ts - at); at = ts; }
+            int b = h.BodyAt + f * h.RFrameBytes;
+            for (int i = 0; i < h.RFrameBytes; i++)
+            {
+                int v = file[b + i];
+                if (v == last[i]) continue;
+                last[i] = v;
+                int reg = i % 9;
+                w.Write(0xBB, reg | (i >= 9 ? 0x80 : 0), v);
+                if (reg < 8 && (reg & 1) == 1 && (v & 0x0F) != 0) used = true;
+            }
+        }
+        if (total > at) w.Wait(total - at);
+        var song = VgmFormat.Read(w.ToArray());
+        song.PokeyStereo = h.Stereo;
+        song.FadeSeconds = Math.Max(0, Math.Min(fade, seconds / 2));
+        if (!used) song.UnsupportedChips.Add("(칩 쓰기 없음)");
+        return song;
     }
 
     /// <summary>addr를 불러 쉬는 곳으로 돌아오거나 한도까지 돌린다.</summary>

@@ -9,7 +9,7 @@ namespace AdlibComposer.SelfTest;
 /// <summary>hoot 타이토 SJ (HootTaitoSj, Z80 + AY × 3 + DAC): 실제 zip, 진단 (HOOT_SONGS = 곡마다).</summary>
 public static class HootTaitoSjTests
 {
-    public static readonly string[] Archives = { "spaceskr", "alpine", "frontlin", "timetunl", "wwestern", "bioatack", "elevator", "hwrace", "tinstar", "waterski", "kikstart", "sfposeid" };
+    public static readonly string[] Archives = { "spaceskr", "alpine", "frontlin", "timetunl", "wwestern", "bioatack", "elevator", "hwrace", "tinstar", "waterski", "kikstart", "sfposeid", "halleys", "benberob" };
 
     public static void Run(Action<string, bool, string> check)
     {
@@ -24,7 +24,7 @@ public static class HootTaitoSjTests
         double peak = 0;
         for (int i = 0; i < 44100; i++) { p.Step(); p.Generate(out double l, out _); peak = Math.Max(peak, Math.Abs(l)); }
         check("VGM third AY (in-app D9h) plays", v.ChipSummary.Contains("×3") && peak > 100, "peak " + peak.ToString("0") + ", " + v.ChipSummary);
-        check("hoot taito taitosj: playable, own board", HootArchive.Playable("taito", "taitosj") && HootTaitoSj.Handles("Taito", "TaitoSJ") && !HootTaitoSj.Handles("taito", "fullt"), "");
+        check("hoot taito taitosj: playable, own board", HootArchive.Playable("taito", "taitosj") && HootArchive.Playable("taito", "halleysc") && HootTaitoSj.Handles("Taito", "TaitoSJ") && HootTaitoSj.Handles("taito", "halleysc") && !HootTaitoSj.Handles("taito", "fullt"), "");
 
         string root = SopTests.FindDir("_incoming");
         string folder = root == null ? null : Path.Combine(root, "Hootarchive", "roms");

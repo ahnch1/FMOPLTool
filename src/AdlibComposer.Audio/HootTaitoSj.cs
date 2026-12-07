@@ -11,6 +11,8 @@ namespace AdlibComposer.Audio;
 /// hoot 타이토 SJ 사운드 보드 (driver taito, type taitosj: Elevator Action · Space Seeker · Alpine Ski · Front Line · Time Tunnel · Wild Western · Bio Attack · High Way Race · Tinstar · Water Ski · Kick Start · Sea Fighter Poseidon): 사운드 CPU를 흉내 낸다.
 /// <para>기계 (MAME taitosj sound + Elevator Action 디스어셈블): Z80 3MHz, ROM 0000h~3FFFh, RAM 4000h~43FFh, AY-3-8910 × 3 (1.5MHz) = 4800h · 4802h · 4804h (짝수 = 주소, 홀수 = 자료, 드라이버는 LD (nn),HL로 둘을 한 번에),
 /// 5000h = 명령 (메인이 쓰면 NMI), 5001h 읽기 = 깃발 (bit3 = 명령 있음 — 5001h 쓰기로 지움), E000h = 진단 ROM (없음 — C3h가 아니면 건너뜀). IRQ = 주기 6MHz ÷ 163840 ≈ 36.6Hz. DAC = AY #1 (4800h) 포트 A, 볼륨 = 포트 B.</para>
+/// <para>Halley's Comet · Ben Bero Beh (type halleysc, MAME taito/halleys.cpp sound_map)도 같은 보드: RAM 4000h~47FFh, YM2149 × 3 = 4800h · 4802h · 4804h (1.5MHz), 래치 5000h + NMI,
+/// 같은 주기 IRQ, 부팅 뒤 EFh (소리 켬). DAC · 5001h 깃발은 없음 (넷째 YM2149 "ay1"은 사운드 CPU에 안 이어짐, ay4 포트 B = NMI 가림 — 쓰기만).</para>
 /// <para>곡: 부팅 1초 뒤 명령, 180초를 AY × 3 (셋째 = 이 프로그램 안 명령 D9h) + DAC (VGM YM2612 DAC) VGM으로.</para>
 /// </summary>
 public static class HootTaitoSj
@@ -20,8 +22,8 @@ public static class HootTaitoSj
 
     public static bool Handles(string driver, string type)
     {
-        return string.Equals((driver ?? "").Trim(), "taito", StringComparison.OrdinalIgnoreCase)
-            && string.Equals((type ?? "").Trim(), "taitosj", StringComparison.OrdinalIgnoreCase);
+        string t = (type ?? "").Trim().ToLowerInvariant();
+        return string.Equals((driver ?? "").Trim(), "taito", StringComparison.OrdinalIgnoreCase) && (t == "taitosj" || t == "halleysc");
     }
 
     public static VgmSong Render(HootArchive.Entry e, string dir, int code, double seconds = DefaultSeconds, double fade = DefaultFade)
@@ -48,17 +50,20 @@ public static class HootTaitoSj
             any = true;
         }
         if (!any) missing.Add("(code)");
-        var m = new Machine(rom);
+        var m = new Machine(rom, string.Equals((e.Type ?? "").Trim(), "halleysc", StringComparison.OrdinalIgnoreCase));
         m.Missing.AddRange(missing);
         foreach (var u in unsupported) m.Unsupported.Add(u);
         m.RunSeconds(1);
+        if (m.Halleys) { m.Send(0xEF); m.RunSeconds(0.1); }   // 타이토 드라이버 "소리 켬" (그 전에는 곡을 큐에 넣지 않음)
         return m;
     }
 
     public sealed class Machine : IZ80Bus
     {
         public readonly byte[] Rom;
-        public readonly byte[] Ram = new byte[0x400];
+        public readonly byte[] Ram;
+        /// <summary>Halley's Comet 보드 (RAM 2KB, DAC · 5001h 없음).</summary>
+        public readonly bool Halleys;
         public readonly Z80 Cpu;
         public readonly List<string> Missing = new List<string>();
         public readonly HashSet<string> Unsupported = new HashSet<string>();
@@ -78,9 +83,11 @@ public static class HootTaitoSj
         private double nextIrq;
         private bool irqLine;
 
-        public Machine(byte[] rom)
+        public Machine(byte[] rom, bool halleys = false)
         {
             Rom = rom;
+            Halleys = halleys;
+            Ram = new byte[halleys ? 0x800 : 0x400];
             for (int c = 0; c < 3; c++) for (int r = 0; r < 16; r++) last[c, r] = -1;
             Cpu = new Z80(this);
             Cpu.PC = 0; Cpu.SP = 0xFFFF; Cpu.Im = 1;
@@ -142,10 +149,10 @@ public static class HootTaitoSj
         {
             a &= 0xFFFF;
             if (a < 0x4000) return Rom[a];
-            if (a < 0x4400) return Ram[a - 0x4000];
+            if (a < 0x4000 + Ram.Length) return Ram[a - 0x4000];
             if (a >= 0x4800 && a < 0x4806) return (a & 1) != 0 ? (byte)ayReg[(a - 0x4800) >> 1, ayAddr[(a - 0x4800) >> 1]] : (byte)0xFF;
             if (a == 0x5000) { LatchReads++; return (byte)latch; }
-            if (a == 0x5001) return (byte)(latchFlag ? 0x08 : 0x00);   // soundlatch_flags_r: bit3 = 명령 있음, bit0 = 세마포어 (없음)
+            if (a == 0x5001 && !Halleys) return (byte)(latchFlag ? 0x08 : 0x00);   // soundlatch_flags_r: bit3 = 명령 있음, bit0 = 세마포어 (없음)
             if (a >= 0xE000 && a < 0xF000) return 0xFF;   // 진단 ROM 없음
             OtherReads.TryGetValue(a, out int c); OtherReads[a] = c + 1;
             return 0xFF;
@@ -155,7 +162,7 @@ public static class HootTaitoSj
         {
             a &= 0xFFFF;
             if (a < 0x4000) return;
-            if (a < 0x4400) { Ram[a - 0x4000] = v; return; }
+            if (a < 0x4000 + Ram.Length) { Ram[a - 0x4000] = v; return; }
             if (a >= 0x4800 && a < 0x4806)
             {
                 int chip = (a - 0x4800) >> 1;
@@ -173,6 +180,7 @@ public static class HootTaitoSj
         private void AyWrite(int chip, int reg, int v)
         {
             ayReg[chip, reg] = v;
+            if (Halleys && reg >= 14) return;   // 포트 (ay4 포트 B = NMI 가림)
             if (chip == 0 && reg == 14) { dacData = v; Dac(); return; }   // DAC 표본
             if (chip == 0 && reg == 15) { dacVol = v ^ 0xFF; Dac(); return; }   // DAC 볼륨 (낮을수록 큼)
             if (reg >= 14) return;
@@ -197,7 +205,7 @@ public static class HootTaitoSj
 
         public VgmSong ToVgm(double seconds, double fade)
         {
-            var w = new VgmWriter { System = "Taito SJ (hoot)", Notes = "hoot taito taitosj" };
+            var w = new VgmWriter { System = "Taito SJ (hoot)", Notes = "hoot taito " + (Halleys ? "halleysc" : "taitosj") };
             w.SetClock(VgmWriter.ClockAy8910, AyClock, 0x40000000u);   // bit30 = AY 둘 (셋째는 D9h)
             bool dac = Log.Any(x => x.chip == 3 && x.val != 0x80);
             if (dac) { w.SetClock(VgmWriter.ClockYm2612, 7670453); w.Write(0x52, 0x2B, 0x80); w.Write(0x52, 0x2A, 0x80); }

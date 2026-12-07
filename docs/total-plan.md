@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.34)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.35)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -9,7 +9,7 @@
 
 | 쪽 | 됨 | 안 됨 | 세는 법 |
 |---|---|---|---|
-| hoot_all 항목 | 8,456 / 8,918 | **462** (아케이드 352 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
+| hoot_all 항목 | 8,461 / 8,918 | **457** (아케이드 347 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
 | modizer 형식 | M1 · M2 · M3 · M4-1~3 끝 (GYM · NSFE · SAP · MGS · SGC · YM · VTX · QSF · AdPlug 형식 전부 · FMP · PMD (+PPZ8 · P86 · PPS) · EUP · MDX · AHX · PT3 · PT2 · STC · ASC · SQT · AY) | M4-4 모듈 로더 · M4-5 ORG · V2M · M5 · M6 | modizer-plan 4절 |
 
 **겹치는 것** — 하나를 만들면 두 쪽이 같이 열린다:
@@ -51,10 +51,10 @@
 
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
-| U4 타이토 H2b · H3 | 16 (U4-a 7 끝, v2.5.34) | M~L (요청 자리 찾기가 위험) | **U4-a 끝**: 옛 tnzs 서브 CPU (tnzs × 2 · kageki · chukatai · plumppop · insectx · arkanoid2) = `HootTaitoOpn.TnzsSub` — 공유 RAM 명령 · 큐, 메인 인사 · MCU 확인은 롬 고침, EFh 소리 켬. 469 → 462. 남은 것: U4-b kicknrun · kikikai · halleysc · kage, cybertnk (68000 + Y8950 × 2), galastrm | MAME tnzs.cpp · mexico86.cpp · halleys.cpp · lkage.cpp · cybertnk.cpp |
+| U4 타이토 H2b · H3 | 16 (U4-a 7 끝 v2.5.34, U4-b 6 끝 v2.5.35) | M~L (요청 자리 찾기가 위험) | **U4-a 끝**: 옛 tnzs 서브 CPU (tnzs × 2 · kageki · chukatai · plumppop · insectx · arkanoid2) = `HootTaitoOpn.TnzsSub` — 공유 RAM 명령 · 큐, 메인 인사 · MCU 확인은 롬 고침, EFh 소리 켬. 469 → 462. **U4-b 끝**: kikikai (9FFFh) · kicknrun (A700h) = `Mexico86Sound`, kage = 래치 + YM2203 × 2, halleysc × 2 = `HootTaitoSj` + EFh. 462 → 457. 남은 것: U4-c cybertnk (68000 + Y8950 × 2), galastrm | MAME tnzs.cpp · mexico86.cpp · halleys.cpp · lkage.cpp · cybertnk.cpp |
 | m-3 모듈 로더 (M4-4) | — | M × 2~3 | MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM → `ExtModule` | libxmp `src/loaders` |
 
-**P2 합계: 약 6단계, hoot → 약 435** (U4-a 뒤 462)
+**P2 합계: 약 6단계, hoot → 약 435** (U4-a 뒤 462, U4-b 뒤 457)
 
 ### P3. 새 칩 (CPU는 있음 — 68000 · Z80)
 

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.34** (`Directory.Build.props`).
-- hoot 재생 안 됨: **462** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34).
-- **다음 할 일: P2 U4-b** (kicknrun · kikikai = mexico86 계열, halleysc, kage), 그다음 U4-c cybertnk · galastrm, m-3 모듈 로더.
+- 마지막 버전: **v2.5.35** (`Directory.Build.props`).
+- hoot 재생 안 됨: **457** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35).
+- **다음 할 일: P2 U4-c** (cybertnk 68000 + Y8950 × 2, galastrm 표본 ROM 이름), 그다음 m-3 모듈 로더.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U4-b — mexico86 사운드 CPU · Legend of Kage · Halley's Comet (v2.5.35) 끝
+- `HootTaitoOpn.Mexico86Sound` (MAME taito/kikikai.cpp sound_map): Z80 6MHz, 공유 RAM 8000h~A7FFh + A800h~BFFFh, YM2203 C000h (IRQ 안 이음), vblank IRQ. 명령 = 공유 RAM 한 바이트 (FFh = 빔) + EFh 소리 켬.
+  - kikikai (a85-11): 부팅 롬 합 (0000h~7FFFh 합 = 0, 롬 그대로면 통과), 본 고리가 9FFFh ≠ FFh를 기다려 17D2h (타이토 큐) → 명령 9FFFh. (예전 메모의 9A9Dh는 깃발)
+  - kicknrun (a87-06): IRQ가 다 함. 탐색으로 A700h (`HOOT_FROM=8000 HOOT_BOARD=m86`).
+- kage (lkage a54-04, taito/lkage.cpp): 버블 보블 틀 — Z80 4MHz, RAM 8000h~87FFh, YM2203 9000h (IRQ → INT) · A000h, 래치 B000h, NMI 켬 B001h · 끔 B002h (처음 끔). `Layout.Opn2` (둘째 YM2203, 로그 chip 1, VGM bit30 + A5h). 예전 (HootCapcomOpn 배치)에 채널이 안 시작된 것은 **EFh 소리 켬**이 없어서.
+- halleysc (halleys a62-13 · 14, benberob a26-12): taitosj 보드와 같은 배치 (YM2149 × 3 4800h~4805h, 래치 5000h + NMI, IRQ ≈ 36.6Hz) → `HootTaitoSj` (`Halleys`: RAM 2KB, DAC · 5001h 없음, 포트 쓰기 버림) + 부팅 뒤 EFh. 82곡 모두 소리.
+- 462 → 457. `HootArchive.Mark` → `78`.
 
 ### U4-a — 옛 tnzs 보드 서브 CPU (v2.5.34) 끝
 - `HootTaitoOpn.TnzsSub` (MAME taito/tnzs.cpp base_sub_map): 서브 CPU 하나만 돌림 — Z80 6MHz, 뱅크 8000h~9FFFh (롬 8000h + 8KB × (A000h 쓰기 & 3)), YM2203 B000h (IRQ 안 이음), C000h~C002h 입력 · MCU, RAM D000h~DFFFh + 공유 E000h~EFFFh, vblank IRQ 60Hz. 메인 CPU · MCU (i8742, 롬 없음)는 없음.

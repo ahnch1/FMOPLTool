@@ -9,12 +9,12 @@ namespace AdlibComposer.SelfTest;
 /// <summary>hoot 타이토 Z80 + YM2203 (HootTaitoOpn: lsasquad · kabukiz …): 실제 zip, 진단 (HOOT_SONGS = 곡마다).</summary>
 public static class HootTaitoOpnTests
 {
-    public static readonly string[] Archives = { "lsasquad", "kabukiz", "tnzsjo", "extrmatn", "plumppop", "chukatai", "insectx", "kageki", "arknoid2j" };
+    public static readonly string[] Archives = { "lsasquad", "kabukiz", "tnzsjo", "extrmatn", "plumppop", "chukatai", "insectx", "kageki", "arknoid2j", "kikikai", "kicknrun", "lkage" };
 
     public static void Run(Action<string, bool, string> check)
     {
         check("hoot taito lsasquad · kabukiz · tnzs 계열: playable, own board",
-            new[] { "lsasquad", "kabukiz", "tnzs", "plumppop", "chukatai", "insectx", "kageki", "arkanoid2" }.All(t => HootArchive.Playable("taito", t) && HootTaitoOpn.Handles("taito", t))
+            new[] { "lsasquad", "kabukiz", "tnzs", "plumppop", "chukatai", "insectx", "kageki", "arkanoid2", "kikikai", "kicknrun", "kage" }.All(t => HootArchive.Playable("taito", t) && HootTaitoOpn.Handles("taito", t))
             && HootTaitoOpn.Handles("Taito", "LSASquad") && !HootTaitoOpn.Handles("taito", "flstory") && HootTaitoOpn.LayoutOf("tnzs", "extrmatn") == HootTaitoOpn.Extrmatn, "");
 
         string root = SopTests.FindDir("_incoming");
@@ -53,7 +53,7 @@ public static class HootTaitoOpnTests
         var probe = new System.Collections.Generic.Dictionary<int, int>();
         Func<int, HootTaitoOpn.Layout> lay = cmd =>
         {
-            var l = HootTaitoOpn.TnzsSub(arc, cmd);
+            var l = Environment.GetEnvironmentVariable("HOOT_BOARD") == "m86" ? HootTaitoOpn.Mexico86Sound(arc, cmd) : HootTaitoOpn.TnzsSub(arc, cmd);
             l.SoundOn = -1; l.CmdIdle = -1; l.InputValues = null;
             string pk = Environment.GetEnvironmentVariable("HOOT_POKE"), pt = Environment.GetEnvironmentVariable("HOOT_PATCH"), idle = Environment.GetEnvironmentVariable("HOOT_IDLE");
             if (!string.IsNullOrEmpty(pk)) l.Pokes = pk.Split(',').Select(x => x.Split('=')).Select(x => (Convert.ToInt32(x[0], 16), Convert.ToInt32(x[1], 16))).ToArray();
@@ -73,7 +73,7 @@ public static class HootTaitoOpnTests
             + ", oreads " + string.Join(" ", m0.OtherReads.OrderByDescending(x => x.Value).Take(6).Select(x => x.Key.ToString("X4") + ":" + x.Value)));
         Console.WriteLine("    " + string.Join(" ", probe.OrderBy(x => x.Key).Select(x => x.Key.ToString("X4") + ":" + x.Value)));
         int[] codes = e.Titles.Take(3).Select(t => t.Code).DefaultIfEmpty(5).ToArray();
-        var cands = only != null ? only.Split(',').Select(x => new System.Collections.Generic.KeyValuePair<int, int>(Convert.ToInt32(x, 16), 0)).ToList() : probe.Where(x => x.Key >= 0xE000).OrderBy(x => x.Key).ToList();
+        var cands = only != null ? only.Split(',').Select(x => new System.Collections.Generic.KeyValuePair<int, int>(Convert.ToInt32(x, 16), 0)).ToList() : probe.Where(x => x.Key >= Convert.ToInt32(Environment.GetEnvironmentVariable("HOOT_FROM") ?? "E000", 16)).OrderBy(x => x.Key).ToList();
         foreach (var kv in cands)
             foreach (int code in codes)
             {
@@ -99,8 +99,8 @@ public static class HootTaitoOpnTests
         var m = HootTaitoOpn.Boot(e, name => { string f = HootArchive.FindFile(dir, name); return f != null ? File.ReadAllBytes(f) : null; });
         m.Play(code);
         m.RunSeconds(seconds);
-        int key = m.Log.Count(x => x.t > 0 && x.chip == 0 && x.reg == 0x28 && (x.val & 0xF0) != 0);
-        int ssg = m.Log.Count(x => x.t > 0 && (x.chip == 0 || x.chip == 2) && x.reg >= 8 && x.reg <= 10 && (x.val & 0x1F) != 0);
+        int key = m.Log.Count(x => x.t > 0 && x.chip <= 1 && x.reg == 0x28 && (x.val & 0xF0) != 0);
+        int ssg = m.Log.Count(x => x.t > 0 && x.chip <= 2 && x.reg >= 8 && x.reg <= 10 && (x.val & 0x1F) != 0);
         string note = "fm keyon " + key + " ssg vol " + ssg + ", writes " + m.Log.Count + ", irq " + m.Irqs + " nmi " + m.Nmis + " latch " + m.LatchReads + ", PC " + m.Cpu.PC.ToString("X4")
             + (m.OtherWrites.Count > 0 ? ", other " + string.Join(" ", m.OtherWrites.OrderByDescending(x => x.Value).Take(5).Select(x => x.Key.ToString("X4") + ":" + x.Value)) : "")
             + (m.OtherReads.Count > 0 ? ", reads " + string.Join(" ", m.OtherReads.OrderByDescending(x => x.Value).Take(5).Select(x => x.Key.ToString("X4") + ":" + x.Value)) : "")

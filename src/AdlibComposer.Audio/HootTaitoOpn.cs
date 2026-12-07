@@ -39,6 +39,7 @@ public static class HootTaitoOpn
         public (int addr, int val)[] Pokes = new (int, int)[0];      // 부팅 전 RAM에 넣을 값 (메인 CPU 인사 등)
         public (int addr, byte[] expect, byte[] bytes)[] Patches = new (int, byte[], byte[])[0];   // 롬 고침 (메인 CPU · MCU 기다림 건너뛰기) — 원래 바이트가 expect일 때만
         public int Opn = -1, OpnIo = -1, Ay = -1;       // 메모리 · I/O 자리 (없으면 −1)
+        public int Opn2 = -1;                            // 둘째 YM2203 메모리 자리 (타이머 · IRQ 안 씀, 없으면 −1)
         public int Latch = -1, LatchIo = -1, NmiOn = -1, NmiOff = -1, Status = -1;
         public Cmd Command;
         public bool OpnTimerNmi;                         // YM2203 타이머가 NMI (아니면 INT)
@@ -68,6 +69,27 @@ public static class HootTaitoOpn
         Opn = 0xB000, OpnNoIrq = true, Inputs = 0xC000, InputsEnd = 0xC003, IrqHz = 60, DipRead = 0xFF,
         InputValues = mcu ? new byte[] { 0x00, 0x01, 0xFF } : null,   // MCU: 자료 00h (동전 0), 상태 01h (보낼 것 있음 · 받을 칸 빔)
         Command = Cmd.SharedRam, CmdAddr = cmdAddr, CmdIdle = 0xFF, SoundOn = 0xEF,
+    };
+
+    /// <summary>mexico86 계열 사운드 CPU (taito/kikikai.cpp sound_map): Z80 6MHz, ROM ~7FFFh, 메인 CPU와 나누는 RAM 8000h~A7FFh + 제 RAM A800h~BFFFh,
+    /// YM2203 C000h (3MHz, IRQ 안 이음, 포트 A · B = DIP), vblank IRQ 60Hz.</summary>
+    public static Layout Mexico86Sound(string name, int cmdAddr) => new Layout
+    {
+        Name = name, CpuClock = 6000000, OpnClock = 3000000, RamStart = 0x8000, RamEnd = 0xC000,
+        Opn = 0xC000, OpnNoIrq = true, IrqHz = 60, DipRead = 0xFF,
+        Command = Cmd.SharedRam, CmdAddr = cmdAddr, CmdIdle = 0xFF, SoundOn = 0xEF,
+    };
+
+    /// <summary>Kiki Kaikai (kikikai a85-11): 부팅 롬 합 (0000h~7FFFh = 0), 명령 9FFFh (FFh = 빔), 타이토 드라이버 (EFh 소리 켬).</summary>
+    public static readonly Layout Kikikai = Mexico86Sound("kikikai", 0x9FFF);
+    /// <summary>Kick and Run (kicknrun a87-06): 명령 A700h.</summary>
+    public static readonly Layout KickNRun = Mexico86Sound("kicknrun", 0xA700);
+    /// <summary>The Legend of Kage (lkage a54-04, taito/lkage.cpp sound_map — 버블 보블과 같은 틀): Z80 4MHz, RAM 8000h~87FFh, YM2203 9000h (IRQ → INT) · A000h (4MHz),
+    /// 래치 B000h, NMI 켬 B001h · 끔 B002h (래치 있음 AND 켬 → NMI, 처음엔 끔), EFh 소리 켬.</summary>
+    public static readonly Layout Kage = new Layout
+    {
+        Name = "kage", CpuClock = 4000000, OpnClock = 4000000, RamStart = 0x8000, RamEnd = 0x8800,
+        Opn = 0x9000, Opn2 = 0xA000, Latch = 0xB000, NmiOn = 0xB001, NmiOff = 0xB002, NmiOnAtStart = false, Command = Cmd.LatchNmi, SoundOn = 0xEF, DipRead = 0xFF,
     };
 
     private static readonly byte[] Call3 = { 0xCD }, Nop3 = { 0, 0, 0 };
@@ -104,6 +126,9 @@ public static class HootTaitoOpn
             case "insectx": return InsectorX;
             case "kageki": return Kageki;
             case "arkanoid2": return Arkanoid2;
+            case "kikikai": return Kikikai;
+            case "kicknrun": return KickNRun;
+            case "kage": return Kage;
             default: return null;
         }
     }
@@ -172,7 +197,8 @@ public static class HootTaitoOpn
 
         private int latch, bank;
         private bool pending, nmiOn, nmiLine, latchIrq;
-        private int opnAddr, ayAddr;
+        private int opnAddr, ayAddr, opn2Addr;
+        private readonly int[] opn2Reg = new int[0x10];
         private readonly int[] opnReg = new int[0x100];
         private long playStart = -1;
         private readonly double irqCycles;
@@ -295,6 +321,7 @@ public static class HootTaitoOpn
             }
             if (a >= L.Inputs && a < L.InputsEnd) return L.InputValues != null && a - L.Inputs < L.InputValues.Length ? L.InputValues[a - L.Inputs] : L.InputValue;
             if (L.Opn >= 0 && (a & ~1) == L.Opn) return OpnRead(a);
+            if (L.Opn2 >= 0 && (a & ~1) == L.Opn2) return (byte)((a & 1) == 0 ? 0 : opn2Addr < 0x10 ? opn2Reg[opn2Addr] : 0);
             if (a == L.Latch) return ReadLatch();
             if (a == L.Status) return (byte)(pending ? 1 : 0);   // bit0 = 래치 있음, bit1 = 소리 → 메인 (늘 비어 있음)
             if (a >= 0xE000 && a < 0xF000) return 0;   // 진단 ROM 자리
@@ -317,6 +344,12 @@ public static class HootTaitoOpn
             if (a == L.BankReg) { bank = v & L.BankMask; return; }
             if (a < L.RomEnd || (L.BankStart >= 0 && a >= L.BankStart && a < L.BankStart + L.BankSize)) return;
             if (L.Opn >= 0 && (a & ~1) == L.Opn) { OpnPort(a & 1, v); return; }
+            if (L.Opn2 >= 0 && (a & ~1) == L.Opn2)
+            {
+                if ((a & 1) == 0) opn2Addr = v;
+                else { if (opn2Addr < 0x10) opn2Reg[opn2Addr] = v; if (opn2Addr == 0x27) Emit(1, 0x27, v & 0xC0); else if (opn2Addr >= 0x24 && opn2Addr <= 0x26 || opn2Addr == 0x0E || opn2Addr == 0x0F) { } else Emit(1, opn2Addr, v); }
+                return;
+            }
             if (L.Ay >= 0 && a == L.Ay) { ayAddr = v & 15; return; }
             if (L.Ay >= 0 && a == L.Ay + 1) { if (ayAddr < 14) Emit(2, ayAddr, v); return; }
             if (a == L.NmiOn) { nmiOn = true; UpdateNmi(); return; }
@@ -370,7 +403,7 @@ public static class HootTaitoOpn
 
         private void Emit(int chip, int reg, int val)
         {
-            bool keep = chip == 0 && (reg == 0x28 || reg == 0x0D || (reg >= 0xA0 && reg <= 0xAE)) || chip == 2 && reg == 13;   // 27h는 모드 비트만 내므로 같으면 버림 (kabukiz는 타이머 NMI마다 다시 씀)
+            bool keep = chip <= 1 && (reg == 0x28 || reg == 0x0D || (reg >= 0xA0 && reg <= 0xAE)) || chip == 2 && reg == 13;   // 27h는 모드 비트만 내므로 같으면 버림 (kabukiz는 타이머 NMI마다 다시 씀)
             if (!keep && last[chip << 8 | reg] == val) return;
             last[chip << 8 | reg] = val;
             if (playStart < 0) playStart = Cpu.Cycles;
@@ -380,7 +413,8 @@ public static class HootTaitoOpn
         public VgmSong ToVgm(double seconds, double fade)
         {
             var w = new VgmWriter { System = "Taito Z80 + YM2203 (hoot)", Notes = "hoot taito " + L.Name };
-            w.SetClock(VgmWriter.ClockYm2203, L.OpnClock);
+            bool two = Log.Any(x => x.chip == 1);
+            w.SetClock(VgmWriter.ClockYm2203, L.OpnClock, two ? 0x40000000u : 0);   // bit30 = YM2203 둘 (둘째 = 명령 A5h)
             bool ay = Log.Any(x => x.chip == 2);
             if (ay) w.SetClock(VgmWriter.ClockAy8910, L.AyClock);
             double total = seconds * VgmSong.Rate;
@@ -389,7 +423,7 @@ public static class HootTaitoOpn
             {
                 long ts = (long)Math.Min(total, Math.Max(0, x.t));
                 if (ts > at) { w.Wait(ts - at); at = ts; }
-                if (x.chip == 0) w.Write(0x55, x.reg, x.val); else w.Write(0xA0, x.reg, x.val);
+                if (x.chip == 0) w.Write(0x55, x.reg, x.val); else if (x.chip == 1) w.Write(0xA5, x.reg, x.val); else w.Write(0xA0, x.reg, x.val);
             }
             if ((long)total > at) w.Wait((long)total - at);
             var v = VgmFormat.Read(w.ToArray());

@@ -16,6 +16,7 @@ namespace AdlibComposer.Audio;
 /// 0x40 제목 · 0x60 작곡 · 0x80 저작권 (32바이트씩).</para>
 /// <para>SMS · GG: 0000~03FF = 작은 BIOS (RST = 머리말 주소로 JP), 0400~3FFF · 4000~7FFF · 8000~BFFF = 16KB 뱅크 (FFFDh~FFFFh에 쓰면 바뀜, FFFCh bit3 = 8000h에 RAM),
 /// C000~FFFF = RAM 8KB (반복). 포트 7Eh/7Fh = SN76489, 06h = GG 스테레오, F0h/F1h = FM 유닛 (SMS).
+/// SG-1000 (기종 3, 이 프로그램 안에서만 — hoot sg1000): 0000~BFFF = 카트리지 롬 그대로 (매퍼 · BIOS 없음, 0000~0005만 부르는 틀), C000~FFFF = RAM 8KB (반복), 포트 40h~7Fh = SN76489.
 /// 콜레코비전: 0000~1FFF = BIOS (<c>resource\coleco.rom</c> 있으면, 없으면 RET), 6000~7FFF = RAM, 8000~FFFF = 롬, 포트 E0h~FFh = SN76489.</para>
 /// <para>돌리는 방법 (libnez와 같이): 0000h에 CALL init · HALT · JR $ 틀, A = 곡 번호, SP = 머리말 스택 → HALT까지. 그 뒤 화면마다 (NTSC 342 × 262 / 1.5 · PAL 313줄 사이클)
 /// HALT 중이면 CALL play 틀로 다시. 곡 길이 = 같은 이름 .m3u (종류 SGC), 없으면 2분.</para>
@@ -25,7 +26,7 @@ public static class Sgc
     public static readonly string[] Extensions = { ".sgc" };
     public const double DefaultSeconds = 120, DefaultFade = 4;
     public const double CpuClock = 3579545;
-    public static readonly string[] SystemNames = { "Sega Master System", "Game Gear", "ColecoVision" };
+    public static readonly string[] SystemNames = { "Sega Master System", "Game Gear", "ColecoVision", "SG-1000" };
 
     public sealed class Header
     {
@@ -140,7 +141,7 @@ public static class Sgc
     private sealed class Machine : IZ80Bus
     {
         private readonly Header h;
-        private readonly bool cv;
+        private readonly bool cv, sg;
         private readonly byte[] rom;          // 뱅크 이미지 (SMS · GG: 16KB 단위, 데이터는 LoadAddr부터 / CV: 8000h부터 32KB)
         private readonly byte[] bios;         // SMS · GG 0000~03FF, CV 0000~1FFF
         private readonly byte[] ram = new byte[0x2000];
@@ -156,7 +157,15 @@ public static class Sgc
         {
             this.h = h;
             cv = h.System == 2;
-            if (cv)
+            sg = h.System == 3;
+            if (sg)
+            {
+                rom = new byte[0xC000];
+                for (int i = 0; i < rom.Length; i++) rom[i] = 0xFF;
+                Array.Copy(h.Data, 0, rom, h.LoadAddr, Math.Min(h.Data.Length, rom.Length - h.LoadAddr));
+                bios = new byte[6];
+            }
+            else if (cv)
             {
                 rom = new byte[0x8000];
                 int at = h.LoadAddr - 0x8000;
@@ -194,6 +203,11 @@ public static class Sgc
         public byte Read(int a)
         {
             a &= 0xFFFF;
+            if (sg)
+            {
+                if (a < 6) return bios[a];
+                return a < 0xC000 ? rom[a] : ram[a & 0x1FFF];
+            }
             if (cv)
             {
                 if (a < 0x2000) return bios[a];
@@ -212,6 +226,11 @@ public static class Sgc
         public void Write(int a, byte v)
         {
             a &= 0xFFFF;
+            if (sg)
+            {
+                if (a >= 0xC000) ram[a & 0x1FFF] = v;
+                return;
+            }
             if (cv)
             {
                 if (a >= 0x6000 && a < 0x8000) ram[a & 0x3FF] = v;
@@ -227,6 +246,11 @@ public static class Sgc
         public void Out(int port, byte v)
         {
             port &= 0xFF;
+            if (sg)
+            {
+                if ((port & 0xC0) == 0x40) { UsedSn = true; Emit(0x50, v); }
+                return;
+            }
             if (cv)
             {
                 if ((port & 0xE0) == 0xE0) { UsedSn = true; Emit(0x50, v); }
@@ -244,7 +268,12 @@ public static class Sgc
     /// <summary>곡 하나(song = init에 넘기는 번호)를 seconds초 돌려 VGM으로.</summary>
     public static VgmSong Render(byte[] file, int song, double seconds, double fade = DefaultFade, byte[] colecoBios = null)
     {
-        var h = ReadHeader(file);
+        return Render(ReadHeader(file), song, seconds, fade, colecoBios);
+    }
+
+    /// <summary>머리말을 직접 만든 곡 (hoot sg1000: 카트리지 롬 + 시작 코드 자리).</summary>
+    public static VgmSong Render(Header h, int song, double seconds, double fade = DefaultFade, byte[] colecoBios = null)
+    {
         var m = new Machine(h, colecoBios);
         var cpu = new Z80(m);
         m.Cpu = cpu;
@@ -266,9 +295,9 @@ public static class Sgc
             if (cpu.Halted && cpu.Cycles < next) cpu.Cycles = next;
         }
 
-        var w = new VgmWriter { System = SystemNames[h.System] + " (SGC)", Notes = "SGC", Title = h.Title, Author = h.Artist };
+        var w = new VgmWriter { System = SystemNames[h.System] + (h.System == 3 ? "" : " (SGC)"), Notes = h.System == 3 ? "hoot sg1000" : "SGC", Title = h.Title, Author = h.Artist };
         w.SetClock(VgmWriter.ClockSn76489, CpuClock);
-        if (h.System == 2) { w.SetHeaderByte(0x28, 0x03); w.SetHeaderByte(0x29, 0x00); w.SetHeaderByte(0x2A, 15); }   // SN76489AN
+        if (h.System >= 2) { w.SetHeaderByte(0x28, 0x03); w.SetHeaderByte(0x29, 0x00); w.SetHeaderByte(0x2A, 15); }   // SN76489AN (콜레코비전 · SG-1000)
         else { w.SetHeaderByte(0x28, 0x09); w.SetHeaderByte(0x29, 0x00); w.SetHeaderByte(0x2A, 16); }                 // 세가 VDP 안 PSG
         if (m.UsedFm) w.SetClock(VgmWriter.ClockYm2413, CpuClock);
         double totalSamples = seconds * VgmSong.Rate;

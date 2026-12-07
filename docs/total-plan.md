@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.23)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-07, v2.5.24)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -15,7 +15,7 @@
 
 | 만들 것 | hoot 쪽 | modizer 쪽 |
 |---|---|---|
-| SGC 코드 (이미 있음) | sega sg1000 7 | M1-5 끝 |
+| SGC 코드 (이미 있음) | sega sg1000 7 (U2-a 끝) | M1-5 끝 |
 | SCSP 칩 | Model 2A 24 · Model 3 9 | SSF (M6) |
 | C352 · GA20 · YMZ280B · X1-010 · YMF278B · MultiPCM | 남코 C352 74 · M92 16 · 케이브 7 · 세타 12 · fuuki 1 · Model 1 / System Multi 8 | VGM 칩 (M5-1) |
 | V30 / V35 CPU (x86 넓히기) | 아이렘 M92 16 | WSR (M5-2) |
@@ -36,7 +36,7 @@
 | U1-e 코나미 단독 보드 | 약 40 (U1-e1 4 · U1-e2 6 끝, v2.5.20) | M × 2 | **U1-e1 끝**: K054539 dadandan · gaiapolis · polycomm · prmrsocr (`HootKonami54539`). **U1-e2 끝**: K007232 blkpanther · flakattack · weclemans · gradius3 · tmnt, K053260 glfgreat. **U1-e3 끝 (v2.5.21)**: 새 `HootPsgBoard` circusc · mikie · trackfld · hyperspt · sbasketb, `HootKonamiAy` rocnrope · hustler. 남김: gyruss (AY × 5 + 8039), megazone (공유 RAM + 8039), 메인 CPU 소리 gberet · mrgoemon · kontest · divebomb (Z80) · yiear · jailbrek · kicker (6809). **남김**: K007232 × 2 (chqflag · ajax · spy · bottom9 — VGM 둘째 K007232), 88games · mainevt (uPD7759 다름), rollerg (YM3812 + K053260). K007232 · K053260 · K054539 · SN · AY 보드 (VLM5030 음성 · K005289는 빼고 먼저) | MAME konami 드라이버 |
 | U1-f Z80 + AY · SN 옛 보드 | 약 25 (9 끝, v2.5.22) | M | **U1-f 끝**: `HootPsgBoard` bombjack · swimmer · guzzler · solomon · cop01 · magmax · tubep · fcombat · masao. 남김은 total-todo. 원래 후보: bombjack · solomon · magmax · tigerh · slapfght · btime · mrdo · bankp … (`HootKonamiAy` 같은 작은 틀 하나) | MAME |
 | U1-g 남코 · 세가 WSG | 8 (4 끝, v2.5.23) | S | **U1-g 끝**: 새 `HootWsgMain` (메인 CPU가 WSG를 직접) pacman · jrpacman · rallyx · nrallyxb. 남김: pengo × 2 (315-5010 암호), pp · pp2 (zip 없음). 원래 후보: pacman · jrpacman · rallyx · polepos · pengo (`HootNamcoWsgZ80` 재사용) | MAME namco.cpp |
-| U2-a SG-1000 | 7 | S | hoot sg1000 → 이미 있는 `Sgc` 기계 | — |
+| U2-a SG-1000 | 7 끝 (v2.5.24) | S | **끝**: 새 `HootSg1000` — hoot.exe의 롬 CRC32 표 (시작 코드 · 자리 · play 주소)를 옮겨 `Sgc` 기계 SG-1000 모드 (기종 3)로. 7 / 7, 곡 모두 소리 | hoot.exe 표 (사실 정보) |
 | U2-b MyVision · MSX ascii16 · dq1 · dq2 · X1 opn · PS/1 | 8 | S~M | 작은 기계 · 매퍼 | MAME myvision.cpp, openMSX (ASCII16), DOSBox-X ps1_sound.cpp |
 | U2-c PC-98 amd98 · rashin · burai · soundorchestra, PC-88 4 | 19 | M | AMD-98 = AY × 3 보드, 나머지는 시작 코드 디스어셈블 | MAME · Neko Project II kai (AMD-98) |
 | U2-d FM-7 팔콤 · Ys | 9 | M | hoot oldfalcom · mucom 규약을 `HootFm7`에 | hoot 2001 소스 (회사 PC) |
@@ -44,7 +44,7 @@
 | m-1 ORG (Organya) | — | S | modizer M4-5 | libpixel (modizer) · NXEngine-evo |
 | m-2 MBM · YM5/6 효과 · SAP TYPE R · LZH -lh1- | — | S 각각 | modizer 남긴 것 | libkss mbm2kss.c · STSound · asap |
 
-**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536, U1-e1 뒤 532, U1-e2 뒤 526, U1-e3 뒤 519, U1-f 뒤 510, U1-g 뒤 506 — U1 끝)
+**P1 합계: 약 16단계, hoot 580 → 약 450** (U1-a 뒤 572, U1-b 뒤 564, U1-c 뒤 544, U1-d 뒤 536, U1-e1 뒤 532, U1-e2 뒤 526, U1-e3 뒤 519, U1-f 뒤 510, U1-g 뒤 506 — U1 끝, U2-a 뒤 499)
 
 ### P2. 계획해 둔 것 마무리
 

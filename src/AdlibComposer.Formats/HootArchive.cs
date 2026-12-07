@@ -56,7 +56,8 @@ public static class HootArchive
             case "sega": return t == "system1" || t == "system16a" || t == "system16b"                   // Z80 + SN76489 × 2 / Z80 + YM2151 + uPD7759
                 || t == "system18" || t == "system32"                                                      // Z80 + YM3438 × 2 + RF5C68 (HootSegaSystem18)
                 || t == "outrun" || t == "shangon" || t == "toutrun" || t == "aburner" || t == "spmonaco" || t == "gforce" || t == "pdrift"   // Z80 + YM2151 + 세가 PCM
-                || t == "hangon" || t == "sharrier" || t == "eropnx2";                                       // Z80 + YM2203 + 세가 PCM
+                || t == "hangon" || t == "sharrier" || t == "eropnx2"                                        // Z80 + YM2203 + 세가 PCM
+                || t == "sg1000";                                                                          // SG-1000 카트리지 (HootSg1000 → Sgc 기계, v2.5.24~)
             case "bootleg": return t == "outrun";                                                        // Z80 + YM2151 + 세가 PCM (해적판)
             case "irem": return t == "m72"                                                               // Z80 + YM2151
                 || t == "m62";                                                                             // M6803 + AY-3-8910 × 2 (HootIremM62)

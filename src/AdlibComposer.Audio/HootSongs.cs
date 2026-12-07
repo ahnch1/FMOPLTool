@@ -129,6 +129,12 @@ public static class HootSongs
             v = HootM72.Render(e, dir, code);
             what = "아이렘 M72 사운드 보드 · 명령 0x" + code.ToString("X2");
         }
+        else if (HootSg1000.Handles(driver, e.Type))
+        {
+            // hoot 세가 SG-1000: 카트리지 롬에 hoot 표의 시작 코드를 놓고 init (A = 곡 번호) · 화면마다 play (Sgc 기계)
+            v = HootSg1000.Render(e, dir, code);
+            what = "SG-1000 · 곡 0x" + code.ToString("X2");
+        }
         else if (HootWsgMain.Handles(driver, e.Type))
         {
             // hoot 남코 WSG 메인 CPU 보드 (팩맨 · 랠리 X): 메인 롬을 돌리며 소리 요청 비트를 켜 미리 렌더

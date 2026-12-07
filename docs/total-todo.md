@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `p1-u1a` (main에서 갈라짐, **push 안 함**). 단계마다 커밋 하나.
-- 마지막 버전: **v2.5.23** (`Directory.Build.props`).
-- hoot 재생 안 됨: **506** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**.
-- **다음 할 일: U2-a SG-1000** (total-plan 2절 P1 표: hoot sg1000 7항목 → 이미 있는 `Sgc` 기계). 그 뒤 U2-b → … (P1 표 순서).
+- 마지막 버전: **v2.5.24** (`Directory.Build.props`).
+- hoot 재생 안 됨: **499** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24).
+- **다음 할 일: U2-b MyVision · MSX ascii16 · dq1 · dq2 · X1 opn · PS/1** (total-plan 2절 P1 표). 그 뒤 U2-c → … (P1 표 순서).
 - 짬이 나면: f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,12 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### U2-a — SG-1000 (v2.5.24) 끝
+- xml에 진입 주소가 없음 → **hoot.exe가 롬 CRC32 표를 가짐**: 파일 오프셋 4B754Ch부터 1Ch바이트 줄 191개 (CRC · 01h 00h · 스택 F380h · 시작 코드 놓을 자리 · play · 바이트 4개 · init · 길이 · 시작 코드 포인터 (.rdata VA)). 찾는 법: 롬 CRC32를 hoot.exe에서 바이트로 찾기. 같은 표에 SMS · GG 게임 줄도 있음 (hoot sms · gamegear 항목이 생기면 그대로 씀).
+- 시작 코드는 대개 `ADD A,80h · LD (요청),A · RET`. 새 `HootSg1000` (표 7줄) → `Sgc.Render(Header)` 기종 3 (롬 0000h~BFFFh, RAM 8KB 반복, PSG 포트 40h~7Fh, SN76489AN). `--test hootsg`, `HOOT_SONGS=1`로 곡마다.
+- 7 / 7, 모든 곡 소리 (6초 PSG 음량 쓰기). 506 → 499.
+- 이 PC 파이썬에 capstone 없음 (x86 역어셈블 못 함) — 이번엔 필요 없었음.
 
 ### U1-g — 남코 WSG 메인 CPU (v2.5.23) 끝
 - 새 `HootWsgMain` (`HootArchive.WsgMain` 집합 · `--test hootwsg`, 시험은 요청 없이 돌린 것이 조용해야 통과): 메인 롬을 통째로 돌림. 부팅 8초 (팩맨 롬 · 램 검사가 약 5초) 뒤 요청 비트를 켬.

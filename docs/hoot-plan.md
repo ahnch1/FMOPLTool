@@ -12,7 +12,7 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.23)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.24)
 
 `_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,374 재생 가능 · 544 안 됨**.
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
@@ -23,7 +23,7 @@
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 15 / 3,258 | amd98 6 · rashin 5 · soundorchestra 3 · burai 1 |
 | fm7 | 9 / 38 | fm7 · fm77av xanadu · xanadu2 5, mucomfm ys · ysav 3 |
-| sc3000 | 7 / 7 | sega sg1000 |
+| sc3000 | 0 / 7 | (v2.5.24 `HootSg1000`로 모두 됨) |
 | mv | 4 / 4 | nichibutsu myvision |
 | pc88 | 4 / 553 | pc88 8801-10 · starship, pc80sr opn, konami snatcher |
 | pico | 3 / 3 | sega pico |
@@ -52,7 +52,7 @@
   - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · gx400 × 5 — K5289 없이)
   - Z80 + AY × 2~3 옛 보드 약 25: tehkan bombjack · pbaction · swimmer × 2 · worldcup × 2 · starforce × 3 (SN), tecmo solomon, nichibutsu magmax · cop01 · tubep, toaplan tigerh · perfrman · slapfght × 2, capcom higemaru · sonson · 1942, dataeast btime · disco, sega calorie, snk mainsnk × 2, taito chaknpop · arkanoid, nintendo popeye, bootleg masao, technos excthour · bigprowr, jaleco fcombat, universal mrdo (SN), sega bankp · combh (SN × 3)
   - 남코 WSG (`HootNamcoWsgZ80` 재사용 시험): pacman · jrpacman · rallyx × 2 · pp · pp2, sega pengo × 2
-- [ ] **U2. 작은 가정용 (칩은 이미 있음)**: sega sg1000 7 (Z80 + SN76489), nichibutsu myvision 4 (Z80 + AY), fm7 팔콤 xanadu · xanadu2 · mucomfm ys 9 (hoot oldfalcom · mucom 규약을 6809로 — `HootFm7`), sega pico 3, msx dq1 · dq2 · ascii16 3, pc88 4 · pc98 15 (amd98 = AMD-98 보드 AY × 3, rashin · burai · soundorchestra = 항목 시작 코드 디스어셈블), pcatdos ps1 · x1 opn 각 1
+- [ ] **U2. 작은 가정용 (칩은 이미 있음)**: ~~sega sg1000 7~~ (**U2-a 끝, v2.5.24** `HootSg1000`: hoot.exe 롬 CRC32 표 → `Sgc` SG-1000 모드), nichibutsu myvision 4 (Z80 + AY), fm7 팔콤 xanadu · xanadu2 · mucomfm ys 9 (hoot oldfalcom · mucom 규약을 6809로 — `HootFm7`), sega pico 3, msx dq1 · dq2 · ascii16 3, pc88 4 · pc98 15 (amd98 = AMD-98 보드 AY × 3, rashin · burai · soundorchestra = 항목 시작 코드 디스어셈블), pcatdos ps1 · x1 opn 각 1
 - [ ] **U3. 메가드라이브 게임별 형식 100**: 롬 한 개 + 곡 코드뿐, 진입 주소 옵션 없음 → hoot가 게임마다 드라이버 위치를 안다. 엔진별로 묶어 (SMPS 68k: sonic1 · sonic2 · shinobi …, 코나미 · 테크노소프트 tf2~4 · 팔콤 등) 엔진 하나에 진입점 표를 두는 방식. 먼저 100개를 엔진별로 분류.
 - [ ] **U4. 이미 계획했던 타이토 보드 (16)**: H2b (tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 · kicknrun · kikikai · halleysc × 2 · kage), H3 cybertnk (68000 + Y8950 × 2), galastrm (ROM 이름 차이) — 아래 H2 · H3에 자세히
 - [ ] **U5. 새 칩 · 새 CPU (약 190, 항목 많은 순)**

@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot84";
+    private const string Mark = ".fmopl_hoot85";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -77,6 +77,7 @@ public static class HootArchive
             case "tecmo": return t == "tecmo16"   // (spbactn = 배치는 HootOpmBoard에 있으나 무음 — total-todo U1-d 남김)
                                                                          // Z80 + YM2151 + OKIM6295 (HootOpmBoard.Tecmo16)
                 || t == "gaiden"                                                                           // Z80 + YM2203 × 2 + OKIM6295 (HootGaiden)
+                || t == "wc90"                                                                             // Z80 + YM2608 (HootYm2610Board.Wc90, v2.5.45~)
                 || t == "rygar" || t == "gemini";                                                          // Z80 + YM3812 + MSM5205 (HootTecmoAdpcm)
             case "taito": return t == "f3system" || t == "ringrage" || t == "ridingf" || t == "gseeker" || t == "galastrm" ||   // F3 사운드 보드 (HootTaitoF3)
                  t == "f2system" || t == "bsystem" || t == "dual68" || t == "xsystem" || t == "fx1a" || t == "sonicb"   // Z80 + YM2610 + TC0140SYT
@@ -125,7 +126,8 @@ public static class HootArchive
                 || t == "systemgx"                                                                         // 68000 + K054539 × 2 (HootKonamiGx)
                 || t == "hornet" || t == "gticlub";                                                         // 68000 + RF5C400 (HootKonamiHornet, v2.5.41~)
             case "videosystem": return t == "turbofrc" || t == "aerofgt" || t == "welltris" || t == "fromanc2"
-                || t == "fromanc4" || t == "taotaido" || t == "f1gp" || t == "pipedrm" || t == "inufuku";   // v2.5.16 (HootYm2610Board)                                 // Z80 + YM2610 (HootYm2610Board)
+                || t == "fromanc4" || t == "taotaido" || t == "f1gp" || t == "pipedrm" || t == "inufuku"    // v2.5.16 (HootYm2610Board)                                 // Z80 + YM2610 (HootYm2610Board)
+                || t == "hatris" || t == "tail2nos";                                                     // Z80 + YM2608 (HootYm2610Board, v2.5.45~)
             case "psikyo": return t == "gunbird" || t == "sengoku";                                                         // Z80 + YM2610 (HootYm2610Board)
             case "atari": return t == "system1";                                                         // 6502 + YM2151 + POKEY (HootAtariSys1, TMS5220 없음)
             case "megadrive": return t == "generic_z80" || t == "iyinc" || t == "1c00" || t == "koei";

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.44** (`Directory.Build.props`).
-- hoot 재생 안 됨: **386** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44).
-- **다음 할 일: P3 다음 칩 (p3-e)** — YMF278B (fuuki) · YM2608 아케이드 · VLM5030 · K005289 · ES5505 정리 (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) 끝.
+- 마지막 버전: **v2.5.45** (`Directory.Build.props`).
+- hoot 재생 안 됨: **383** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45).
+- **다음 할 일: P3 다음 칩 (p3-e2~)** — VLM5030 (코나미 음성) · K005289 (gx400) · YMF278B (fuuki) · ES5505 정리 (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) · YM2608 아케이드 (p3-e1) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-e1 — 아케이드 YM2608: Hatris · Tail to Nose · World Cup '90 (v2.5.45) 끝
+- `HootYm2610Board.cs`에 YM2608 배치 셋 (`Layout.Opna`: VGM 0x56 · 0x57, rom type pcm = ADPCM 블록 81h, 리듬은 칩 안 ROM):
+  - Hatris (MAME vsystem/pipedrm hatris_state): Z80 14.318MHz/4, ROM 0000h~77FFh, RAM 7800h, YM2608 포트 00h~03h (08h~0Bh 거울), 래치 04h, 받음 05h (bit0 읽기 · 쓰기 = 확인). MAME 주석대로 NMI 선 없음 → 프로그램이 받음 포트를 돌려 봄 (`NoNmi` · `PendingPort`).
+  - Tail to Nose (MAME vsystem/tail2nos): Z80 5MHz, 래치 07h (NMI, 쓰기 = 받음), YM2608 쓰기 08h~0Bh, 읽기 18h~1Bh는 MAME에서 꺼 둠 (→ 0), 뱅크 8000h = YM2608 SSG 포트 B (레지스터 0Fh) & 1 × 32KB (영역 10000h부터, `BankFromSsgB`).
+  - Tecmo World Cup '90 (MAME tecmo/wc90): Z80 4MHz, ROM 0000h~BFFFh, RAM F000h, YM2608 메모리 F800h~F803h · 래치 FC10h (`MemYm` · `MemLatch`, NMI).
+- YM2608 29h (IRQ 켬) bit0 · 1을 따름 — 끈 타이머 깃발로 IRQ가 몰리던 것 (tail2nos 0x14) 고침.
+- SelfTest `hoot2610`에 hatris · tail2nos · wc90. 곡마다 (HOOT_SONGS, 8초): hatris 4 · tail2nos 23 · wc90 37 모두 쓰기 있음 (tail2nos 0x0B만 FM · SSG 키 없음). 386 → 383. `HootArchive.Mark` → `85`.
 
 ### p3-d2 — X1-010 · 세타 계열 (v2.5.44) 끝
 - `Chips/X1010.cs`: MAME x1_010.cpp (BSD-3, Luca Elia)를 옮김. 16음, 레지스터 8바이트씩: 상태 (bit0 키 온 · bit1 파형 · bit2 되풀이), 볼륨 (PCM) / 엔벨로프 번호 (파형), 주파수, 시작 · 끝 (PCM ×1000h). 파형 = 레지스터 공간 1000h~, 엔벨로프 = 0080h~. 표본율 = 클럭 / 512, 출력 = Σ 표본 × 볼륨 / 256.

@@ -32,6 +32,18 @@ public static class HootYm2610Board
         public int BankPort2 = -1;
         /// <summary>뱅크 값 마스크 (MAME set_entry(data &amp; n)). F-1 Grand Prix = 1 (Part II의 code ROM은 128KB라 2 · 3이면 ROM 밖).</summary>
         public int BankMask = 3;
+        /// <summary>YM2608 (OPNA) 보드 (v2.5.45~): VGM 0x56 · 0x57, rom type pcm = ADPCM (블록 81h). 리듬은 칩 안 ROM.</summary>
+        public bool Opna;
+        /// <summary>YM2608 SSG 포트 B (레지스터 0Fh)가 뱅크 (tail2nos — MAME port_b_write_callback).</summary>
+        public bool BankFromSsgB;
+        /// <summary>메모리에 놓인 YM (wc90 F800h~F803h) · 래치 (wc90 FC10h), -1 = 포트.</summary>
+        public int MemYm = -1, MemLatch = -1;
+        /// <summary>래치가 NMI를 걸지 않음 — 프로그램이 받음 포트를 돌려 봄 (hatris, MAME 주석: NMI 선이 없음).</summary>
+        public bool NoNmi;
+        /// <summary>받음 (pending) 포트 (읽기 bit0 = 래치에 새 값, 쓰기 = 확인), -1 = 없음.</summary>
+        public int PendingPort = -1;
+        /// <summary>YM 읽기 포트를 따로 (tail2nos 18h~1Bh, MAME에선 꺼 둠 → 0), -1 = Ym과 같음.</summary>
+        public int YmRead = -1;
     }
 
     public static readonly Layout Turbofrc = new Layout { Name = "Video System (Turbo Force)", CpuClock = 5000000, Ym = 0x18, BankPort = 0x00, BankShift = 0, Latch = 0x14, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x10000 };
@@ -50,13 +62,22 @@ public static class HootYm2610Board
     public static readonly Layout Sngkace = new Layout { Name = "Psikyo (Samurai Aces)", CpuClock = 4000000, Ym = 0x00, BankPort = 0x04, BankShift = 0, Latch = 0x08, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0 };
     public static readonly Layout Gunbird = new Layout { Name = "Psikyo (Gunbird)", CpuClock = 4000000, Ym = 0x04, BankPort = 0x00, BankShift = 4, Latch = 0x08, RamStart = 0x8000, RamEnd = 0x8200, WindowStart = 0x8200, WindowOffset = 0x200 };
 
+    // MAME pipedrm hatris_state::sound_map · sound_portmap: Z80 14.318MHz/4, ROM 0000h~77FFh, RAM 7800h, YM2608 00h~03h (08h~0Bh 거울), 래치 04h, 받음 05h (NMI 없음, 돌려 봄)
+    public static readonly Layout Hatris = new Layout { Name = "Video System (Hatris)", CpuClock = 14318181 / 4.0, Opna = true, Ym = 0x00, BankPort = 0x100, Latch = 0x04, PendingPort = 0x05, NoNmi = true, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x10000 };
+    // MAME tail2nos sound_map · sound_port_map: Z80 20MHz/4, ROM 0000h~77FFh, RAM 7800h, 뱅크 8000h (YM2608 SSG 포트 B & 1, 영역 10000h부터), 래치 07h (NMI, 쓰기 = 받음), YM2608 쓰기 08h~0Bh
+    public static readonly Layout Tail2nos = new Layout { Name = "Video System (Tail to Nose)", CpuClock = 5000000, Opna = true, Ym = 0x08, YmRead = 0x18, BankPort = 0x100, BankFromSsgB = true, BankMask = 1, Latch = 0x07, PendingPort = 0x07, RamStart = 0x7800, RamEnd = 0x8000, WindowStart = 0x8000, WindowOffset = 0, BankBase = 0x10000 };
+    // MAME tecmo/wc90 sound_map: Z80 8MHz/2, ROM 0000h~BFFFh, RAM F000h~F7FFh, YM2608 F800h~F803h, 래치 FC10h (NMI)
+    public static readonly Layout Wc90 = new Layout { Name = "Tecmo (World Cup '90)", CpuClock = 4000000, Opna = true, Ym = 0x100, MemYm = 0xF800, MemLatch = 0xFC10, BankPort = 0x100, Latch = 0x100, RamStart = 0xF000, RamEnd = 0xF800, WindowStart = 0x10000, WindowOffset = 0 };
+
     public static Layout LayoutOf(string driver, string type)
     {
         string d = (driver ?? "").Trim().ToLowerInvariant(), t = (type ?? "").Trim().ToLowerInvariant();
         if (d == "videosystem") return t == "turbofrc" ? Turbofrc : t == "aerofgt" ? Aerofgt : t == "welltris" ? Welltris : t == "fromanc2" ? Fromanc2
             : t == "fromanc4" ? Fromanc2                    // MAME fromanc4 = fromanc2_base sound_map 그대로
             : t == "taotaido" ? Aerofgt                     // MAME taotaido sound_port_map: YM 00h · 뱅크 04h · 받음 08h · 명령 0Ch = Aero Fighters와 같음 (Z80 5MHz)
-            : t == "f1gp" ? F1gp : t == "pipedrm" ? Pipedrm : t == "inufuku" ? Inufuku : null;
+            : t == "f1gp" ? F1gp : t == "pipedrm" ? Pipedrm : t == "inufuku" ? Inufuku
+            : t == "hatris" ? Hatris : t == "tail2nos" ? Tail2nos : null;
+        if (d == "tecmo") return t == "wc90" ? Wc90 : null;
         if (d == "psikyo") return t == "gunbird" ? Gunbird : t == "sengoku" ? Sngkace : null;
         return null;
     }
@@ -81,7 +102,7 @@ public static class HootYm2610Board
         var unsupported = new HashSet<string>();
         foreach (var (type, off, text) in e.Roms)
         {
-            var list = type == "code" ? code : type == "adpcma" || type == "adpcm" ? a : type == "adpcmb" ? b : null;
+            var list = type == "code" ? code : type == "adpcma" || type == "adpcm" ? a : type == "adpcmb" || (type == "pcm" && layout.Opna) ? b : null;
             if (type == "adpcm" && layout == Fromanc2) { var dd = file(text); if (dd == null) missing.Add(text); else if (off >= 0) { a.Add((off, dd)); b.Add((off, dd)); } continue; }   // A · B 같은 ROM
             if (list == null) { unsupported.Add(type); continue; }
             var d = file(text);
@@ -120,6 +141,8 @@ public static class HootYm2610Board
         public readonly Dictionary<int, int> OtherPorts = new Dictionary<int, int>();
 
         private int latch, bank;
+        private bool pending;
+        private int irqEnable = 3;   // YM2608 29h bit0 · 1 = 타이머 A · B IRQ 켬 (ymfm: 처음 켬)
         private readonly int[] addr = new int[2];
         private long playStart = -1;
         private int timerA, timerB, timerCtl, timerFlags;
@@ -140,6 +163,8 @@ public static class HootYm2610Board
             Log.AddRange(init);
             playStart = Cpu.Cycles;
             latch = code & 0xFF;
+            pending = true;
+            if (L.NoNmi) return;
             Nmis++;
             Cpu.Halted = false;
             Cpu.Iff2 = Cpu.Iff1;
@@ -168,7 +193,7 @@ public static class HootYm2610Board
                 long now = Cpu.Cycles;
                 if (now >= nextTimerA) { nextTimerA += TimerAPeriod; if ((timerCtl & 4) != 0) timerFlags |= 1; }
                 if (now >= nextTimerB) { nextTimerB += TimerBPeriod; if ((timerCtl & 8) != 0) timerFlags |= 2; }
-                if (timerFlags != 0 && Cpu.Iff1)
+                if ((timerFlags & irqEnable) != 0 && Cpu.Iff1)
                 {
                     Irqs++;
                     Cpu.Halted = false;
@@ -186,6 +211,8 @@ public static class HootYm2610Board
         {
             a &= 0xFFFF;
             if (a >= L.RamStart && a < L.RamEnd) return Ram[a - L.RamStart];
+            if (L.MemYm >= 0 && a >= L.MemYm && a < L.MemYm + 4) return (byte)(((a - L.MemYm) & 1) == 0 ? timerFlags : 0);
+            if (a == L.MemLatch) { LatchReads++; pending = false; return (byte)latch; }
             if (a >= L.WindowStart) { int o = L.BankBase + bank * 0x8000 + L.WindowOffset + (a - L.WindowStart); return o < Rom.Length ? Rom[o] : (byte)0xFF; }
             return Rom[a];
         }
@@ -194,13 +221,22 @@ public static class HootYm2610Board
         {
             a &= 0xFFFF;
             if (a >= L.RamStart && a < L.RamEnd) Ram[a - L.RamStart] = v;
+            else if (L.MemYm >= 0 && a >= L.MemYm && a < L.MemYm + 4) YmPort(a - L.MemYm, v);
+        }
+
+        private void YmPort(int o, byte v)
+        {
+            int p = o >> 1;
+            if ((o & 1) == 0) addr[p] = v; else YmWrite(p, addr[p], v);
         }
 
         public byte In(int port)
         {
             port &= 0xFF;
-            if (port == L.Ym || port == L.Ym + 2) return (byte)timerFlags;   // 상태: 바쁘지 않음
+            if (L.YmRead >= 0 && port >= L.YmRead && port < L.YmRead + 4) return 0;   // tail2nos: MAME에서 꺼 둔 읽기
+            if (port == L.Ym || port == L.Ym + 2 || (L.Opna && L.Ym == 0 && (port == 0x08 || port == 0x0A))) return (byte)timerFlags;   // 상태: 바쁘지 않음 (hatris 08h 거울)
             if (port == L.Ym + 1 || port == L.Ym + 3) return 0;
+            if (port == L.PendingPort && port != L.Latch) return (byte)(pending ? 1 : 0);
             if (port == L.Latch) { LatchReads++; return (byte)latch; }
             OtherPorts.TryGetValue(port, out int c); OtherPorts[port] = c + 1;
             return 0xFF;
@@ -209,12 +245,9 @@ public static class HootYm2610Board
         public void Out(int port, byte v)
         {
             port &= 0xFF;
-            if (port >= L.Ym && port < L.Ym + 4)
-            {
-                int p = (port - L.Ym) >> 1;
-                if (((port - L.Ym) & 1) == 0) addr[p] = v; else YmWrite(p, addr[p], v);
-                return;
-            }
+            if (port >= L.Ym && port < L.Ym + 4) { YmPort(port - L.Ym, v); return; }
+            if (L.Opna && L.Ym == 0 && port >= 0x08 && port < 0x0C) { YmPort(port - 0x08, v); return; }   // hatris 거울
+            if (port == L.PendingPort) { pending = false; return; }
             if (port == L.BankPort || port == L.BankPort2) { bank = (v >> L.BankShift) & L.BankMask; return; }
             if (port == L.Latch || port == 0x08 || port == 0x0C || port == 0x14) return;   // 받음 확인 (pending clear)
             OtherPorts.TryGetValue(0x100 | port, out int c); OtherPorts[0x100 | port] = c + 1;
@@ -222,6 +255,8 @@ public static class HootYm2610Board
 
         private void YmWrite(int port, int reg, int v)
         {
+            if (port == 0 && reg == 0x0F && L.BankFromSsgB) { bank = v & L.BankMask; return; }
+            if (port == 0 && reg == 0x29 && L.Opna) irqEnable = v & 3;
             if (port == 0)
             {
                 switch (reg)
@@ -260,7 +295,7 @@ public static class HootYm2610Board
         public VgmSong ToVgm(double seconds, double fade)
         {
             var w = new VgmWriter { System = L.Name + " (hoot)", Notes = "hoot " + L.Name };
-            w.SetClock(VgmWriter.ClockYm2610, YmClock);
+            w.SetClock(L.Opna ? VgmWriter.ClockYm2608 : VgmWriter.ClockYm2610, YmClock);
             void Block(int type, byte[] data)
             {
                 if (data == null || data.Length == 0) return;
@@ -273,15 +308,15 @@ public static class HootYm2610Board
                 Array.Copy(data, 0, cmd, 15, data.Length);
                 w.Write(cmd);
             }
-            Block(0x82, AdpcmA);
-            Block(0x83, AdpcmB ?? AdpcmA);
+            if (L.Opna) Block(0x81, AdpcmB);
+            else { Block(0x82, AdpcmA); Block(0x83, AdpcmB ?? AdpcmA); }
             double total2 = seconds * VgmSong.Rate;
             long at = 0;
             foreach (var x in Log.OrderBy(x => x.t))
             {
                 long ts = (long)Math.Min(total2, Math.Max(0, x.t));
                 if (ts > at) { w.Wait(ts - at); at = ts; }
-                w.Write((byte)(0x58 + x.port), x.reg, x.val);
+                w.Write((byte)((L.Opna ? 0x56 : 0x58) + x.port), x.reg, x.val);
             }
             if ((long)total2 > at) w.Wait((long)total2 - at);
             var v = VgmFormat.Read(w.ToArray());

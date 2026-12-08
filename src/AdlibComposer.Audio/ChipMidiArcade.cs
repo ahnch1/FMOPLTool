@@ -138,6 +138,137 @@ public sealed partial class ChipMidiSynth
         public override double Generate() { oki.Generate(out int l, out int r); return (l + r) * 0.5; }
     }
 
+    // ================================================================ 음높이 있는 8 · 16비트 PCM 칩 공용: 샘플 은행
+
+    /// <summary>
+    /// 칩 ROM에 넣을 샘플들: 드럼 9개 (칩 속도로 만든 것) + 갈래 파형 9개 × 한 주기 길이 여럿 (되풀이용).
+    /// 파형 한 주기 길이 L을 음마다 골라 (속도 = f × L이 칩 한계 안에서 가장 크게) 음높이 오차를 줄인다.
+    /// </summary>
+    private sealed class SampleBank
+    {
+        /// <summary>파형 한 주기 길이 (큰 것부터).</summary>
+        public static readonly int[] CycleLengths = { 512, 256, 128, 64, 32, 16, 8, 4 };
+        public readonly short[][] Drums;
+        public readonly double Rate;
+
+        public SampleBank(double chipRate) { Rate = chipRate; Drums = SynthDrumKit((int)Math.Round(chipRate)); }
+
+        /// <summary>파형 w의 한 주기 L칸을 rep번 되풀이 (칩이 정한 최소 길이를 채우려고).</summary>
+        public static short[] Cycle(int w, int len, int rep)
+        {
+            var one = WaveCycle(w, len);
+            var s = new short[len * rep];
+            for (int i = 0; i < s.Length; i++) s[i] = one[i % len];
+            return s;
+        }
+
+        /// <summary>
+        /// f Hz를 낼 주기 길이 번호: 칩 샘플마다 읽는 칸 (f × L / 칩 속도)이 maxStep 이하인 가장 긴 L.
+        /// </summary>
+        public static int PickLength(double hz, double chipRate, double maxStep)
+        {
+            for (int i = 0; i < CycleLengths.Length; i++) if (hz * CycleLengths[i] / chipRate <= maxStep) return i;
+            return CycleLengths.Length - 1;
+        }
+    }
+
+    // ================================================================ 세가 PCM (315-5218, System 16 · Out Run)
+
+    private static byte[] segaRom;
+    /// <summary>샘플마다 [뱅크, 시작 쪽 (256바이트), 끝 쪽]: 드럼 0~8, 파형 = 9 + w × 길이 수 + 길이 번호.</summary>
+    private static int[][] segaMap;
+
+    /// <summary>세가 PCM ROM: 8비트 부호 없는 PCM, 샘플은 256바이트 쪽 단위 · 64KB 뱅크를 넘지 않게.</summary>
+    private static void BuildSegaRom(double chipRate)
+    {
+        var bank = new SampleBank(chipRate);
+        var parts = new System.Collections.Generic.List<short[]>();
+        parts.AddRange(bank.Drums);
+        for (int w = 0; w < Waves.Length; w++)
+            foreach (int len in SampleBank.CycleLengths) parts.Add(SampleBank.Cycle(w, len, Math.Max(1, 256 / len)));
+        var rom = new System.Collections.Generic.List<byte>();
+        var map = new int[parts.Count][];
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int size = (parts[i].Length + 255) / 256 * 256;
+            int inBank = rom.Count & 0xFFFF;
+            if (inBank + size > 0x10000) while ((rom.Count & 0xFFFF) != 0) rom.Add(0x80);   // 다음 뱅크로
+            int at = rom.Count;
+            for (int j = 0; j < size; j++) rom.Add((byte)(j < parts[i].Length ? (parts[i][j] >> 8) + 0x80 : 0x80));
+            map[i] = new[] { at >> 16, (at & 0xFFFF) >> 8, ((at & 0xFFFF) + size - 1) >> 8 };
+        }
+        segaRom = rom.ToArray();
+        segaMap = map;
+    }
+
+    /// <summary>세가 PCM 4MHz (31.25kHz): 16채널, 음높이 = 8비트 속도 (칩 샘플마다 1/256바이트 단위).</summary>
+    private sealed class SegaPcmVoices : PcmVoices
+    {
+        private const double Clock = SegaPcm.StandardClock;
+        private readonly SegaPcm chip = new SegaPcm(Clock, SegaPcm.Bank512, Rate);
+        private readonly int[] cur = new int[16];
+
+        public SegaPcmVoices()
+        {
+            if (segaRom == null) BuildSegaRom(Clock / 128);
+            chip.LoadRom(segaRom, 0);
+        }
+
+        public override int Channels { get { return 16; } }
+        public override bool Pitched { get { return true; } }
+
+        public override void Reset()
+        {
+            chip.Reset();
+            for (int ch = 0; ch < 16; ch++) cur[ch] = -1;
+        }
+
+        private static int Step(double hz, int len) { return Math.Max(1, Math.Min(255, (int)Math.Round(hz * len / (Clock / 128) * 256))); }
+
+        public override void Play(int ch, int sample, double hz, double level)
+        {
+            int b = ch * 8;
+            int n = sample, step = 256;
+            bool loop = sample >= DrumSamples;
+            if (loop)
+            {
+                int li = SampleBank.PickLength(hz, Clock / 128, 255 / 256.0);
+                n = DrumSamples + (sample - DrumSamples) * SampleBank.CycleLengths.Length + li;
+                step = Step(hz, SampleBank.CycleLengths[li]);
+            }
+            var m = segaMap[n];
+            chip.Write(0, 0x86 + b, 1);
+            chip.Write(0, 0x84 + b, 0); chip.Write(0, 0x85 + b, m[1]);
+            chip.Write(0, 0x04 + b, 0); chip.Write(0, 0x05 + b, m[1]);
+            chip.Write(0, 0x06 + b, m[2]);
+            chip.Write(0, 0x07 + b, Math.Min(255, step));
+            Volume(b, level);
+            chip.Write(0, 0x86 + b, (m[0] << 4) | (loop ? 0 : 2));
+            cur[ch] = n;
+        }
+
+        private void Volume(int b, double level)
+        {
+            int v = Math.Max(0, Math.Min(127, (int)Math.Round(level * 127)));
+            chip.Write(0, 0x02 + b, v); chip.Write(0, 0x03 + b, v);
+        }
+
+        public override void Update(int ch, double hz, double level)
+        {
+            int b = ch * 8;
+            if (cur[ch] >= DrumSamples)
+            {
+                int li = (cur[ch] - DrumSamples) % SampleBank.CycleLengths.Length;
+                chip.Write(0, 0x07 + b, Step(hz, SampleBank.CycleLengths[li]));
+            }
+            Volume(b, level);
+        }
+
+        public override void Stop(int ch) { chip.Write(0, 0x86 + ch * 8, chip.Ram[0x86 + ch * 8] | 1); cur[ch] = -1; }
+
+        public override double Generate() { chip.Generate(out int l, out int r); return (l + r) * 0.5; }
+    }
+
     // ================================================================ YM2151 + PCM 보드
 
     /// <summary>

@@ -28,7 +28,8 @@
 | C2 | v3.0.2 `356b890` | **X68000**: YM2151 4MHz FM 8음 + PCM8 드럼 4음 (만든 드럼을 OKI ADPCM 15.6kHz로 인코딩한 PDX) |
 | C3 | v3.0.3 `cfdc391` | **PC-98**: YM2608 FM 6음 (먼저) + SSG 3음, 드럼 = 칩 리듬 음원 (BD · SD · CY · HH · TOM · RIM) |
 | C4 | v3.0.4 `577323f` | **네오지오**: YM2610 FM 4음 (칩 1 · 2 · 4 · 5번) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼을 ADPCM-A로 인코딩한 ROM) |
-| C5 | v3.0.5 | **캡콤 CPS-1**: YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (구절 표 + 7.6kHz ADPCM ROM). 공용 틀 `ChipMidiArcade.cs`: `OpmPcmBackend` · `PcmVoices`, OPM 음 쓰기 공용 (`OpmNoteOn` · `OpmWriteTone` · `OpmInit`, X68000도 이것을 씀). 샘플 드럼은 코어 드럼 엔벨로프가 끝나도 끊지 않음 (`DrumEnded`, 새 풍만) |
+| C5 | v3.0.5 `a7c7b04` | **캡콤 CPS-1**: YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (구절 표 + 7.6kHz ADPCM ROM). 공용 틀 `ChipMidiArcade.cs`: `OpmPcmBackend` · `PcmVoices`, OPM 음 쓰기 공용 (`OpmNoteOn` · `OpmWriteTone` · `OpmInit`, X68000도 이것을 씀). 샘플 드럼은 코어 드럼 엔벨로프가 끝나도 끊지 않음 (`DrumEnded`, 새 풍만) |
+| C6 | v3.0.6 | **세가 System 16 · Out Run**: YM2151 4MHz FM 8음 + 세가 PCM (31.25kHz 8비트) 멜로디 7음 + 드럼 6음. 멜로디 = 갈래 파형 한 주기를 되풀이하는 샘플 (주기 길이 512~4칸 중 음마다 속도 한계 안에서 가장 긴 것, 음높이 오차 1센트 안팎), 공용 `SampleBank` (`ChipMidiArcade.cs`) |
 
 ### 2.1 구조 (C1~)
 
@@ -37,6 +38,7 @@
 | `ChipMidiSynth.cs` | 코어: MIDI 쪽 API (NoteOn · NoteOff · SetBend · SetSustain · SetChannelGain · AllOff), 음 배정 (빈 음 → 놓은 음 → 오래된 음), GM 16갈래 (`Families`: 파형 · 엔벨로프 · 비브라토), 1/60초 프레임 엔벨로프, 드럼 판정 (`KindOf` → Kick · Snare · ClosedHat · OpenHat · Cymbal · Tom · Click), 풍 표 (`StyleInfo`: 설정 값 · 이름 · 설명 · 영어 이름), 4연산자 음색 표 `MdVoices` |
 | `ChipMidiBackends.cs` | `Backend` (추상) · `Resampler` (칩 속도 → 44.1kHz) · 기존 8종 백엔드 (PSG + SCC · PSG · FM-PAC · PC엔진 · NES · 메가드라이브 · 게임보이 · 슈퍼패미컴), BRR 인코더 · 합성 킥 / 스네어 |
 | `ChipMidiFmBoards.cs` | hoot 기종 백엔드 (X68000 · PC-98 · 네오지오), OPN 공용 FM 음 쓰기 (`OpnNoteOn` · `OpnWriteTone` · `OpnFmInit` · `SsgWriteTone`), OPM 도우미 (`OpmLoadVoice` · `OpmKeyCode`), 인코더 (`EncodeOkiAdpcm` · `EncodeAdpcmA`), 드럼 키트 (`SynthDrumKit`: 킥 · 스네어 · 하이햇 둘 · 심벌 · 탐 셋 · 클릭) |
+| `ChipMidiArcade.cs` | 아케이드 보드 (v3.0.5~): `OpmPcmBackend` (YM2151 FM 8 + PCM 칩 음 칸), `PcmVoices` (칩마다: OKIM6295 · 세가 PCM …), `SampleBank` (드럼 키트 + 되풀이 파형 여러 길이), `EncodeOki6295` |
 
 `Backend`가 정하는 것: `ToneCount` · `DrumCount` · `Reset` · `NoteOn` (파형 · 음색 넣기) · `WriteTone` (음높이 · 크기 · 키) · `Preferred` (갈래별로 먼저 쓸 음 칸) · `DrumAllowed` · `DirectDrum` (칩 리듬 모드처럼 바로 치는 풍) · `Drum` · `DrumSilence` · `AllOff` · `Mixer` · `Generate`.
 백엔드는 풍을 처음 쓸 때 만든다 (예전엔 모든 칩을 늘 만들고 Reset마다 모두 초기화).
@@ -52,16 +54,18 @@
 | X68000 (`x68k`) | YM2151 4MHz + PCM8 | FM 8 (OPM 칸 M1 · C1 · M2 · C2 = 논리 1~4, KC · KF는 3.579545MHz 기준을 클럭으로 맞춤) | PCM8 채널 0~3, 15.6kHz OKI ADPCM 샘플 (PDX 뱅크 하나를 `MdxPdx`로) | `X68000Gain` 0.42 · `X68000DrumGain` 0.6 |
 | PC-98 (`pc98`) | YM2608 | FM 6 먼저 → SSG 3 (사각파 · 코어 엔벨로프) | 리듬 음원 키 비트, 악기 레벨 = 벨로시티 (0.75dB 칸) | `Pc98Gain` 0.42 |
 | 네오지오 (`neogeo`) | YM2610 | FM 4 먼저 → SSG 3 | ADPCM-A 6채널, 샘플 시작 · 끝은 256바이트 단위 | `NeoGeoGain` 0.42 |
+| 캡콤 CPS-1 (`cps1`) | YM2151 3.58MHz + OKIM6295 | FM 8 | OKI 4채널, 7.6kHz ADPCM (음높이 없음) | `Cps1Gain` 0.42 · `Cps1PcmGain` 0.8 |
+| 세가 System 16 (`sys16`) | YM2151 4MHz + 세가 PCM | FM 8 먼저 → PCM 7 (8비트 되풀이 파형, 속도 레지스터로 음높이) | PCM 6채널, 31.25kHz 8비트 (속도 255 = 0.4% 느림) | `Sys16Gain` 0.42 · `Sys16PcmGain` 1.0 |
 
 FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산자 표 (`MdVoices`). 크기 = 캐리어 TL에 감쇠 (0.75dB 칸), 엔벨로프는 칩이.
 
 ### 2.3 확인한 것
 
-- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2053 통과 (v3.0.4).
-- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08.
+- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2063 통과 (v3.0.6).
+- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08 · CPS-1 1.09 · System 16 1.05.
 - 인코더 왕복: OKI ADPCM → `MdxPdx` 풀이, ADPCM-A → 칩과 같은 풀이, 사인 감쇠파 최대 오차 400 안팎.
-- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 (기존 풍 0.07~0.69 사이).
-- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1 · C2 · C3에서 다시 확인).
+- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 · CPS-1 0.24 · System 16 0.20 (기존 풍 0.07~0.69 사이).
+- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1~C6마다 다시 확인).
 
 ### 2.4 아직 확인 못 한 것 · 알려진 제한
 
@@ -80,7 +84,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 | 단계 | 기종 (설정 값 안) | 칩 | 할 일 | 다시 쓰는 것 |
 |---|---|---|---|---|
 | C5 **끝 v3.0.5** | 캡콤 CPS-1 (`cps1`) | YM2151 3.579545MHz + OKIM6295 1MHz | FM 8 + OKI 4채널 드럼. OKI ROM = 구절 표 (구절마다 시작 · 끝 3바이트씩) + 4비트 ADPCM (7.6kHz), 명령 = 구절 번호 + 채널 · 감쇠 | `OpmLoadVoice` · `OpmKeyCode` · `EncodeOkiAdpcm` (OKI6295 단계 표가 같은지 먼저 확인) |
-| C6 | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
+| C6 **끝 v3.0.6** | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
 | C7 | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
 | C8 | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |
 | C9 | PSG 갈래 묶음 | AY × 3 (타이토 SJ) · SAA1099 (Game Blaster) · POKEY (아타리) · 남코 WSG (팩맨) · K005289 · MSM5232 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |

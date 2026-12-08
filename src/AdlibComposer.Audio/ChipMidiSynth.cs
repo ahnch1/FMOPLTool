@@ -30,6 +30,8 @@ public enum ChipSound
     NeoGeo,
     /// <summary>캡콤 CPS-1 (v3.0.5~): YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (7.6kHz ADPCM).</summary>
     Cps1,
+    /// <summary>세가 System 16 · Out Run (v3.0.6~): YM2151 4MHz FM 8음 + 세가 PCM 16채널 (8비트, 31.25kHz) — 멜로디 7음 (갈래 파형 되풀이) + 드럼 6음.</summary>
+    Sys16,
 }
 
 /// <summary>
@@ -213,6 +215,8 @@ public sealed partial class ChipMidiSynth
     public double NeoGeoGain { get; set; } = 0.42;
     public double Cps1Gain { get; set; } = 0.42;
     public double Cps1PcmGain { get; set; } = 0.8;
+    public double Sys16Gain { get; set; } = 0.42;
+    public double Sys16PcmGain { get; set; } = 1.0;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -239,6 +243,7 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.Pc98, "pc98", "PC-98", "PC-98 · YM2608 (OPNA) FM 6음 + SSG 3음 + 리듬 음원", "PC-98 (YM2608 OPNA)"),
         new StyleInfo(ChipSound.NeoGeo, "neogeo", "네오지오", "네오지오 · YM2610 (OPNB) FM 4음 + SSG 3음 + ADPCM-A 드럼", "Neo Geo (YM2610 + ADPCM-A)"),
         new StyleInfo(ChipSound.Cps1, "cps1", "캡콤 CPS-1", "CPS-1 · YM2151 (OPM) FM 8음 + OKIM6295 ADPCM 드럼", "Capcom CPS-1 (YM2151 + OKIM6295)"),
+        new StyleInfo(ChipSound.Sys16, "sys16", "세가 System 16", "System 16 · Out Run · YM2151 (OPM) FM 8음 + 세가 PCM 멜로디 7음 · 드럼", "Sega System 16 (YM2151 + SegaPCM)"),
     };
 
     private static StyleInfo Info(ChipSound s)

@@ -370,6 +370,155 @@ public sealed partial class ChipMidiSynth
         public override double Generate() { return rs.Next(); }
     }
 
+    // ================================================================ 남코 CUS30 (파형 RAM 8음) · C140 (PCM 24)
+
+    /// <summary>남코 CUS30 24kHz: 파형 RAM 16칸 중 0~8에 갈래 파형 (32칸 4비트), 음높이 = 20비트 주파수, 음량 4비트. 드럼은 못 침.</summary>
+    private sealed class Cus30Voices : PcmVoices
+    {
+        private readonly NamcoCus30 chip = new NamcoCus30(NamcoCus30.DefaultClock, Rate);
+
+        public override int Channels { get { return NamcoCus30.Voices; } }
+        public override bool Pitched { get { return true; } }
+
+        public override void Reset()
+        {
+            chip.Reset();
+            for (int w = 0; w < Waves.Length; w++)
+                for (int i = 0; i < 16; i++)
+                {
+                    int hi = Math.Max(0, Math.Min(15, (Waves[w][i * 2] + 128) * 15 / 255));
+                    int lo = Math.Max(0, Math.Min(15, (Waves[w][i * 2 + 1] + 128) * 15 / 255));
+                    chip.Write(0, w * 16 + i, (hi << 4) | lo);
+                }
+        }
+
+        private void Set(int ch, int wave, double hz, double level)
+        {
+            int r = 0x100 + ch * 8;
+            int f = Math.Max(1, Math.Min(0xFFFFF, (int)Math.Round(hz * 1048576 / NamcoCus30.DefaultClock)));
+            int vol = Math.Max(0, Math.Min(15, (int)Math.Round(level * 15)));
+            if (vol == 0 && level > 0.02) vol = 1;
+            chip.Write(0, r + 2, f >> 8); chip.Write(0, r + 3, f);
+            chip.Write(0, r + 1, (wave << 4) | (f >> 16));
+            chip.Write(0, r, vol); chip.Write(0, r + 4, vol);
+        }
+
+        private readonly int[] wave = new int[NamcoCus30.Voices];
+
+        public override void Play(int ch, int sample, double hz, double level)
+        {
+            if (sample < DrumSamples) return;
+            wave[ch] = sample - DrumSamples;
+            Set(ch, wave[ch], hz, level);
+        }
+
+        public override void Update(int ch, double hz, double level) { Set(ch, wave[ch], hz, level); }
+
+        public override void Stop(int ch) { chip.Write(0, 0x100 + ch * 8, 0); chip.Write(0, 0x104 + ch * 8, 0); }
+
+        public override double Generate() { chip.Generate(out int l, out int r); return (l + r) * 0.5; }
+    }
+
+    private static byte[] c140Rom;
+    /// <summary>샘플마다 [뱅크, 시작, 끝, 반복] (뱅크 안 16비트 자리).</summary>
+    private static int[][] c140Map;
+
+    /// <summary>C140 ROM: 8비트 선형 PCM, 샘플이 64KB 뱅크를 넘지 않게.</summary>
+    private static void BuildC140Rom(double chipRate)
+    {
+        var parts = SampleBank.Parts(chipRate, 64);
+        var rom = new System.Collections.Generic.List<byte>();
+        var map = new int[parts.Count][];
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int size = parts[i].Length + 1;
+            if ((rom.Count & 0xFFFF) + size > 0x10000) while ((rom.Count & 0xFFFF) != 0) rom.Add(0);
+            int at = rom.Count;
+            foreach (short v in parts[i]) rom.Add((byte)(sbyte)(v >> 8));
+            rom.Add(0);
+            map[i] = new[] { at >> 16, at & 0xFFFF, (at & 0xFFFF) + parts[i].Length, at & 0xFFFF };
+        }
+        c140Rom = rom.ToArray();
+        c140Map = map;
+    }
+
+    /// <summary>남코 C140 (System 2, 21.3kHz): 24채널 8비트, 음높이 = 16비트 주파수 (샘플마다 주파수 × 2 × 클럭 / 2^16칸).</summary>
+    private sealed class C140Voices : PcmVoices
+    {
+        private const double Clock = NamcoC140.DefaultClock;
+        private readonly NamcoC140 chip = new NamcoC140(Clock, Rate);
+        private readonly int[] cur = new int[NamcoC140.Voices];
+
+        public C140Voices()
+        {
+            if (c140Rom == null) BuildC140Rom(Clock);
+            chip.LoadRom(c140Rom, 0);
+        }
+
+        public override int Channels { get { return NamcoC140.Voices; } }
+        public override bool Pitched { get { return true; } }
+        public override void Reset() { chip.Reset(); for (int i = 0; i < cur.Length; i++) cur[i] = -1; }
+
+        /// <summary>칩 샘플 속도 (초당 ROM 바이트) → 주파수 레지스터.</summary>
+        private void Freq(int b, double bytesPerSecond)
+        {
+            int f = Math.Max(1, Math.Min(0xFFFF, (int)Math.Round(bytesPerSecond * 65536 / (2 * Clock))));
+            chip.Write(0, b + 2, f >> 8); chip.Write(0, b + 3, f);
+        }
+
+        private void Volume(int b, double level)
+        {
+            int v = Math.Max(0, Math.Min(255, (int)Math.Round(level * 255)));
+            chip.Write(0, b, v); chip.Write(0, b + 1, v);
+        }
+
+        public override void Play(int ch, int sample, double hz, double level)
+        {
+            int b = ch * 16;
+            int n = SampleBank.Index(sample, hz, Clock, 65535 * 2 / 65536.0, out int len);
+            var m = c140Map[n];
+            chip.Write(0, b + 5, 0);
+            Freq(b, len > 0 ? hz * len : Clock);
+            Volume(b, level);
+            chip.Write(0, b + 4, m[0]);
+            chip.Write(0, b + 6, m[1] >> 8); chip.Write(0, b + 7, m[1]);
+            chip.Write(0, b + 8, m[2] >> 8); chip.Write(0, b + 9, m[2]);
+            chip.Write(0, b + 10, m[3] >> 8); chip.Write(0, b + 11, m[3]);
+            chip.Write(0, b + 5, 0x80 | (len > 0 ? 0x10 : 0));
+            cur[ch] = n;
+        }
+
+        public override void Update(int ch, double hz, double level)
+        {
+            int b = ch * 16;
+            int len = cur[ch] < 0 ? 0 : SampleBank.LengthOf(cur[ch]);
+            if (len > 0) Freq(b, hz * len);
+            Volume(b, level);
+        }
+
+        public override void Stop(int ch) { chip.Write(0, ch * 16 + 5, 0); cur[ch] = -1; }
+
+        public override double Generate() { chip.Generate(out int l, out int r); return (l + r) * 0.5; }
+    }
+
+    /// <summary>두 칩을 한 줄 음 칸으로: 앞 count칸 = 첫 칩 (멜로디), 뒤 = 둘째 칩 (드럼). 둘째 칩 크기 = gain2배.</summary>
+    private sealed class SplitVoices : PcmVoices
+    {
+        private readonly PcmVoices a, b;
+        private readonly int count;
+        private readonly double gain2;
+
+        public SplitVoices(PcmVoices first, int count, PcmVoices second, double gain2) { a = first; b = second; this.count = count; this.gain2 = gain2; }
+
+        public override int Channels { get { return count + b.Channels; } }
+        public override bool Pitched { get { return a.Pitched; } }
+        public override void Reset() { a.Reset(); b.Reset(); }
+        public override void Play(int ch, int sample, double hz, double level) { if (ch < count) a.Play(ch, sample, hz, level); else b.Play(ch - count, sample, hz, level); }
+        public override void Update(int ch, double hz, double level) { if (ch < count) a.Update(ch, hz, level); else b.Update(ch - count, hz, level); }
+        public override void Stop(int ch) { if (ch < count) a.Stop(ch); else b.Stop(ch - count); }
+        public override double Generate() { return a.Generate() + b.Generate() * gain2; }
+    }
+
     // ================================================================ YM2151 + PCM 보드
 
     /// <summary>

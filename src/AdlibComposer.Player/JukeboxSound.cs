@@ -13,7 +13,7 @@ namespace AdlibComposer.Player;
 public sealed partial class JukeboxSession
 {
     /// <summary>8-bit 칩 소리 풍 (Windows와 같은 순서).</summary>
-    public static readonly ChipSound[] ChipStyles = { ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Pce, ChipSound.Nes, ChipSound.MegaDrive, ChipSound.GameBoy, ChipSound.Snes, ChipSound.X68000, ChipSound.Pc98, ChipSound.NeoGeo, ChipSound.Cps1, ChipSound.Sys16, ChipSound.Konami };
+    public static readonly ChipSound[] ChipStyles = { ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Pce, ChipSound.Nes, ChipSound.MegaDrive, ChipSound.GameBoy, ChipSound.Snes, ChipSound.X68000, ChipSound.Pc98, ChipSound.NeoGeo, ChipSound.Cps1, ChipSound.Sys16, ChipSound.Konami, ChipSound.Namco };
 
     private MidiSong chipSong;
     private Song chipSongSource;

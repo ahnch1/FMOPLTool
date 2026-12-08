@@ -34,6 +34,8 @@ public enum ChipSound
     Sys16,
     /// <summary>코나미 Xexex · GX 계열 (v3.0.7~): YM2151 4MHz FM 8음 + K054539 8채널 (16비트, 48kHz) — 멜로디 4음 (갈래 파형 되풀이) + 드럼 4음.</summary>
     Konami,
+    /// <summary>남코 System 1 · 2 (v3.0.8~): YM2151 3.58MHz FM 8음 + CUS30 파형 8음 (멜로디) + C140 PCM 드럼 6음.</summary>
+    Namco,
 }
 
 /// <summary>
@@ -62,7 +64,7 @@ public sealed partial class ChipMidiSynth
     public const int PsgToneVoices = PsgToneChips * PsgEmulator.Channels;
     public const int DrumVoices = PsgEmulator.Channels;
     /// <summary>풍마다 멜로디 음 수 중 가장 큰 것 (음 표 크기).</summary>
-    public const int MaxTones = 15;
+    public const int MaxTones = 24;
     public const int FmPacVoices = 15, PceVoices = 12, NesVoices = 6, MegaDriveVoices = 12, GameBoyVoices = 6, SnesVoices = 13, X68000Voices = 8;
     /// <summary>드럼 음 수 표 크기 (PC엔진 · X68000 4, 네오지오 ADPCM-A 6을 위해 넉넉히).</summary>
     private const int MaxDrums = 8;
@@ -221,6 +223,9 @@ public sealed partial class ChipMidiSynth
     public double Sys16PcmGain { get; set; } = 1.0;
     public double KonamiGain { get; set; } = 0.42;
     public double KonamiPcmGain { get; set; } = 1.4;
+    public double NamcoGain { get; set; } = 0.42;
+    public double NamcoPcmGain { get; set; } = 2.4;
+    public double NamcoDrumGain { get; set; } = 0.65;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -249,6 +254,7 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.Cps1, "cps1", "캡콤 CPS-1", "CPS-1 · YM2151 (OPM) FM 8음 + OKIM6295 ADPCM 드럼", "Capcom CPS-1 (YM2151 + OKIM6295)"),
         new StyleInfo(ChipSound.Sys16, "sys16", "세가 System 16", "System 16 · Out Run · YM2151 (OPM) FM 8음 + 세가 PCM 멜로디 7음 · 드럼", "Sega System 16 (YM2151 + SegaPCM)"),
         new StyleInfo(ChipSound.Konami, "konami", "코나미 GX", "Xexex · GX 계열 · YM2151 (OPM) FM 8음 + K054539 PCM 멜로디 4음 · 드럼 4음", "Konami GX (YM2151 + K054539)"),
+        new StyleInfo(ChipSound.Namco, "namco", "남코 System 1 · 2", "System 1 · 2 · YM2151 (OPM) FM 8음 + CUS30 파형 메모리 8음 + C140 PCM 드럼", "Namco System 1/2 (YM2151 + CUS30 + C140)"),
     };
 
     private static StyleInfo Info(ChipSound s)

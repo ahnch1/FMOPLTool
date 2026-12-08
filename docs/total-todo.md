@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.42** (`Directory.Build.props`).
-- hoot 재생 안 됨: **402** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42).
-- **다음 할 일: P3 다음 칩** — YMZ280B · X1-010 (케이브 · 세타, 메인 68000 프로그램을 돌림) · YMF278B · YM2608 아케이드 · VLM5030 · K005289 … (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) 끝.
+- 마지막 버전: **v2.5.43** (`Directory.Build.props`).
+- hoot 재생 안 됨: **395** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43).
+- **다음 할 일: P3 다음 칩** — X1-010 (세타 계열, 메인 68000 프로그램 + hoot 패치) · YMF278B · YM2608 아케이드 · VLM5030 · K005289 … (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-d1 — YMZ280B · 케이브 · Battle Bakraid (v2.5.43) 끝
+- `Chips/Ymz280b.cs`: MAME ymz280b.cpp (BSD-3)를 옮김. 8음, 형식 1 = 4비트 ADPCM · 2 = 8비트 · 3 = 16비트 PCM, 시작 · 되풀이 시작 · 되풀이 끝 · 멈춤 주소 (니블 단위), 되풀이 (ADPCM은 첫 되풀이 시작의 신호 · 걸음을 기억), 멈춤에 닿으면 끄고 상태 비트 → IRQ (FEh 마스크 · FFh bit4), FFh bit7 = 키 온 켜기. 내부 표본율 = 클럭 / 192, 음마다 (fnum + 1) / 512 걸음으로 표본을 뽑아 앞 · 뒤 선형 보간, 끝난 음은 15/16씩 0으로 (MAME 램프). 상태 읽기 = 지움.
+- `HootCave.cs` — 케이브 (driver cave): MAME atlus/cave.cpp 보드엔 사운드 CPU가 없다 → 메인 68000 16MHz 게임 프로그램을 돌림. hoot.exe 케이브 클래스 (형식 비교 순서 = 게임 번호, 게임별 switch 표)의 ROM 패치를 그대로 옮김: 본 고리 자리에 `lea $7F0000,a6; move #$2000,sr; 고리: tst.w (a6); bne; clr.w (a6); bra` + 코드 `move.w 4(a6),d0` → 게임의 소리 함수 (ddonpach는 깃발 둘: 7F0000h BGM · 7F0002h 효과음). gaia는 29CAh = RTS도. 우편함 깃발은 읽으면 0. 68000 clr.w는 읽고 쓰므로 (깃발이 tst와 clr 사이에 오면 지워짐) 요청은 CPU가 고리의 tst.w에 올 때 넣는다. 지도 (게임별, hoot와 같음): RAM 100000h (guwange 200000h · korokoro 300000h · crusherm 340000h), YMZ280B 300000h (guwange 800000h · korokoro · crusherm 240000h), IRQ 원인 800000h (guwange 300000h · uopoko 600000h · korokoro 1C0000h · crusherm 300000h; +4를 읽으면 수직 귀선 IRQ 지움), 나머지 읽기 FFFFh. 수직 귀선 = 15625 / 271.5 Hz, IRQ 레벨 1 (korokoro · crusherm 2), YMZ280B IRQ도 같은 줄. ROM = LOAD16_BYTE 둘 또는 낱말 바이트 바꿈 하나 (korokoro · crusherm). YMZ280B 16.9344MHz (gaia 16MHz).
+- Battle Bakraid (driver eighting, MAME toaplan/raizing_batrider.cpp): Z80 5.333MHz, ROM 0~BFFFh, RAM C000h~, 포트 48h · 4Ah = 래치 (NMI 처리기가 (래치0, 래치1) 쌍을 C080h 큐에 넣음), 46h = NMI 지움, 80h · 81h = YMZ280B, IRQ 444Hz (RST 38h = 박자 셈). 곡 요청 = (1, 곡 코드) + NMI.
+- 섞기: YMZ280B 내부 표본을 44.1kHz 구간마다 평균, pcm_mix / 100h (bbakraid 80h).
+- SelfTest `hootymz`: 칩 (8비트 사인 441Hz · fnum 127 · 16비트 · 팬 1 · ADPCM 끝 IRQ) + ddonpachj · gaia · korokoro · bbakraid 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_TRACE · HOOT_WAV · HOOT_WAIT · HOOT_SECONDS).
+- 곡마다 (HOOT_SONGS, 6초): gaia 21 · korokoro 2 · crusherm 1 · uopoko 14 모두, guwange 141 / 142, bbakraid 17 / 18, ddonpach 160 / 256 (range 0~FFFh를 256까지 — 빈 코드). 402 → 395. `HootArchive.Mark` → `83`.
 
 ### p3-c — MultiPCM · 세가 Model 1 사운드 보드 · System Multi 32 (v2.5.42) 끝
 - `Chips/MultiPcm.cs`: MAME multipcm.cpp + gew.cpp (BSD-3)를 옮김. 28슬롯 (슬롯 번호 0~31 중 7 · 15 · 23 · 31 없음), 악기 머리 12바이트 (시작 · 형식 bit22 = 12비트 · 되풀이 · 끝 · LFO · 엔벨로프), 앞 · 뒤 표본 선형 보간, 엔벨로프 4단 (키 비율), LFO, 총 레벨 보간, 팬 16단계 (8 = 끔, 7 · 9 = 한쪽 끔). 표본율 = 클럭 / 224 (10MHz → 44.64kHz). 표본 읽기는 `ReadByte` (보드가 뱅크).

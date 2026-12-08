@@ -94,6 +94,8 @@ public sealed partial class ChipMidiSynth
             case ChipSound.Saa: return new SaaBackend(this);
             case ChipSound.Pokey: return new PokeyBackend(this);
             case ChipSound.Taito: return new TaitoBackend(this);
+            case ChipSound.Cps2: return new OpmPcmBackend(this, 0, new QSoundVoices(), 12, 4, () => Cps2Gain, () => 1.0, 0.6);
+            case ChipSound.Opl4: return new OpmPcmBackend(this, 0, new Opl4Voices(), 18, 6, () => Opl4Gain, () => 1.0);
             default: return new PsgSccBackend(this);
         }
     }

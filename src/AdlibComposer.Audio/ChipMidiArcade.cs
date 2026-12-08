@@ -519,6 +519,190 @@ public sealed partial class ChipMidiSynth
         public override double Generate() { return a.Generate() + b.Generate() * gain2; }
     }
 
+    // ================================================================ 캡콤 QSound (CPS-2)
+
+    private static byte[] qsoundRom;
+    /// <summary>샘플마다 [뱅크, 시작, 끝 (마지막 다음), 되풀이 길이 (0 = 한 번)].</summary>
+    private static int[][] qsoundMap;
+
+    /// <summary>QSound ROM: 8비트 부호 있는 PCM, 샘플이 64KB 뱅크를 넘지 않게.</summary>
+    private static void BuildQSoundRom(double chipRate)
+    {
+        var parts = SampleBank.Parts(chipRate, 64);
+        var rom = new System.Collections.Generic.List<byte>();
+        var map = new int[parts.Count][];
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int size = parts[i].Length + 1;
+            if ((rom.Count & 0xFFFF) + size > 0x10000) while ((rom.Count & 0xFFFF) != 0) rom.Add(0);
+            int at = rom.Count;
+            foreach (short v in parts[i]) rom.Add((byte)(sbyte)(v >> 8));
+            rom.Add(0);
+            map[i] = new[] { at >> 16, at & 0xFFFF, (at & 0xFFFF) + parts[i].Length, i < DrumSamples ? 0 : parts[i].Length };
+        }
+        qsoundRom = rom.ToArray();
+        qsoundMap = map;
+    }
+
+    /// <summary>QSound 4MHz (HLE, 24.1kHz): 16채널 8비트, 음높이 = 16비트 속도 (1000h = 칩 샘플마다 한 칸), 크기 = 16비트 음량.</summary>
+    private sealed class QSoundVoices : PcmVoices
+    {
+        private const double Clock = QSound.StandardClock;
+        private const double ChipRate = Clock / 166;
+        private readonly QSound chip = new QSound(Clock, Rate);
+        private readonly int[] cur = new int[16];
+
+        public QSoundVoices()
+        {
+            if (qsoundRom == null) BuildQSoundRom(ChipRate);
+            chip.LoadRom(qsoundRom, 0);
+        }
+
+        public override int Channels { get { return 16; } }
+        public override bool Pitched { get { return true; } }
+
+        public override void Reset()
+        {
+            chip.Reset();
+            for (int ch = 0; ch < 16; ch++) { chip.Write(0, ch * 8 + 6, 0); chip.Write(0, 0x80 + ch, 0x20); cur[ch] = -1; }
+        }
+
+        private void Freq(int ch, double ratio) { chip.Write(0, ch * 8 + 2, Math.Max(1, Math.Min(0xFFFF, (int)Math.Round(ratio * 0x1000)))); }
+        private static int Vol(double level) { return Math.Max(1, Math.Min(0x2000, (int)Math.Round(level * 0x2000))); }
+
+        public override void Play(int ch, int sample, double hz, double level)
+        {
+            int n = SampleBank.Index(sample, hz, ChipRate, 1.0, out int len);
+            var m = qsoundMap[n];
+            int r = ch * 8;
+            chip.Write(0, r + 6, 0);
+            chip.Write(0, ((ch + 15) & 15) * 8, m[0]);   // 뱅크는 앞 채널 레지스터 0에 (칩 버릇)
+            chip.Write(0, r + 1, m[1]);
+            chip.Write(0, r + 5, m[2]);
+            chip.Write(0, r + 4, m[3]);
+            Freq(ch, len > 0 ? hz * len / ChipRate : 1.0);
+            chip.Write(0, r + 6, Vol(level));
+            cur[ch] = n;
+        }
+
+        public override void Update(int ch, double hz, double level)
+        {
+            int len = cur[ch] < 0 ? 0 : SampleBank.LengthOf(cur[ch]);
+            if (len > 0) Freq(ch, hz * len / ChipRate);
+            chip.Write(0, ch * 8 + 6, Vol(level));
+        }
+
+        public override void Stop(int ch) { chip.Write(0, ch * 8 + 6, 0); cur[ch] = -1; }
+
+        public override double Generate() { chip.Generate(out int l, out int r); return (l + r) * 0.5; }
+    }
+
+    // ================================================================ 야마하 YMF278B (OPL4) 웨이브테이블 PCM
+
+    private static byte[] opl4Mem;
+
+    /// <summary>
+    /// OPL4 메모리: 머리 12바이트 × 샘플 수, 다음에 16비트 (큰 끝) PCM. 드럼은 끝에 빈 64칸을 붙여 거기를 되풀이 (칩은 늘 되풀이).
+    /// 엔벨로프는 머리에: AR 15 · DR 0 (그대로 유지), 키를 놓으면 RR 9.
+    /// </summary>
+    private static void BuildOpl4Mem(double rate)
+    {
+        var parts = SampleBank.Parts(rate, 64);
+        int count = parts.Count;
+        var mem = new System.Collections.Generic.List<byte>(new byte[count * 12]);
+        while ((mem.Count & 0xFF) != 0) mem.Add(0);
+        for (int i = 0; i < count; i++)
+        {
+            bool drum = i < DrumSamples;
+            int len = parts[i].Length, start = mem.Count;
+            foreach (short v in parts[i]) { mem.Add((byte)(v >> 8)); mem.Add((byte)v); }
+            int loop = drum ? len : 0, end = drum ? len + 64 : len;
+            if (drum) for (int k = 0; k < 64 * 2; k++) mem.Add(0);
+            int h = i * 12, endField = (0x10000 - end) & 0xFFFF;
+            mem[h] = (byte)(0x80 | ((start >> 16) & 0x3F));   // 형식 2 = 16비트
+            mem[h + 1] = (byte)(start >> 8); mem[h + 2] = (byte)start;
+            mem[h + 3] = (byte)(loop >> 8); mem[h + 4] = (byte)loop;
+            mem[h + 5] = (byte)(endField >> 8); mem[h + 6] = (byte)endField;
+            mem[h + 7] = 0;                // LFO · VIB 없음
+            mem[h + 8] = 0xF0;             // AR 15 · DR 0
+            mem[h + 9] = 0x00;             // SL 0 · SR 0
+            mem[h + 10] = 0x09;            // RC 0 · RR 9
+            mem[h + 11] = 0;               // AM 없음
+        }
+        opl4Mem = mem.ToArray();
+    }
+
+    /// <summary>
+    /// OPL4 PCM 33.8688MHz (44.1kHz): 24채널 16비트, 음높이 = 옥타브 + 10비트 F-수 (비 = (1024 + F) / 2048 × 2^옥타브), 크기 = TL (0.375dB 칸).
+    /// 같은 채널을 다시 칠 때 칩이 키 놓음을 본 다음 (한 샘플 뒤) 키를 누른다 — 그래야 엔벨로프 · 자리가 처음부터.
+    /// </summary>
+    private sealed class Opl4Voices : PcmVoices
+    {
+        private readonly Ymf278bPcm chip = new Ymf278bPcm(33868800);
+        private readonly int[] cur = new int[Ymf278bPcm.Channels];
+        private readonly bool[] pending = new bool[Ymf278bPcm.Channels];
+        private readonly double rate;
+
+        public Opl4Voices()
+        {
+            rate = chip.SampleRate;
+            if (opl4Mem == null) BuildOpl4Mem(rate);
+            var mem = opl4Mem;
+            chip.ReadByte = a => a < mem.Length ? mem[a] : (byte)0;
+        }
+
+        public override int Channels { get { return Ymf278bPcm.Channels; } }
+        public override bool Pitched { get { return true; } }
+
+        public override void Reset()
+        {
+            for (int c = 0; c < Ymf278bPcm.Channels; c++) { chip.Write(0x68 + c, 0); cur[c] = -1; pending[c] = false; }
+            chip.Write(0xF9, 0);
+        }
+
+        private void Pitch(int c, double ratio, int wave)
+        {
+            int oct = Math.Max(-7, Math.Min(7, (int)Math.Floor(Math.Log(ratio, 2)) + 1));
+            int f = Math.Max(0, Math.Min(1023, (int)Math.Round(ratio / Math.Pow(2, oct) * 2048 - 1024)));
+            chip.Write(0x20 + c, ((f & 0x7F) << 1) | ((wave >> 8) & 1));
+            chip.Write(0x38 + c, ((oct & 15) << 4) | (f >> 7));
+        }
+
+        private void Volume(int c, double level)
+        {
+            int tl = Math.Max(0, Math.Min(127, (int)Math.Round(AttDb(level) / 0.375)));
+            chip.Write(0x50 + c, tl << 1);
+        }
+
+        public override void Play(int c, int sample, double hz, double level)
+        {
+            int n = SampleBank.Index(sample, hz, rate, 1.0, out int len);
+            chip.Write(0x68 + c, 0);
+            Pitch(c, len > 0 ? hz * len / rate : 1.0, n);
+            chip.Write(0x08 + c, n & 0xFF);
+            Volume(c, level);
+            pending[c] = true;
+            cur[c] = n;
+        }
+
+        public override void Update(int c, double hz, double level)
+        {
+            int len = cur[c] < 0 ? 0 : SampleBank.LengthOf(cur[c]);
+            if (len > 0) Pitch(c, hz * len / rate, cur[c]);
+            Volume(c, level);
+        }
+
+        public override void Stop(int c) { chip.Write(0x68 + c, 0); pending[c] = false; cur[c] = -1; }
+
+        public override double Generate()
+        {
+            chip.Step(out int l, out int r, out _, out _);
+            for (int c = 0; c < pending.Length; c++)
+                if (pending[c]) { pending[c] = false; chip.Write(0x68 + c, 0x80); }
+            return (l + r) * 0.5;
+        }
+    }
+
     // ================================================================ YM2151 + PCM 보드
 
     /// <summary>
@@ -532,15 +716,21 @@ public sealed partial class ChipMidiSynth
         private readonly Resampler rs;
         private readonly PcmVoices pcm;
         private readonly int melody, drumCount;
+        /// <summary>FM 음 수: 8, OPM이 없으면 (PCM만인 보드) 0.</summary>
+        private readonly int fm;
         private readonly Func<double> fmGain, pcmGain;
+        private readonly double drumLevel;
 
+        /// <param name="opmClock">YM2151 클럭, 0이면 FM 없음 (PCM만인 보드).</param>
         /// <param name="melodyVoices">PCM 칩에서 멜로디로 쓸 채널 수 (앞쪽).</param>
         /// <param name="drumVoices">드럼으로 쓸 채널 수 (멜로디 뒤).</param>
-        public OpmPcmBackend(ChipMidiSynth s, double opmClock, PcmVoices pcm, int melodyVoices, int drumVoices, Func<double> fmGain, Func<double> pcmGain) : base(s)
+        /// <param name="drumLevel">드럼 크기 배율 (멜로디와 같은 칩이라 따로 맞출 때).</param>
+        public OpmPcmBackend(ChipMidiSynth s, double opmClock, PcmVoices pcm, int melodyVoices, int drumVoices, Func<double> fmGain, Func<double> pcmGain, double drumLevel = 1.0) : base(s)
         {
+            this.drumLevel = drumLevel;
             clock = opmClock;
-            opm = new Ym2151(opmClock);
-            rs = new Resampler(opm, opm.NativeRate);
+            fm = opmClock > 0 ? 8 : 0;
+            if (fm > 0) { opm = new Ym2151(opmClock); rs = new Resampler(opm, opm.NativeRate); }
             this.pcm = pcm;
             melody = pcm.Pitched ? melodyVoices : 0;
             drumCount = drumVoices;
@@ -548,28 +738,26 @@ public sealed partial class ChipMidiSynth
             if (melody + drumCount > pcm.Channels) throw new ArgumentException("PCM 채널이 모자람");
         }
 
-        public override int ToneCount { get { return 8 + melody; } }
+        public override int ToneCount { get { return fm + melody; } }
         public override int DrumCount { get { return drumCount; } }
-        public override bool Preferred(int v, int family) { return v < 8; }
+        public override bool Preferred(int v, int family) { return fm == 0 || v < fm; }
 
         public override void Reset()
         {
-            opm.Reset();
-            rs.Clear();
-            OpmInit(opm);
+            if (fm > 0) { opm.Reset(); rs.Clear(); OpmInit(opm); }
             pcm.Reset();
         }
 
         public override void NoteOn(int v, int wave, int family)
         {
-            if (v < 8) OpmNoteOn(opm, v, ref Tones[v], family);
+            if (v < fm) OpmNoteOn(opm, v, ref Tones[v], family);
         }
 
         public override void WriteTone(int v, bool force)
         {
-            if (v < 8) { S.OpmWriteTone(opm, v, clock, ref Tones[v], force); return; }
+            if (v < fm) { S.OpmWriteTone(opm, v, clock, ref Tones[v], force); return; }
             ref var t = ref Tones[v];
-            int ch = v - 8;
+            int ch = v - fm;
             if (!t.Active)
             {
                 if (force || t.LastVol != 0) pcm.Stop(ch);
@@ -585,7 +773,7 @@ public sealed partial class ChipMidiSynth
         public override void Drum(int v, DrumKind k, double env, double level, double basePitch, double tonePitch, int noise, int frame)
         {
             if (frame != 0) return;
-            pcm.Play(melody + v, DrumSample(k, basePitch), 0, level);
+            pcm.Play(melody + v, DrumSample(k, basePitch), 0, level * drumLevel);
         }
 
         public override void DrumSilence(int v) { pcm.Stop(melody + v); }
@@ -593,7 +781,7 @@ public sealed partial class ChipMidiSynth
 
         public override double Generate()
         {
-            double s = rs.Next() * fmGain();
+            double s = fm > 0 ? rs.Next() * fmGain() : 0;
             s += pcm.Generate() * fmGain() * pcmGain();
             return s;
         }

@@ -28,4 +28,5 @@
 | C7 | 3.0.7 끝 | 코나미 GX (YM2151 4MHz + K054539: 멜로디 4 · 드럼 4, 16비트 되풀이 파형) |
 | C8 | 3.0.8 끝 | 남코 System 1 · 2 (YM2151 + CUS30 파형 8 + C140 드럼 6, `SplitVoices`), `MaxTones` 24 |
 | C9 | 3.0.9 끝 | PSG 갈래: 게임 블래스터 (SAA1099 × 2) · 아타리 POKEY × 2 · 타이토 MSM5232 + AY (`ChipMidiPsgFamily.cs`) |
-| C10 | — | PCM 웨이브테이블 — [PlayerRework.md](PlayerRework.md) 3절 |
+| C10 | 3.0.10 끝 | PCM 웨이브테이블: 캡콤 CPS-2 (QSound) · 야마하 OPL4 (YMF278B PCM), FM 없는 보드 (`OpmPcmBackend` OPM 클럭 0) |
+| C11~ | — | UI 묶기 · 게임 음색 뽑기 · 듣고 다듬기 — [PlayerRework.md](PlayerRework.md) 3절 |

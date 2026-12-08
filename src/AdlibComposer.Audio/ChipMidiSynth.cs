@@ -42,6 +42,10 @@ public enum ChipSound
     Pokey,
     /// <summary>타이토 (v3.0.9~): MSM5232 8음 (오르간 발, 칩 엔벨로프) + AY 드럼 3음.</summary>
     Taito,
+    /// <summary>캡콤 CPS-2 (v3.0.10~): QSound 16채널 (8비트 PCM) — 멜로디 12음 (갈래 파형 되풀이) + 드럼 4음. FM 없음.</summary>
+    Cps2,
+    /// <summary>야마하 OPL4 웨이브테이블 (v3.0.10~, MSX MoonSound 등): YMF278B PCM 24채널 (16비트) — 멜로디 18음 + 드럼 6음.</summary>
+    Opl4,
 }
 
 /// <summary>
@@ -235,6 +239,8 @@ public sealed partial class ChipMidiSynth
     public double SaaGain { get; set; } = 3.1;
     public double PokeyGain { get; set; } = 1.9;
     public double TaitoGain { get; set; } = 0.96;
+    public double Cps2Gain { get; set; } = 0.5;
+    public double Opl4Gain { get; set; } = 0.83;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -267,6 +273,8 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.Saa, "saa", "게임 블래스터", "Game Blaster · SAA1099 둘: 사각파 9음 + 노이즈 드럼", "Game Blaster (SAA1099 x2)"),
         new StyleInfo(ChipSound.Pokey, "pokey", "아타리 POKEY", "아타리 8비트 스테레오 · POKEY 둘: 16비트 순음 3음 + 드럼 2음", "Atari POKEY (stereo)"),
         new StyleInfo(ChipSound.Taito, "taito", "타이토 MSM5232", "타이토 보드 · MSM5232 오르간 8음 + AY 드럼", "Taito (MSM5232 + AY)"),
+        new StyleInfo(ChipSound.Cps2, "cps2", "캡콤 CPS-2", "CPS-2 · QSound PCM 16채널: 멜로디 12음 + 드럼 4음", "Capcom CPS-2 (QSound)"),
+        new StyleInfo(ChipSound.Opl4, "opl4", "야마하 OPL4", "OPL4 (MoonSound) · YMF278B 웨이브테이블 PCM 24채널: 멜로디 18음 + 드럼 6음", "Yamaha OPL4 wavetable (YMF278B)"),
     };
 
     private static StyleInfo Info(ChipSound s)

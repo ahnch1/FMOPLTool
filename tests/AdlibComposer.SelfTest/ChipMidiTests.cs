@@ -196,9 +196,9 @@ public static class ChipMidiTests
         var chord = Song(chordEv.ToArray());
         var p0 = With(ChipSound.PsgScc, chord);
         Measure(p0, Rate / 10, Rate / 2, out double refRms, out _);
-        var many = new MidiEvent[17];
+        var many = new MidiEvent[ChipMidiSynth.MaxTones + 1];   // 가장 큰 풍 (OPL4 18음)보다 많이
         many[0] = Ev(0, 0xC0, 16);
-        for (int i = 0; i < 16; i++) many[i + 1] = Ev(0, 0x90, 40 + i * 3, 100);
+        for (int i = 0; i < ChipMidiSynth.MaxTones; i++) many[i + 1] = Ev(0, 0x90, 40 + i * 3, 100);
         var kit = Song(Ev(0, 0x99, 36, 120), Ev(0, 0x99, 38, 120), Ev(0, 0x99, 42, 120));
 
         var styleList = new System.Collections.Generic.List<(ChipSound, int, int)> { (ChipSound.FmPac, 73, ChipMidiSynth.FmPacVoices), (ChipSound.Pce, 32, ChipMidiSynth.PceVoices), (ChipSound.Nes, 32, ChipMidiSynth.NesVoices), (ChipSound.MegaDrive, 73, ChipMidiSynth.MegaDriveVoices), (ChipSound.GameBoy, 32, ChipMidiSynth.GameBoyVoices), (ChipSound.Snes, 73, ChipMidiSynth.SnesVoices), (ChipSound.X68000, 73, ChipMidiSynth.X68000Voices), (ChipSound.Pc98, 73, ChipMidiSynth.Pc98Voices), (ChipSound.NeoGeo, 73, ChipMidiSynth.NeoGeoVoices) };

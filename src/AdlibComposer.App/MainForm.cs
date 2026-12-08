@@ -91,13 +91,15 @@ internal sealed class MainForm : Form
             return v == null ? "" : v.Major + "." + v.Minor + "." + v.Build;
         }
     }
+    /// <summary>제목 표시줄 앞머리: 프로그램 이름 + 버전 (v3.0.0~).</summary>
+    public static string AppTitle { get { return "FMOPL Tool v" + VersionText; } }
     private bool wasPlaying;
 
     public MainForm()
     {
         ApplyOplCore();
         VoiceColors.Set(settings.VoiceColors);
-        Text = "FMOPL Tool";
+        Text = AppTitle;
         AppIcon.Apply(this);
         ClientSize = new Size(1280, 820);
         MinimumSize = new Size(1000, 640);
@@ -907,13 +909,13 @@ internal sealed class MainForm : Form
             int b = (c % Math.Max(1, s.MeasureTicks)) / Math.Max(1, s.TickBeat) + 1;
             int t = c % Math.Max(1, s.TickBeat);
             statusSong.Text += "   cursor " + m + ":" + b + ":" + t;
-            Text = "FMOPL Tool - Composer - " + songName;
+            Text = AppTitle + " - Composer - " + songName;
         }
         else if (instrumentMode)
         {
-            Text = "FMOPL Tool - Instrument Maker - " + bankName + (instrument.Current != null ? " [" + instrument.Current.Name + "]" : "");
+            Text = AppTitle + " - Instrument Maker - " + bankName + (instrument.Current != null ? " [" + instrument.Current.Name + "]" : "");
         }
-        else Text = "FMOPL Tool - " + (page == AppPage.Orgel ? "Orgel Note" : page.ToString());
+        else Text = AppTitle + " - " + (page == AppPage.Orgel ? "Orgel Note" : page.ToString());
         composer.RefreshLabels();
     }
 

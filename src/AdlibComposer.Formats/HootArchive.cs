@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot85";
+    private const string Mark = ".fmopl_hoot86";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -124,7 +124,8 @@ public static class HootArchive
                 || t == "053260" || t == "glfgreat"   // Z80 + YM2151 + K053260 (HootKonami53260, glfgreat v2.5.20)
                 || t == "054539" || t == "054539x2" || t == "dadandan" || t == "gaiapolis" || t == "polycomm" || t == "prmrsocr"   // Z80 + (YM2151) + K054539 × 1~2 (HootKonami54539, 뒤 넷 v2.5.19)
                 || t == "systemgx"                                                                         // 68000 + K054539 × 2 (HootKonamiGx)
-                || t == "hornet" || t == "gticlub";                                                         // 68000 + RF5C400 (HootKonamiHornet, v2.5.41~)
+                || t == "hornet" || t == "gticlub"                                                          // 68000 + RF5C400 (HootKonamiHornet, v2.5.41~)
+                || t == "rocknrage" || t == "ddribble";                                                     // 6809 + YM2151 / YM2203 + VLM5030 (HootKonamiVlm, v2.5.46~)
             case "videosystem": return t == "turbofrc" || t == "aerofgt" || t == "welltris" || t == "fromanc2"
                 || t == "fromanc4" || t == "taotaido" || t == "f1gp" || t == "pipedrm" || t == "inufuku"    // v2.5.16 (HootYm2610Board)                                 // Z80 + YM2610 (HootYm2610Board)
                 || t == "hatris" || t == "tail2nos";                                                     // Z80 + YM2608 (HootYm2610Board, v2.5.45~)

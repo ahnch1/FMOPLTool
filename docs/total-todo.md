@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.45** (`Directory.Build.props`).
-- hoot 재생 안 됨: **383** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45).
-- **다음 할 일: P3 다음 칩 (p3-e2~)** — VLM5030 (코나미 음성) · K005289 (gx400) · YMF278B (fuuki) · ES5505 정리 (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) · YM2608 아케이드 (p3-e1) 끝.
+- 마지막 버전: **v2.5.46** (`Directory.Build.props`).
+- hoot 재생 안 됨: **381** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46).
+- **다음 할 일: P3 다음 칩 (p3-e3~)** — K005289 (gx400) · YMF278B (fuuki) · ES5505 정리 (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) · YM2608 아케이드 (p3-e1) · VLM5030 (p3-e2) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,16 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-e2 — VLM5030 · 코나미 Rock'n Rage · Double Dribble (v2.5.46) 끝
+- `Chips/Vlm5030.cs`: MAME vlm5030.cpp (BSD-3, Tatsuyuki Satoh) + tms5110r.hxx `vlm5030_coeff` (디캡 계수표)를 옮김. 핀 RST (H→L = 매개변수: 2400 · 4800 · 9600bps 보간, 빠르기 8단, 피치 ±8) · ST (L→H = BSY 켬, H→L = 시작: 간접 = ROM 표 [래치 & FEh + (래치 & 1) << 8], VCU = 직접 주소) · BSY. 프레임 6바이트 (피치 5 · 에너지 5 · K1~K10 6 · 5 · 4 · 4 · 3 × 6비트), 첫 바이트 bit0 = 조용 / 끝. 유성 = 피치마다 펄스, 무성 = 잡음, 10차 격자 필터 / 512. 표본율 = 클럭 / 440.
+- `HootKonamiVlm.cs` (스스로 도는 칩, 44.1kHz로 보간해 섞음):
+  - Rock'n Rage (MAME konami/rockrage.cpp): MC6809E 1.5MHz, VLM 데이터 2000h · 바쁨 3000h · 핀 4000h (bit1 RST · bit0 ST), 래치 5000h (IRQ, 읽으면 내림), YM2151 6000h (IRQ 선 없음 — 프로그램이 상태 bit1 = 타이머 B를 돌려 봄), RAM 7000h. 곡 코드만으론 연주 깃발 ($7035)이 서지 않아 1/60초 뒤 3Ch를 더 보냄 (3Bh도 같은 소리).
+  - Double Dribble (MAME konami/ddribble.cpp audiocpu_map): MC6809E 1.536MHz, 0000h~07FFh = 서브 CPU와 나눈 RAM: $0000 = 명령 코드 · $0001 = 새 명령 깃발 (사운드 CPU가 지움), $0002 · $0003 = 음성. 부팅 때 $0002 = 1 → 서브 CPU가 지우길 기다림 (흉내). YM2203 1000h (상태 = 타이머 깃발), SSG 포트 A 쓰기 = VLM 제어 (bit6 RST · bit5 ST · bit4 VCU · bit3 음성 ROM 64KB 뱅크), 포트 B 읽기 = 바쁨 (MAME처럼 임의 값), VLM 데이터 3000h.
+  - 섞기: MAME 비율 그대로 크게 (YM2151 0.9 · VLM 1.8, YM2203 0.75 · VLM 3.0).
+- SelfTest `hootvlm`: 칩 (유성 프레임 10 → 펄스, 끝나면 BSY 내림) + rockrage · ddribble 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_RAM · HOOT_TRACE · HOOT_POST · HOOT_WAV).
+- 곡마다 (HOOT_SONGS, 8초): rockrage 32 모두, ddribble 10 / 11 (0xFE Credit Inserted만 조용; National Anthem은 음성 7번). 383 → 381. `HootArchive.Mark` → `86`.
+- 남음: jailbrek · yiear (사운드 CPU 없음 — 메인 CPU 게임 프로그램에 hoot 게임별 클래스), 이미 도는 hyperspt · trackfld · sbasketb · salamander 보드에 음성 더하기.
 
 ### p3-e1 — 아케이드 YM2608: Hatris · Tail to Nose · World Cup '90 (v2.5.45) 끝
 - `HootYm2610Board.cs`에 YM2608 배치 셋 (`Layout.Opna`: VGM 0x56 · 0x57, rom type pcm = ADPCM 블록 81h, 리듬은 칩 안 ROM):

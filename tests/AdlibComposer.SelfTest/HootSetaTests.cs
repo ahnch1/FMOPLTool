@@ -99,7 +99,7 @@ public static class HootSetaTests
         return (peak > 0.01, note);
     }
 
-    private static void WriteWav(string path, System.Collections.Generic.List<short> pcm)
+    internal static void WriteWav(string path, System.Collections.Generic.List<short> pcm)
     {
         using var w = new BinaryWriter(File.Create(path));
         int bytes = pcm.Count * 2;

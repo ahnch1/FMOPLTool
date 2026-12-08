@@ -31,7 +31,8 @@
 | C5 | v3.0.5 `a7c7b04` | **캡콤 CPS-1**: YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (구절 표 + 7.6kHz ADPCM ROM). 공용 틀 `ChipMidiArcade.cs`: `OpmPcmBackend` · `PcmVoices`, OPM 음 쓰기 공용 (`OpmNoteOn` · `OpmWriteTone` · `OpmInit`, X68000도 이것을 씀). 샘플 드럼은 코어 드럼 엔벨로프가 끝나도 끊지 않음 (`DrumEnded`, 새 풍만) |
 | C6 | v3.0.6 `d1530ae` | **세가 System 16 · Out Run**: YM2151 4MHz FM 8음 + 세가 PCM (31.25kHz 8비트) 멜로디 7음 + 드럼 6음. 멜로디 = 갈래 파형 한 주기를 되풀이하는 샘플 (주기 길이 512~4칸 중 음마다 속도 한계 안에서 가장 긴 것, 음높이 오차 1센트 안팎), 공용 `SampleBank` (`ChipMidiArcade.cs`) |
 | C7 | v3.0.7 `0e096b4` | **코나미 GX (Xexex 계열)**: YM2151 4MHz FM 8음 + K054539 (48kHz 16비트) 멜로디 4음 + 드럼 4음. 걸음이 16.16이라 음높이 오차 없음, 샘플 = [빈 칸, 데이터, 8000h 끝] (칩이 걸음 뒤에 읽으므로). `SampleBank.Parts` · `Index` · `LengthOf`로 세가 PCM과 샘플 목록을 같이 씀 |
-| C8 | v3.0.8 | **남코 System 1 · 2**: YM2151 3.58MHz FM 8음 + CUS30 파형 메모리 8음 (갈래 파형을 32칸 4비트로, 20비트 주파수) + C140 드럼 6음 (21.3kHz 8비트, 64KB 뱅크). 두 칩을 한 줄 음 칸으로 묶는 `SplitVoices`. `MaxTones` 15 → 24 (기존 출력 그대로) |
+| C8 | v3.0.8 `c5ee17a` | **남코 System 1 · 2**: YM2151 3.58MHz FM 8음 + CUS30 파형 메모리 8음 (갈래 파형을 32칸 4비트로, 20비트 주파수) + C140 드럼 6음 (21.3kHz 8비트, 64KB 뱅크). 두 칩을 한 줄 음 칸으로 묶는 `SplitVoices`. `MaxTones` 15 → 24 (기존 출력 그대로) |
+| C9 | v3.0.9 | **PSG 갈래 셋** (`ChipMidiPsgFamily.cs`): 게임 블래스터 (SAA1099 둘: 사각파 9 + 드럼 3), 아타리 POKEY 둘 (16비트로 묶은 순음 3 + 8비트 드럼 2), 타이토 (MSM5232 8음 16' 발 + AY 드럼 3). 한쪽으로만 흔들리는 칩 출력은 직류 막기 (`DcBlock`, 보드의 결합 축전기처럼). AY × 3 (타이토 SJ)은 `psg` 풍이 이미 같은 짜임, 남코 WSG · K005289는 파형 메모리 방식이라 `namco` (CUS30) · `chip` (SCC) 풍이 대신함 |
 
 ### 2.1 구조 (C1~)
 
@@ -41,6 +42,7 @@
 | `ChipMidiBackends.cs` | `Backend` (추상) · `Resampler` (칩 속도 → 44.1kHz) · 기존 8종 백엔드 (PSG + SCC · PSG · FM-PAC · PC엔진 · NES · 메가드라이브 · 게임보이 · 슈퍼패미컴), BRR 인코더 · 합성 킥 / 스네어 |
 | `ChipMidiFmBoards.cs` | hoot 기종 백엔드 (X68000 · PC-98 · 네오지오), OPN 공용 FM 음 쓰기 (`OpnNoteOn` · `OpnWriteTone` · `OpnFmInit` · `SsgWriteTone`), OPM 도우미 (`OpmLoadVoice` · `OpmKeyCode`), 인코더 (`EncodeOkiAdpcm` · `EncodeAdpcmA`), 드럼 키트 (`SynthDrumKit`: 킥 · 스네어 · 하이햇 둘 · 심벌 · 탐 셋 · 클릭) |
 | `ChipMidiArcade.cs` | 아케이드 보드 (v3.0.5~): `OpmPcmBackend` (YM2151 FM 8 + PCM 칩 음 칸), `PcmVoices` (칩마다: OKIM6295 · 세가 PCM …), `SampleBank` (드럼 키트 + 되풀이 파형 여러 길이), `EncodeOki6295` |
+| `ChipMidiPsgFamily.cs` | PSG 갈래 (v3.0.9~): `SaaBackend` · `PokeyBackend` · `TaitoBackend`, 직류 막기 `DcBlock` |
 
 `Backend`가 정하는 것: `ToneCount` · `DrumCount` · `Reset` · `NoteOn` (파형 · 음색 넣기) · `WriteTone` (음높이 · 크기 · 키) · `Preferred` (갈래별로 먼저 쓸 음 칸) · `DrumAllowed` · `DirectDrum` (칩 리듬 모드처럼 바로 치는 풍) · `Drum` · `DrumSilence` · `AllOff` · `Mixer` · `Generate`.
 백엔드는 풍을 처음 쓸 때 만든다 (예전엔 모든 칩을 늘 만들고 Reset마다 모두 초기화).
@@ -60,16 +62,19 @@
 | 세가 System 16 (`sys16`) | YM2151 4MHz + 세가 PCM | FM 8 먼저 → PCM 7 (8비트 되풀이 파형, 속도 레지스터로 음높이) | PCM 6채널, 31.25kHz 8비트 (속도 255 = 0.4% 느림) | `Sys16Gain` 0.42 · `Sys16PcmGain` 1.0 |
 | 코나미 GX (`konami`) | YM2151 4MHz + K054539 | FM 8 먼저 → PCM 4 (16비트 되풀이 파형, 24비트 걸음) | PCM 4채널, 48kHz 16비트, 감쇠 0.5625dB 칸 | `KonamiGain` 0.42 · `KonamiPcmGain` 1.4 |
 | 남코 System 1 · 2 (`namco`) | YM2151 3.58MHz + CUS30 + C140 | FM 8 먼저 → CUS30 8 (파형 RAM, 음량 4비트) | C140 6채널, 21.3kHz 8비트 | `NamcoGain` 0.42 · `NamcoPcmGain` 2.4 · `NamcoDrumGain` 0.65 |
+| 게임 블래스터 (`saa`) | SAA1099 × 2 (8MHz) | 사각파 9 (옥타브 + 8비트 주파수, 음량 4비트 L · R) | 칩 B 3~5: 톤 쓸기 · 묶음 2 노이즈 (속도 셋) | `SaaGain` 3.1 |
+| 아타리 POKEY (`pokey`) | POKEY × 2 (1.79MHz) | 1+2 · 3+4 16비트 순음 3 (N = 클럭 / 2f − 7) | B 3 · 4: 8비트 64kHz 순음 · poly17 노이즈 2 | `PokeyGain` 1.9 |
+| 타이토 MSM5232 (`taito`) | MSM5232 2MHz + AY | 8음, 키 코드 (반음, 칩을 돌려 만든 표에서 가장 가까운 것), 크기 없음 (벨로시티 못 냄) · 칩 엔벨로프, 코어 엔벨로프가 다 줄면 키 놓음 | AY 3 (`PsgDrumBackend`) | `TaitoGain` 0.96 |
 
 FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산자 표 (`MdVoices`). 크기 = 캐리어 TL에 감쇠 (0.75dB 칸), 엔벨로프는 칩이.
 
 ### 2.3 확인한 것
 
-- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2071 통과 (v3.0.8).
-- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08 · CPS-1 1.09 · System 16 1.05 · 코나미 1.05 · 남코 1.09.
+- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2083 통과 (v3.0.9, `_incoming`의 실제 곡 시험은 빼고).
+- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08 · CPS-1 1.09 · System 16 1.05 · 코나미 1.05 · 남코 1.09 · 게임 블래스터 0.88 · POKEY 0.94 · 타이토 1.17.
 - 인코더 왕복: OKI ADPCM → `MdxPdx` 풀이, ADPCM-A → 칩과 같은 풀이, 사인 감쇠파 최대 오차 400 안팎.
-- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 · CPS-1 0.24 · System 16 0.20 · 코나미 0.20 · 남코 0.20 (기존 풍 0.07~0.69 사이).
-- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1~C8마다 다시 확인).
+- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 · CPS-1 0.24 · System 16 0.20 · 코나미 0.20 · 남코 0.20 · 게임 블래스터 0.23 · POKEY 0.25 · 타이토 0.15 (기존 풍 0.07~0.69 사이).
+- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1~C9마다 다시 확인).
 
 ### 2.4 아직 확인 못 한 것 · 알려진 제한
 
@@ -91,7 +96,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 | C6 **끝 v3.0.6** | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
 | C7 **끝 v3.0.7** | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
 | C8 **끝 v3.0.8** | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |
-| C9 | PSG 갈래 묶음 | AY × 3 (타이토 SJ) · SAA1099 (Game Blaster) · POKEY (아타리) · 남코 WSG (팩맨) · K005289 · MSM5232 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |
+| C9 **끝 v3.0.9** | PSG 갈래 묶음 (`saa` · `pokey` · `taito`) | SAA1099 (Game Blaster) · POKEY (아타리) · MSM5232 (타이토) — AY × 3 · 남코 WSG · K005289는 기존 풍이 대신 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |
 | C10 | PCM 웨이브테이블 | QSound (CPS-2) · YMF278B (OPL4) · MultiPCM · SCSP | 갈래마다 멀티샘플 (합성 또는 사용자 사운드폰트) → 칩 형식, `MaxTones` 늘리기 | 인코더 · 드럼 키트 |
 | C11 | UI | — | 풍이 20개를 넘으면 목록을 "제조사 · 기종"으로 묶기 (Jukebox 상자 · 설정 창 · 안드로이드), Piano 페이지 새 풍 시험 | `StyleInfo` |
 | C12 | 게임 음색 뽑기 | OPM · OPN | hoot 곡 재생 중 FM 레지스터 쓰기를 모아 그 게임의 음색을 GM 갈래로 → "이 게임 음색으로 MIDI 재생" 뱅크 (`VgmToSong`이 칩 기록을 이미 읽음) | VGM 렌더 · `MdVoices` 형식 |

@@ -27,4 +27,5 @@
 | C6 | 3.0.6 끝 | 세가 System 16 (YM2151 4MHz + 세가 PCM: 멜로디 7 = 되풀이 파형 · 드럼 6), 공용 `SampleBank` |
 | C7 | 3.0.7 끝 | 코나미 GX (YM2151 4MHz + K054539: 멜로디 4 · 드럼 4, 16비트 되풀이 파형) |
 | C8 | 3.0.8 끝 | 남코 System 1 · 2 (YM2151 + CUS30 파형 8 + C140 드럼 6, `SplitVoices`), `MaxTones` 24 |
-| C9~C10 | — | PSG 갈래 · PCM 웨이브테이블 — [PlayerRework.md](PlayerRework.md) 3절 |
+| C9 | 3.0.9 끝 | PSG 갈래: 게임 블래스터 (SAA1099 × 2) · 아타리 POKEY × 2 · 타이토 MSM5232 + AY (`ChipMidiPsgFamily.cs`) |
+| C10 | — | PCM 웨이브테이블 — [PlayerRework.md](PlayerRework.md) 3절 |

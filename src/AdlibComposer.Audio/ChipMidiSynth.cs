@@ -36,6 +36,12 @@ public enum ChipSound
     Konami,
     /// <summary>남코 System 1 · 2 (v3.0.8~): YM2151 3.58MHz FM 8음 + CUS30 파형 8음 (멜로디) + C140 PCM 드럼 6음.</summary>
     Namco,
+    /// <summary>Game Blaster (v3.0.9~): SAA1099 둘 — 사각파 멜로디 9음 + 드럼 3음 (톤 · 노이즈).</summary>
+    Saa,
+    /// <summary>아타리 8비트 스테레오 (v3.0.9~): POKEY 둘 — 16비트 순음 멜로디 3음 + 8비트 드럼 2음.</summary>
+    Pokey,
+    /// <summary>타이토 (v3.0.9~): MSM5232 8음 (오르간 발, 칩 엔벨로프) + AY 드럼 3음.</summary>
+    Taito,
 }
 
 /// <summary>
@@ -226,6 +232,9 @@ public sealed partial class ChipMidiSynth
     public double NamcoGain { get; set; } = 0.42;
     public double NamcoPcmGain { get; set; } = 2.4;
     public double NamcoDrumGain { get; set; } = 0.65;
+    public double SaaGain { get; set; } = 3.1;
+    public double PokeyGain { get; set; } = 1.9;
+    public double TaitoGain { get; set; } = 0.96;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -255,6 +264,9 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.Sys16, "sys16", "세가 System 16", "System 16 · Out Run · YM2151 (OPM) FM 8음 + 세가 PCM 멜로디 7음 · 드럼", "Sega System 16 (YM2151 + SegaPCM)"),
         new StyleInfo(ChipSound.Konami, "konami", "코나미 GX", "Xexex · GX 계열 · YM2151 (OPM) FM 8음 + K054539 PCM 멜로디 4음 · 드럼 4음", "Konami GX (YM2151 + K054539)"),
         new StyleInfo(ChipSound.Namco, "namco", "남코 System 1 · 2", "System 1 · 2 · YM2151 (OPM) FM 8음 + CUS30 파형 메모리 8음 + C140 PCM 드럼", "Namco System 1/2 (YM2151 + CUS30 + C140)"),
+        new StyleInfo(ChipSound.Saa, "saa", "게임 블래스터", "Game Blaster · SAA1099 둘: 사각파 9음 + 노이즈 드럼", "Game Blaster (SAA1099 x2)"),
+        new StyleInfo(ChipSound.Pokey, "pokey", "아타리 POKEY", "아타리 8비트 스테레오 · POKEY 둘: 16비트 순음 3음 + 드럼 2음", "Atari POKEY (stereo)"),
+        new StyleInfo(ChipSound.Taito, "taito", "타이토 MSM5232", "타이토 보드 · MSM5232 오르간 8음 + AY 드럼", "Taito (MSM5232 + AY)"),
     };
 
     private static StyleInfo Info(ChipSound s)

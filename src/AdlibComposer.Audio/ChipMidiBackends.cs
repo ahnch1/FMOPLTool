@@ -91,6 +91,9 @@ public sealed partial class ChipMidiSynth
             case ChipSound.Sys16: return new OpmPcmBackend(this, 4000000, new SegaPcmVoices(), 7, 6, () => Sys16Gain, () => Sys16PcmGain);
             case ChipSound.Konami: return new OpmPcmBackend(this, 4000000, new K054539Voices(), 4, 4, () => KonamiGain, () => KonamiPcmGain);
             case ChipSound.Namco: return new OpmPcmBackend(this, Ym2151.DefaultClock, new SplitVoices(new Cus30Voices(), NamcoCus30.Voices, new C140Voices(), NamcoDrumGain), NamcoCus30.Voices, 6, () => NamcoGain, () => NamcoPcmGain);
+            case ChipSound.Saa: return new SaaBackend(this);
+            case ChipSound.Pokey: return new PokeyBackend(this);
+            case ChipSound.Taito: return new TaitoBackend(this);
             default: return new PsgSccBackend(this);
         }
     }

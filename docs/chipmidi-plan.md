@@ -19,7 +19,7 @@
 |---|---|---|
 | C0 | 3.0.0 | 버전 3.0, 제목 표시줄에 버전, 이 계획 |
 | C1 | 3.0.1 끝 | `ChipMidiSynth` 구조 정리: 공통 코어 (음 배정 · GM 갈래 · 엔벨로프 · 드럼 판정) + 칩마다 백엔드 (`ChipMidiBackends.cs`). 기존 8종 소리는 샘플 하나까지 같게 |
-| C2 | 3.0.2 | GM 4연산자 FM 음색을 OPM · OPN 공용으로 (`FmVoice`) + X68000 스타일 (YM2151 8음 + OKIM6258 ADPCM 드럼) |
+| C2 | 3.0.2 끝 | GM 4연산자 FM 음색을 OPM · OPN 공용으로 (`FmVoice`, OPM 연산자 칸 M1 · C1 · M2 · C2) + X68000 스타일 (YM2151 4MHz 8음 + PCM8: 만든 드럼을 OKI ADPCM으로 인코딩한 PDX) |
 | C3 | 3.0.3 | PC-98 스타일 (YM2608 OPNA: FM 6 + SSG 3 + 리듬 음원) |
 | C4 | 3.0.4 | 네오지오 스타일 (YM2610: FM 4 + SSG 3 + ADPCM-A 드럼, ADPCM-A 인코더) |
 | C5~ | — | 아케이드 보드 (CPS1 = OPM + OKI, System 16 = OPM + SegaPCM, 코나미 K007232 …), 남코 WSG · SAA1099 등 PSG 갈래 |

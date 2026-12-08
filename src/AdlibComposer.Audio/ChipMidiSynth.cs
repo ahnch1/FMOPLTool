@@ -22,6 +22,8 @@ public enum ChipSound
     GameBoy,
     /// <summary>슈퍼패미컴: S-DSP 둘 — 멜로디 13음 (갈래 파형을 BRR 샘플로, 칩 ADSR, 에코), 드럼 3 (킥 · 스네어 샘플 + 노이즈).</summary>
     Snes,
+    /// <summary>X68000 (v3.0.2~): 멜로디 = YM2151 (OPM) 4MHz FM 8음 (갈래마다 4연산자 음색), 드럼 = PCM8 (OKI ADPCM 15.6kHz, 만든 드럼 샘플) 4음.</summary>
+    X68000,
 }
 
 /// <summary>
@@ -51,9 +53,9 @@ public sealed partial class ChipMidiSynth
     public const int DrumVoices = PsgEmulator.Channels;
     /// <summary>풍마다 멜로디 음 수 중 가장 큰 것 (음 표 크기).</summary>
     public const int MaxTones = 15;
-    public const int FmPacVoices = 15, PceVoices = 12, NesVoices = 6, MegaDriveVoices = 12, GameBoyVoices = 6, SnesVoices = 13;
-    /// <summary>드럼 음 수 중 가장 큰 것 (PC엔진 4).</summary>
-    private const int MaxDrums = 4;
+    public const int FmPacVoices = 15, PceVoices = 12, NesVoices = 6, MegaDriveVoices = 12, GameBoyVoices = 6, SnesVoices = 13, X68000Voices = 8;
+    /// <summary>드럼 음 수 표 크기 (PC엔진 · X68000 4, 네오지오 ADPCM-A 6을 위해 넉넉히).</summary>
+    private const int MaxDrums = 8;
     private const int FrameSamples = Rate / 60;
 
     // ------------------------------------------------------------ 파형 · 악기
@@ -195,6 +197,9 @@ public sealed partial class ChipMidiSynth
     public double MegaDriveGain { get; set; } = 0.33;
     public double GameBoyGain { get; set; } = 1.2;
     public double SnesGain { get; set; } = 0.7;
+    public double X68000Gain { get; set; } = 0.42;
+    /// <summary>X68000 PCM8 드럼 크기 (FM에 대해).</summary>
+    public double X68000DrumGain { get; set; } = 0.6;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -203,20 +208,21 @@ public sealed partial class ChipMidiSynth
     private readonly struct StyleInfo
     {
         public readonly ChipSound Sound;
-        public readonly string Key, Label, Description;
-        public StyleInfo(ChipSound s, string key, string label, string description) { Sound = s; Key = key; Label = label; Description = description; }
+        public readonly string Key, Label, Description, English;
+        public StyleInfo(ChipSound s, string key, string label, string description, string english) { Sound = s; Key = key; Label = label; Description = description; English = english; }
     }
 
     private static readonly StyleInfo[] Styles =
     {
-        new StyleInfo(ChipSound.PsgScc, "chip", "8-bit PSG + SCC", "8-bit PSG + SCC · SCC+ 15음 + PSG 드럼"),
-        new StyleInfo(ChipSound.Psg, "psg", "8-bit PSG", "8-bit PSG · 사각파 6음 + PSG 드럼"),
-        new StyleInfo(ChipSound.FmPac, "fmpac", "MSX FM-PAC", "MSX FM-PAC · YM2413 내장 악기 15음 + 리듬 모드"),
-        new StyleInfo(ChipSound.Pce, "pce", "PC엔진 (HES)", "PC엔진 · HuC6280 파형 12음 + 톤 · 노이즈 드럼"),
-        new StyleInfo(ChipSound.Nes, "nes", "NES (패미컴)", "NES · 2A03 사각파 4 + 삼각파 2 + 노이즈 드럼"),
-        new StyleInfo(ChipSound.MegaDrive, "md", "메가드라이브", "메가드라이브 · YM2612 FM 12음 + SN76489 드럼"),
-        new StyleInfo(ChipSound.GameBoy, "gb", "게임보이", "게임보이 · 사각파 4 + 파형 2 + 노이즈 드럼"),
-        new StyleInfo(ChipSound.Snes, "snes", "슈퍼패미컴", "슈퍼패미컴 · S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼"),
+        new StyleInfo(ChipSound.PsgScc, "chip", "8-bit PSG + SCC", "8-bit PSG + SCC · SCC+ 15음 + PSG 드럼", "8-bit PSG + SCC (GXSCC style)"),
+        new StyleInfo(ChipSound.Psg, "psg", "8-bit PSG", "8-bit PSG · 사각파 6음 + PSG 드럼", "8-bit PSG (GXSCC style)"),
+        new StyleInfo(ChipSound.FmPac, "fmpac", "MSX FM-PAC", "MSX FM-PAC · YM2413 내장 악기 15음 + 리듬 모드", "8-bit MSX FM-PAC"),
+        new StyleInfo(ChipSound.Pce, "pce", "PC엔진 (HES)", "PC엔진 · HuC6280 파형 12음 + 톤 · 노이즈 드럼", "8-bit PC Engine (HES)"),
+        new StyleInfo(ChipSound.Nes, "nes", "NES (패미컴)", "NES · 2A03 사각파 4 + 삼각파 2 + 노이즈 드럼", "8-bit NES"),
+        new StyleInfo(ChipSound.MegaDrive, "md", "메가드라이브", "메가드라이브 · YM2612 FM 12음 + SN76489 드럼", "8-bit Mega Drive"),
+        new StyleInfo(ChipSound.GameBoy, "gb", "게임보이", "게임보이 · 사각파 4 + 파형 2 + 노이즈 드럼", "8-bit Game Boy"),
+        new StyleInfo(ChipSound.Snes, "snes", "슈퍼패미컴", "슈퍼패미컴 · S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼", "8-bit Super Famicom"),
+        new StyleInfo(ChipSound.X68000, "x68k", "X68000", "X68000 · YM2151 (OPM) FM 8음 + PCM8 ADPCM 드럼", "X68000 (YM2151 + ADPCM)"),
     };
 
     private static StyleInfo Info(ChipSound s)
@@ -227,6 +233,9 @@ public sealed partial class ChipMidiSynth
 
     /// <summary>Jukebox · 설정에 보일 이름.</summary>
     public static string Label(ChipSound s) { return Info(s).Label; }
+
+    /// <summary>설정 창 (영어)에 보일 이름.</summary>
+    public static string EnglishLabel(ChipSound s) { return Info(s).English; }
 
     /// <summary>한 줄 설명 (상태 줄).</summary>
     public static string Description(ChipSound s) { return Info(s).Description; }

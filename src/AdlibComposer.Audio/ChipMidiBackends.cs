@@ -82,6 +82,7 @@ public sealed partial class ChipMidiSynth
             case ChipSound.MegaDrive: return new MegaDriveBackend(this);
             case ChipSound.GameBoy: return new GameBoyBackend(this);
             case ChipSound.Snes: return new SnesBackend(this);
+            case ChipSound.X68000: return new X68000Backend(this);
             default: return new PsgSccBackend(this);
         }
     }

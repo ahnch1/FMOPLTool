@@ -94,7 +94,8 @@ internal sealed class PreferencesForm : Form
         var synthRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 2, 0, 4) };
         synthRow.Controls.Add(new Label { Text = "Sound style (Jukebox)", AutoSize = true, Margin = new Padding(0, 6, 8, 0), Width = 170 });
         midiSynthBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        midiSynthBox.Items.AddRange(new object[] { "Original sound", "Windows synthesizer", "Roland MT-32", "8-bit PSG (GXSCC style)", "8-bit PSG + SCC (GXSCC style)", "8-bit MSX FM-PAC", "8-bit PC Engine (HES)", "8-bit NES", "8-bit Mega Drive", "8-bit Game Boy", "8-bit Super Famicom" });
+        midiSynthBox.Items.AddRange(new object[] { "Original sound", "Windows synthesizer", "Roland MT-32" });
+        foreach (var cs in SoundStyle.Chips) midiSynthBox.Items.Add(AdlibComposer.Audio.ChipMidiSynth.EnglishLabel(cs));
         midiSynthBox.SelectedIndex = SoundStyle.Index(settings);
         midiSynthBox.Width = 260;
         synthRow.Controls.Add(midiSynthBox);

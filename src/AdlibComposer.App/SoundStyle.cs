@@ -12,7 +12,7 @@ namespace AdlibComposer.App;
 internal static class SoundStyle
 {
     public const int Original = 0, Windows = 1, Mt32 = 2, Chip0 = 3;
-    public static readonly ChipSound[] Chips = { ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Pce, ChipSound.Nes, ChipSound.MegaDrive, ChipSound.GameBoy, ChipSound.Snes };
+    public static readonly ChipSound[] Chips = AdlibComposer.Player.JukeboxSession.ChipStyles;
 
     /// <summary>설정 → 칸. 옛 설정에 여럿 켜져 있으면 8-bit → MT-32 → Windows 순으로 하나.</summary>
     public static int Index(AppSettings s)

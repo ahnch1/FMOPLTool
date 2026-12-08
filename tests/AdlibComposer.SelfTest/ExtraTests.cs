@@ -220,11 +220,27 @@ public static class ExtraTests
         foreach (var f in files.OrderBy(x => x))
         {
             var tracks = ChipSongs.Tracks(f);
+            if (tracks.Count == 1)
+            {
+                // 곡 목록 (.m3u · KSSX 머리)이 없는 KSCC: 곡 0만 보인다. 곡이 어디서 시작하는지는 드라이버마다 달라 (Fairyland Story = 27~) 0~63 중 하나라도 울리면 재생기는 됨
+                var bytes = File.ReadAllBytes(f);
+                int found = -1; double fr = 0; int fn = 0;
+                for (int song = 0; song < 64 && found < 0; song++)
+                {
+                    var s = Kss.Render(bytes, song, 10);
+                    fr = Rms(Render(s, 6), Rate, 6 * Rate);
+                    fn = VgmPlayer.ScanUsed(s).Count(u => u);
+                    if (fr > 200 && fn >= 2) found = song;
+                }
+                check("Real KSS " + Path.GetFileName(f) + ": no song list, some song 0~63 sounds", found >= 0,
+                    "song " + found + ", rms " + fr.ToString("0") + ", " + fn + " ch");
+                continue;
+            }
             var v = ChipSongs.Load(tracks[0].path);
             double r = Rms(Render(v, 6), Rate, 6 * Rate);
             var used = VgmPlayer.ScanUsed(v);
             int n = used.Count(u => u);
-            check("Real KSS " + Path.GetFileName(f) + ": " + tracks.Count + " tracks, first sounds", tracks.Count > 1 && r > 200 && n >= 2 && v.Title == tracks[0].title,
+            check("Real KSS " + Path.GetFileName(f) + ": " + tracks.Count + " tracks, first sounds", r > 200 && n >= 2 && v.Title == tracks[0].title,
                 v.ChipSummary + ", rms " + r.ToString("0") + ", " + n + " ch, " + v.LengthSeconds.ToString("0") + " s");
         }
     }

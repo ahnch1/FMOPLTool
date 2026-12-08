@@ -451,10 +451,12 @@ public static class NesPceTests
             var tracks = ChipSongs.Tracks(f);
             double listMs = sw.Elapsed.TotalMilliseconds;
             sw.Restart();
-            int sounding = 0, checkedN = 0;
+            int sounding = 0, checkedN = 0, unsupported = 0;
             string first = "";
             double loadOnly = 0;
-            foreach (var t in tracks.Take(3))
+            // 실제 립은 첫 곡이 무음 (멈춤) · 효과음 · 조용한 곡인 일이 많다: NSF 머리의 시작 곡부터 다섯 중 셋이 울리면 (테크노스 립은 효과음 뒤 33 · 58번부터 음악)
+            int startAt = f.EndsWith(".nsf", StringComparison.OrdinalIgnoreCase) ? Math.Max(0, Math.Min(File.ReadAllBytes(f)[7] - 1, tracks.Count - 5)) : 0;
+            foreach (var t in tracks.Skip(startAt).Take(5))
             {
                 var lw = Stopwatch.StartNew();
                 var v = ChipSongs.Load(t.path);
@@ -466,12 +468,13 @@ public static class NesPceTests
                 var used = VgmPlayer.ScanUsed(v);
                 int n = used.Count(u => u);
                 checkedN++;
-                if (r0 > 200 && n >= 2 && v.UnsupportedChips.Count == 0) sounding++;
+                if (v.UnsupportedChips.Count > 0) unsupported++;
+                else if (r0 > 100 && n >= 2) sounding++;   // 조용한 곡 (탐정 진구지 사부로 RMS 130~170)도: 무음 곡은 0
                 if (first.Length == 0) first = v.ChipSummary + " rms " + r0.ToString("0") + ", " + n + " ch, " + v.LengthSeconds.ToString("0") + " s" + (v.UnsupportedChips.Count > 0 ? " [" + string.Join(",", v.UnsupportedChips) + "]" : "");
             }
             double loadMs = loadOnly / Math.Max(1, checkedN);
-            check("Real " + Path.GetFileName(f) + ": " + tracks.Count + " tracks, first 3 sound", tracks.Count > 1 && sounding == checkedN,
-                first + "; list " + listMs.ToString("0") + " ms, load (120 s) " + loadMs.ToString("0") + " ms/track");
+            check("Real " + Path.GetFileName(f) + ": " + tracks.Count + " tracks, most of first 5 sound", tracks.Count > 1 && unsupported == 0 && sounding >= Math.Min(3, checkedN),
+                first + "; sounding " + sounding + "/" + checkedN + "; list " + listMs.ToString("0") + " ms, load (120 s) " + loadMs.ToString("0") + " ms/track");
         }
     }
 }

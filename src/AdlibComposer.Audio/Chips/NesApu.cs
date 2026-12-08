@@ -211,6 +211,16 @@ public sealed class NesApu : ISoundChip
         return p.Length > 0 && p.Period >= 8 && SweepTarget(i) <= 0x7FF && p.Volume > 0;
     }
 
+    // 표시용 (채널 막대 · 쓴 채널 찾기): 프레임 시퀀서가 아직 돌지 않았어도 (명령만 빨리 돌릴 때) 걸린 엔벨로프 시작 · 선형 카운터 다시 채움을 이미 된 것으로 본다.
+    private static int ShownVolume(Pulse p) { return p.Const ? p.Vol : p.EnvStart ? 15 : p.EnvVol; }
+    private bool PulseShown(int i)
+    {
+        var p = pulse[i];
+        return p.Length > 0 && p.Period >= 8 && SweepTarget(i) <= 0x7FF && ShownVolume(p) > 0;
+    }
+    private bool TriShown { get { return triLength > 0 && (triReloadFlag ? triReload : triLinear) > 0; } }
+    private int NoiseShownVolume { get { return noiseConst ? noiseVol : noiseEnvStart ? 15 : noiseEnvVol; } }
+
     // ------------------------------------------------------------ 소리
 
     public void Generate(out int left, out int right)
@@ -410,8 +420,8 @@ public sealed class NesApu : ISoundChip
     {
         switch (ch)
         {
-            case 0: case 1: return PulseAudible(ch) ? clock / (16.0 * (pulse[ch].Period + 1)) : 0;
-            case 2: return triLength > 0 && triLinear > 0 && triPeriod >= 2 ? clock / (32.0 * (triPeriod + 1)) : 0;
+            case 0: case 1: return PulseShown(ch) ? clock / (16.0 * (pulse[ch].Period + 1)) : 0;
+            case 2: return TriShown && triPeriod >= 2 ? clock / (32.0 * (triPeriod + 1)) : 0;
             case 5: return Fds && !fdsWaveHalt && fdsVolGain > 0 && fdsFreq > 0 ? clock * fdsFreq / (64.0 * 65536) : 0;
         }
         return 0;
@@ -421,9 +431,9 @@ public sealed class NesApu : ISoundChip
     {
         switch (ch)
         {
-            case 0: case 1: return PulseAudible(ch) ? pulse[ch].Volume / 15f : 0;
-            case 2: return triLength > 0 && triLinear > 0 ? 1f : 0;
-            case 3: return noiseLength > 0 ? (noiseConst ? noiseVol : noiseEnvVol) / 15f : 0;
+            case 0: case 1: return PulseShown(ch) ? ShownVolume(pulse[ch]) / 15f : 0;
+            case 2: return TriShown ? 1f : 0;
+            case 3: return noiseLength > 0 ? NoiseShownVolume / 15f : 0;
             case 4: return dmcBytesLeft > 0 || !dmcSilent ? 1f : 0;
             case 5: return Fds && !fdsWaveHalt ? Math.Min(fdsVolGain, 32) / 32f : 0;
         }
@@ -432,7 +442,7 @@ public sealed class NesApu : ISoundChip
 
     public bool ChannelActive(int ch)
     {
-        if (ch == 3) return noiseLength > 0 && (noiseConst ? noiseVol : noiseEnvVol) > 0;
+        if (ch == 3) return noiseLength > 0 && NoiseShownVolume > 0;
         if (ch == 4) return dmcBytesLeft > 0;
         if (ch == 5) return Fds && !fdsWaveHalt && fdsVolGain > 0 && fdsFreq > 0;
         return false;

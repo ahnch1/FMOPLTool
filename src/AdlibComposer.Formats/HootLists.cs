@@ -259,7 +259,7 @@ public static class HootLists
         {
             // 망가진 항목: 이름 · 아카이브만이라도
             g.Name = Clean(Regex.Match(g.Raw, @"<name>(.*?)</name>", RegexOptions.Singleline).Groups[1].Value);
-            g.Archive = Regex.Match(g.Raw, @"archive=""([^""]*)""").Groups[1].Value;
+            g.Archive = Regex.Match(g.Raw, @"archive\s*=\s*""([^""]*)""").Groups[1].Value;
         }
         ParseName(g);
         g.StructKey = (g.Archive.ToLowerInvariant() + "|" + g.Driver.ToLowerInvariant() + "|" + g.DriverType.ToLowerInvariant() + "|" +

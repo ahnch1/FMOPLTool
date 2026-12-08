@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-08, v2.5.49)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-08, v2.5.50)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -9,7 +9,7 @@
 
 | 쪽 | 됨 | 안 됨 | 세는 법 |
 |---|---|---|---|
-| hoot_all 항목 | 8,543 / 8,918 | **375** (아케이드 265 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
+| hoot_all 항목 | 8,545 / 8,918 | **373** (아케이드 263 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
 | modizer 형식 | M1 · M2 · M3 · M4-1~3 끝 (GYM · NSFE · SAP · MGS · SGC · YM · VTX · QSF · AdPlug 형식 전부 · FMP · PMD (+PPZ8 · P86 · PPS) · EUP · MDX · AHX · PT3 · PT2 · STC · ASC · SQT · AY) | M4-4 모듈 로더 · M4-5 ORG · V2M · M5 · M6 | modizer-plan 4절 |
 
 **겹치는 것** — 하나를 만들면 두 쪽이 같이 열린다:
@@ -31,7 +31,7 @@
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
 | U1-a YM2151 + OKI 보드 | 8 끝 (v2.5.15) | M | **끝 (Z80 보드)**: dooyong superx · atlus blazeon · wingforc · dataeast nslasher · raizing bgaregga · banpresto agallet × 2 · metmqstr — `HootOpmBoard`에 I/O 포트 · OKI 2 · 64KB 쪽 OKI 뱅크 · 래치 IRQ · 16비트 래치. **남김**: batrider (래치 둘) · sstriker · kingdmgp (공유 RAM 명령) → U1-a2. 68000 · V20 · V25 사운드 CPU 보드 (truxton2 · hyperduel · apache3 · tp · lomakai), MSM5205 (sf1 · cabal · ddragon), system24 · gauntlet은 U1-a 범위 밖 | MAME 드라이버 사운드 맵 |
-| U1-b YM2610 보드 | 7 끝 (v2.5.16) | S~M | **끝**: videosystem fromanc4 · taotaido · f1gp (Part II는 아직 조용) · pipedrm · inufuku, psikyo sengoku, easttechnology gigandes (`HootTaito`). **남김**: taito spacegun · 2mindril (hoot에 rom 없음), bshark (code0 · code1 = Z 시스템 68000 둘, 사운드 맵 확인 필요), f1gp2 무음 (total-todo) | MAME |
+| U1-b YM2610 보드 | 7 끝 (v2.5.16) | S~M | **끝**: videosystem fromanc4 · taotaido · f1gp (Part II는 아직 조용) · pipedrm · inufuku, psikyo sengoku, easttechnology gigandes (`HootTaito`). **남김**: taito 2mindril (rom 있음 — 예전 "rom 없음"은 `archive = "…"` 빈칸을 못 읽은 탓, 다른 판이라 남김), ~~spacegun · bshark~~ (Z 시스템 — v2.5.50 끝), f1gp2 무음 (total-todo) | MAME |
 | U1-c YM2203 (+ OKI) 보드 | 20 끝 (v2.5.17) | M | **끝**: `HootOpmBoard`에 YM2203 모드 — 케이브 mazinger · hotdogst · pwrinst2, NMK pwrinst1 · macross2 · tdragon2 · tharrier (manybloc만 소리, tharrier 무음), 카네코 airbuster · djboy · hvyunit, 캡콤 lastduel · madgear, 잘레코 argus · valtric · butasan · momoko · exerizer. **남김**: nmk004 (TLCS-90 MCU), ninjakd2 (MC8123 암호), sega angelkds · spcpostn (우편함 4바이트, 명령 자리 모름), 타이토 L System (fhawk = pc060ha, kurikint = 공유 RAM, flipull · cachat · horshoes · palamed = 메인 CPU 소리), tharrier 무음 (total-todo) | MAME (nmk004는 MCU 롬 HLE 필요할 수 있음) |
 | U1-d YM3812 보드 | 8 끝 (v2.5.18) | S | **끝**: `HootOpmBoard`에 OPL 모드 — deniam karianx · logicpro, crospang · heuksun, magicbub, snowbros, cclimbr2 · legion. **남김**: spbactn · aso 무음 (배치만), wardner · pipibibs (공유 RAM), fireshrk · vimana · tekipaki (HD647180), tbowl (YM3812 × 2 VGM 재생 + MSM5205) (total-todo) | MAME |
 | U1-e 코나미 단독 보드 | 약 40 (U1-e1 4 · U1-e2 6 끝, v2.5.20) | M × 2 | **U1-e1 끝**: K054539 dadandan · gaiapolis · polycomm · prmrsocr (`HootKonami54539`). **U1-e2 끝**: K007232 blkpanther · flakattack · weclemans · gradius3 · tmnt, K053260 glfgreat. **U1-e3 끝 (v2.5.21)**: 새 `HootPsgBoard` circusc · mikie · trackfld · hyperspt · sbasketb, `HootKonamiAy` rocnrope · hustler. 남김: gyruss (AY × 5 + 8039), megazone (공유 RAM + 8039), 메인 CPU 소리 gberet · mrgoemon · kontest · divebomb (Z80) · yiear · jailbrek · kicker (6809). **남김**: K007232 × 2 (chqflag · ajax · spy · bottom9 — VGM 둘째 K007232), 88games · mainevt (uPD7759 다름), rollerg (YM3812 + K053260). K007232 · K053260 · K054539 · SN · AY 보드 (VLM5030 음성 · K005289는 빼고 먼저) | MAME konami 드라이버 |
@@ -51,7 +51,7 @@
 
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
-| U4 타이토 H2b · H3 | 16 (U4-a 7 끝 v2.5.34, U4-b 6 끝 v2.5.35, U4-c 2 끝 v2.5.36 — **U4 끝**, 16 중 15: 나머지 1은 U5 bshark) | M~L (요청 자리 찾기가 위험) | **U4-a 끝**: 옛 tnzs 서브 CPU (tnzs × 2 · kageki · chukatai · plumppop · insectx · arkanoid2) = `HootTaitoOpn.TnzsSub` — 공유 RAM 명령 · 큐, 메인 인사 · MCU 확인은 롬 고침, EFh 소리 켬. 469 → 462. **U4-b 끝**: kikikai (9FFFh) · kicknrun (A700h) = `Mexico86Sound`, kage = 래치 + YM2203 × 2, halleysc × 2 = `HootTaitoSj` + EFh. 462 → 457. **U4-c 끝**: cybertnk = `HootCyberTank` (사운드 CPU는 Z80, Y8950 × 2 → YMF262 + ADPCM 둘), galastrm = F3 보드 (pcms). 457 → 455. | MAME tnzs.cpp · mexico86.cpp · halleys.cpp · lkage.cpp · cybertnk.cpp |
+| U4 타이토 H2b · H3 | 16 (U4-a 7 끝 v2.5.34, U4-b 6 끝 v2.5.35, U4-c 2 끝 v2.5.36 — **U4 끝**, 16 중 15: 나머지 1은 U5 bshark — v2.5.50 끝) | M~L (요청 자리 찾기가 위험) | **U4-a 끝**: 옛 tnzs 서브 CPU (tnzs × 2 · kageki · chukatai · plumppop · insectx · arkanoid2) = `HootTaitoOpn.TnzsSub` — 공유 RAM 명령 · 큐, 메인 인사 · MCU 확인은 롬 고침, EFh 소리 켬. 469 → 462. **U4-b 끝**: kikikai (9FFFh) · kicknrun (A700h) = `Mexico86Sound`, kage = 래치 + YM2203 × 2, halleysc × 2 = `HootTaitoSj` + EFh. 462 → 457. **U4-c 끝**: cybertnk = `HootCyberTank` (사운드 CPU는 Z80, Y8950 × 2 → YMF262 + ADPCM 둘), galastrm = F3 보드 (pcms). 457 → 455. | MAME tnzs.cpp · mexico86.cpp · halleys.cpp · lkage.cpp · cybertnk.cpp |
 | m-3 모듈 로더 (M4-4) | 10 형식 (m-3a 5 끝 v2.5.37, m-3b 4 끝 v2.5.38, m-3c MED 끝 v2.5.39 — **m-3 끝**) | M × 2~3 | MTM · 669 · ULT · FAR · PTM · OKT · MED · AMF · DBM · GDM → `ExtModule`. **m-3a 끝**: MTM · 669 · ULT · FAR · PTM = `XmpLoaders` (libxmp 효과 → XM 효과, XM에 없는 효과는 가까운 것 · 버림). **m-3b 끝**: OKT · AMF (DSMI) · DBM (봉투 포함) · GDM. **m-3c 끝**: MED MMD0 · MMD1 · MMDC · MMD2 · MMD3 (표본 악기, 옮김 · 3옥타브 감기는 악기 KeyNote로). 남긴 것: MED 신스 · 하이브리드 · IFF 옥타브 악기 (소리 없음), 옛 MED2 · MED3 · MED4 (드묾) | libxmp `src/loaders` |
 
 **P2 합계: 약 6단계, hoot → 약 435** (U4-a 뒤 462, U4-b 뒤 457, U4-c 뒤 455) — **P2 끝 (v2.5.39)**: 실제 455 (bshark는 P3 · U5로)
@@ -69,7 +69,7 @@
 
 **P3 합계: 약 8단계 (SCSP가 절반), hoot → 약 345** (p3-a 뒤 422, p3-b 뒤 410, p3-c 뒤 402, p3-d1 뒤 395, p3-d2 뒤 386, p3-e1 뒤 383, p3-e2 뒤 381, p3-e3 뒤 376, p3-e4 뒤 375 — **P3 끝**, p3-f는 VGM만)
 
-P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610 — 사운드 맵 확인 필요)도 P3 안에서 짬이 날 때.
+P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610) — **끝 v2.5.50** (`HootTaitoZ`, 같은 판 spacegun까지 375 → 373): 사운드 CPU가 따로 없고 서브 68000 (CPU B)이 YM2610 (600000h)을 직접 몬다. 메인 CPU 대신 hoot.exe 타이토 Z 클래스 (spacegun과 같은 클래스, bshark = 형식 1)처럼 나눈 RAM의 명령 고리 버퍼를 채움. spacegun (형식 0)은 롬 패치 둘 + 프레임마다 [210DC0h] 명령 낱말.
 
 ### P4. 새 CPU + 새 칩
 

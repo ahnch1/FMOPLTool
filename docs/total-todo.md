@@ -6,9 +6,9 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.49** (`Directory.Build.props`).
-- hoot 재생 안 됨: **375** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**.
+- 마지막 버전: **v2.5.50** (`Directory.Build.props`).
+- hoot 재생 안 됨: **373** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
 - **다음 할 일: P4** — 새 CPU + 새 칩 (total-plan 2절 P4: M37702 + C352 · H8/3002 · V30/V35 + GA20 · ZSG2). P3 (SCSP · RF5C400 · MultiPCM · YMZ280B · X1-010 · YM2608 아케이드 · VLM5030 · K005289 · YMF278B, ES5505는 남은 항목 없음, p3-f VGM 칩) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### bshark · spacegun — 타이토 Z 시스템 Battle Shark · Space Gun (v2.5.50) 끝 (P2 → P3 넘어온 것)
+- 사운드 맵 (MAME taito/taito_z.cpp bshark_cpub_map): 사운드 Z80 없음 — 서브 68000 (CPU B, 12MHz)이 YM2610 (8MHz, 600000h~600007h 낱말 아래 바이트: 주소 0 · 데이터 0 · 주소 1 · 데이터 1)을 직접. ROM 000000h~07FFFFh (hoot code0 = 짝 바이트 c34_74 · 75, code1 = 홀 바이트 c34_72 · 73), RAM 108000h~10BFFFh, 메인과 나눈 RAM 110000h~113FFFh, 팬 400000h, 도로 칩 800000h, 수직 귀선 IRQ4 (HOLD). 40000Ah 읽기 (MAME도 모름)는 FFh.
+- 곡 요청 (hoot.exe 타이토 Z 클래스: 형식 문자열 "spacegun" = 0 · "bshark" = 1, 4FEC50h에서 고름; 메모리 배열 +80000h = 100000h): 부팅 뒤 [112DC0h] = 3, [112E8Eh] = 00112E4Fh, [112E92h] = 00112E4Eh, [112E4Eh] = EFh. 명령 = [112E95h] (읽기 포인터 아래 바이트) + 1 (8Eh 넘으면 4Eh) 칸 = 112DFFh + 칸에 코드, [112E91h] = 칸.
+- `HootTaitoZ.cs` (스스로 도는 칩, YM2610 = `OpnChip`, hoot opnb_mix). SelfTest `hoottaitoz` (진단 HOOT_PC · HOOT_RAM (나눈 RAM 읽기) · HOOT_REGS (YM2610 레지스터) · HOOT_SONGS · HOOT_WAV).
+- spacegun (MAME spacegun_cpub_map: ROM 000000h~03FFFFh, RAM 20C000h~20FFFFh, 나눈 RAM 210000h~21FFFFh, TC0510NIO 800000h, YM2610 C00000h, 팬 C20000h, 총 E00000h, ADC F00000h — I/O 쓰기는 버림): hoot 롬 패치 B74h = 4E71h (8DBEh 깃발 검사 → 매 프레임 명령 처리), B9Eh = 60h (롬 합계 [3FFFCh] 없으면 0x82 프레임 뒤 리셋하는 곳을 건넘). 곡 = 한 프레임 동안 [210DC0h] 낱말 = 코드, 다른 프레임은 00EFh (명령 큐 20FC00h → C0h 이상은 따로). 부팅이 길어 (롬 합계 + RAM 시험, 곡 작업은 2.1초쯤부터) 2.5초 돌림.
+- zip → hoot 항목: `HootArchive` `ArchiveRx` · `HootLists`가 `archive="…"`만 읽어 `archive = "…"` (빈칸)으로 쓴 21항목 (taito galastrm · raystorm · spacegun …, capcom 1942 · pokonyan, atlus pwrinst2, seibu cshooter, success psyvaria · psyvarrv, sunsoft ikki 등)이 zip을 열어도 안 보였음 → `\s*=\s*`.
+- 곡마다 (8초): bshark 12 · spacegun 17 모두 소리 (봉우리 0.06~0.39 · 0.05~0.37). 375 → 373. `HootArchive.Mark` → `89`.
 
 ### p3-f — VGM 재생기에 새 칩 (v2.5.49) 끝 — P3 끝
 - `Audio/VgmPcmChips.cs`: hoot 보드에서 쓰던 칩 엔진을 `ISoundChip`으로 감쌈 (칩 표본율 → 44.1kHz 선형 보간). 명령 · 블록 번호는 VGM 1.71 명세 (libvgm vgmplayer_cmdhandler 표로 확인, 코드는 안 옮김).
@@ -312,8 +320,8 @@
 
 ### U1-b 남김
 - **f1gp2 무음** (type f1gp, archive f1gp2, code rom5.v4 128KB): 부팅 뒤 PC가 CCCC로 달아남, irq 28,621 / 8초, 쓰기 21. 확인한 것: 리셋 ED 56 F3 31 00 80 (SP 8000h), ISR 38h = YM 상태 포트 18h bit1로 타이머 A/B 갈라 27h에 1Fh/2Fh, NMI 66h = 7801h 고리 버퍼, 본 고리 9Fh (7A1Eh · 780Ch · 780Dh 플래그). BankMask=1 넣어도 같음. 다음: HootYm2610Board.Machine에 PC 세기 (HootOpmBoard의 `PcCount`처럼) 넣어 어디서 달아나는지 — 스택이 RAM 밖으로 가는지 (IRQ 중첩: ISR가 `ei` 뒤 `reti`, 타이머 주기가 너무 짧을 수 있음 → TimerAPeriod 계산 (144 × (1024−TA) / 8MHz)과 MAME ym2610 타이머 비교).
-- taito spacegun · 2mindril: hoot 항목에 rom 없음 (titles만) → 재생 불가로 둠.
-- taito bshark: code0 × 2 · code1 × 2 (Z 시스템), MAME taito/taito_z.cpp bshark 사운드 맵 확인 필요.
+- taito 2mindril: 예전엔 "rom 없음"으로 봤으나 rom 있음 (code d58-38 · 37, adpcma d58-11 — `archive = "…"` 빈칸을 못 읽은 탓). 2 Minute Drill 판은 아직 안 함. (~~spacegun~~: 같은 탓, v2.5.50 끝.)
+- ~~taito bshark · spacegun~~: v2.5.50 끝 (위 "bshark · spacegun" 기록).
 
 ### U1-a2 (남긴 것, 우선순위 낮음)
 - raizing batrider: 래치 둘 (MAME raizing.cpp `batrider_sound_z80_*`), OKI 둘 핀7 다름, Z80 32MHz/6.

@@ -50,6 +50,7 @@ public static class HootSongs
         if (HootSegaMultiPcm.Handles(e.Driver, e.Type)) return HootSegaMultiPcm.Load(path);   // 세가 Model 1 사운드 보드 · System Multi 32 MultiPCM (스스로 도는 칩, v2.5.42~)
         if (HootCave.Handles(e.Driver, e.Type)) return HootCave.Load(path);   // 케이브 (메인 68000 + hoot 패치) · Battle Bakraid YMZ280B (스스로 도는 칩, v2.5.43~)
         if (HootSeta.Handles(e.Driver, e.Type)) return HootSeta.Load(path);
+        if (HootTaitoZ.Handles(e.Driver, e.Type)) return HootTaitoZ.Load(path);   // 타이토 Z Battle Shark · Space Gun 서브 68000 + YM2610 (스스로 도는 칩, v2.5.50~)
         if (HootFuuki.Handles(e.Driver, e.Type)) return HootFuuki.Load(path);   // 풍기 FG-3 Z80 + YMF278B (스스로 도는 칩, v2.5.48~)
         if (HootKonamiGx400.Handles(e.Driver, e.Type)) return HootKonamiGx400.Load(path);   // 코나미 GX400 · Nemesis AY × 2 + K005289 (스스로 도는 칩, v2.5.47~)
         if (HootKonamiVlm.Handles(e.Driver, e.Type)) return HootKonamiVlm.Load(path);   // 코나미 6809 + VLM5030 음성 (스스로 도는 칩, v2.5.46~)   // 세타 계열 X1-010 (메인 68000 + hoot 패치, 스스로 도는 칩, v2.5.44~)

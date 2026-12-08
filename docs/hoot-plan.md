@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.48)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.50)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,543 재생 가능 · 375 안 됨** (v2.5.48).
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,545 재생 가능 · 373 안 됨** (v2.5.50).
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **265 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨) |
+| roms (아케이드) | **263 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨, v2.5.50: 타이토 Z bshark 1 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |
@@ -39,7 +39,7 @@
   - [x] **U1-a (v2.5.15)** YM2151 + OKI Z80 보드 8항목: dooyong superx, atlus blazeon · wingforc, dataeast nslasher, raizing bgaregga, banpresto agallet · sailormn · metmqstr (곡 8초 안 소리 8 / 8). 알아낸 것: Battle Garegga = 부팅 뒤 메인이 55h를 먼저 보내야 곡 명령을 받음 · hoot code offset 8000h는 실제 ROM 0. 케이브 Z80 = 포트 20h (메인 쪽 래치 상태)가 0이어야 진행. Sailor Moon = 메인이 화면마다 명령 0000h를 보내야 본 고리가 돎 (부팅 중엔 보내면 Air Gallet이 멈춤 → 곡 시작부터).
   - YM2151 + OKI (`HootOpmBoard`) 남은 것: raizing mahou × 2 · batrider, toaplan truxton2 · enmadaio · tp × 3, technosoft hyperduel, tatsumi apache3, jaleco lomakai, capcom sf1 (+ MSM5205), tad cabal, technos ddragon, sega system24 × 4, atari gauntlet × 2
   - [x] **U1-b (v2.5.16)** YM2610 7항목: videosystem fromanc4 (= fromanc2 배치) · taotaido (= aerofgt 배치) · f1gp · pipedrm · inufuku, psikyo sengoku (samuraia), easttechnology gigandes (타이토 X 사운드 — 포트 0 · 1 = 종류 바이트 0, 곡 번호는 포트 2 · 3). f1gp2 (같은 f1gp 형식)는 아직 조용.
-  - YM2610 남은 것 (원래 목록): videosystem f1gp × 2 · fromanc4 · pipedrm · inufuku · taotaido, psikyo sengoku, easttechnology gigandes, taito spacegun · 2mindril · bshark (Z 시스템, 68000 사운드? — 맵 확인)
+  - YM2610 남은 것 (원래 목록): videosystem f1gp × 2 · fromanc4 · pipedrm · inufuku · taotaido, psikyo sengoku, easttechnology gigandes, taito ~~spacegun~~ · 2mindril · ~~bshark~~ (Z 시스템 — v2.5.50 `HootTaitoZ`: 서브 68000이 YM2610을 직접)
   - [x] **U1-c (v2.5.17)** YM2203 20항목 (`HootOpmBoard` Opn 모드): banpresto mazinger · macross2, marble hotdogst, atlus pwrinst1 · pwrinst2, nmk tdragon2, upl tharrier (manybloc), kaneko airbuster · djboy · hvyunit, capcom lastduel · madgear, jaleco argus · valtric · butasan × 2 · momoko · exerizer. tharrier 자체는 아직 조용.
   - [x] **U1-d (v2.5.18)** YM3812 · YM3526 8항목 (`HootOpmBoard` Opl 모드): deniam karianx · logicpro, f2system crospang · heuksun, yunsung magicbub, toaplan snowbros, nichibutsu cclimbr2 · legion. logicpro · legion은 소리가 약함, tecmo spbactn · snk aso는 배치만 (무음, 재생 목록에서 뺌).
   - [x] **U1-e1 (v2.5.19)** 코나미 K054539 4항목 (`HootKonami54539`): dadandan · gaiapolis · polycomm (mystwarr 맵), prmrsocr (E000h~E12Fh).
@@ -71,7 +71,7 @@
 
 - [x] **H1. MSM5232 칩** — v2.5.11: `Chips/Msm5232` + `HootTaitoMsm` (flstory 5 · nycaptor 3 · msisaac · buggychl, 10 / 10 · 426 / 449곡). 배치는 MAME sound_map (flstory · 40love · nycaptor · wyvernf0 · msisaac · buggychl.cpp), 드라이버는 "소리 켬" 명령 (EFh, buggychl FFh) 전에는 곡을 안 틂. lsasquad는 MSM5232가 아니라 YM2203 + AY → H2로.
 - [x] **H2. 타이토 래치식 보드** (YM2203 계열 먼저 — 사용자가 들어 보고 싶어 함). H2a ✅ v2.5.12 `HootTaitoOpn`: lsasquad · kabukiz (래치, 20 / 20곡). H2b-1 ✅ v2.5.34 옛 tnzs 서브 CPU 7항목 (`Cmd.SharedRam`, 메인 인사 · MCU 확인은 롬 고침으로 건너뜀, EFh 소리 켬 — total-todo U4-a). H2b-2 ✅ v2.5.35 kikikai (명령 9FFFh) · kicknrun (A700h) · kage (래치 + NMI, YM2203 둘 — 전에 안 된 것은 EFh 소리 켬이 없어서) · halleysc (SJ 보드 그대로 + EFh) — H2 끝. 아래는 옛 기록: 공유 RAM으로 요청을 받는 보드 — 옛 tnzs 보드의 서브 CPU (extrmatn · tnzsjo · kageki · chukatai · insectx · plumppop: ROM ~7FFFh + 뱅크 8000h~9FFFh (A000h), YM2203 B000h, RAM D000h~, 공유 E000h~EFFFh, vblank IRQ) · mexico86 계열 사운드 CPU (kicknrun · kikikai: 공유 8000h~A7FFh, YM2203 C000h) — 게임마다 요청 자리를 디스어셈블로 찾아야 함. 알아낸 것 (2026-12-01): kikikai 사운드 CPU는 부팅 때 ROM 0000h~7FFFh 합이 0인지 확인 (아니면 007Fh에서 멈춤), IRQ마다 9A9Dh (0이 아니면 처리 · 지움) · 9A95h · 9A99h~ (0까지 목록)를 읽음 — 9A9Dh는 곡 번호가 아니라 깃발로 보임. 다음 방법: 사운드 CPU를 몇 초 돌려 공유 RAM에서 읽기만 하고 쓰지 않는 자리 (메인 → 소리 입력)를 모은 뒤, 자리마다 곡 번호를 넣어 FM 키온이 나는 곳을 찾는 시험 (HootTaitoOpn에 Cmd.SharedRam 추가). 이 보드들도 "소리 켬" (EFh) 같은 문이 있을 수 있음 — H1 · H2a의 victnine · nycaptor · buggychl (FFh) · lsasquad 모두 있었음. 그다음 tnzs 계열 (tnzs · kageki · chukatai · plumppop · arkanoid2 · insectx · kabukiz), halleysc (AY × 4), kikikai · kicknrun, Legend of Kage 마무리 (4절). MAME 사운드 맵을 보고 `HootCapcomOpn` (래치 + YM2203 둘) · `HootTaitoOpm` (TC0140SYT) 배치로.
-- [ ] **H3. 68000 사운드 보드**: bshark (Z 시스템, 68000 + YM2610). ~~cybertnk~~ ✅ v2.5.36 (`HootCyberTank`: MAME misc/cybertnk.cpp — 사운드 CPU Z80 3.58MHz, Y8950 × 2 → YMF262 두 뱅크 + Y8950 ADPCM 둘, 이 프로그램 안 명령 DCh rr vv 칩 번호, 곡 F7h~FEh · 효과음 01h~25h 54곡 모두 소리).
+- [x] **H3. 68000 사운드 보드**: ~~bshark~~ · ~~spacegun~~ ✅ v2.5.50 (`HootTaitoZ`: MAME taito/taito_z.cpp bshark_cpub_map · spacegun_cpub_map — 서브 68000 + YM2610, hoot 타이토 Z 클래스의 나눈 RAM 명령 고리 버퍼 / 프레임마다 명령 낱말). ~~cybertnk~~ ✅ v2.5.36 (`HootCyberTank`: MAME misc/cybertnk.cpp — 사운드 CPU Z80 3.58MHz, Y8950 × 2 → YMF262 두 뱅크 + Y8950 ADPCM 둘, 이 프로그램 안 명령 DCh rr vv 칩 번호, 곡 F7h~FEh · 효과음 01h~25h 54곡 모두 소리).
 - 아래 H4~H7 · 그 밖은 이미 재생 형식이 있는 항목의 무음 · 음질 일 → **U1~U5 뒤로 미룸** (2026-12-02).
 - [ ] **H4. PC-88 남은 13** (4절) · Lizard 추적, **OPNA ADPCM RAM** (mazekun · hardrank 효과음 · PMD88).
 - [ ] **H5. PC-98 86 PCM 소리** (지금 포트 A466h~A46Ch 흉내만 · 무음): 86 PCM FIFO를 칩으로. PMD86의 P86DRV 동작은 modizer M3-3b (`Chips/P86Chip`, PMDWin p86drv.cpp)에서 알아 둔 것을 참고하되, hoot는 원래 드라이버가 포트를 직접 쓰므로 하드웨어 (FIFO · 속도 · 음량 · 팬 레지스터) 쪽으로 만든다. 함께: fm_mix / ssg_mix · pcm_mix 옵션 반영.

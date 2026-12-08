@@ -115,7 +115,8 @@ internal sealed class FileBrowser : UserControl, ISongList
                 e.Handled = e.SuppressKeyPress = true;
             }
         };
-        tips.SetToolTip(searchBox, "파일 이름이나 곡 안의 제목(파일 안 곡 제목 포함)에 낱말이 모두 든 곡을 지금 폴더와 그 아래 폴더에서 찾는다 (zip 안은 들어가 있을 때만)\n"
+        tips.SetToolTip(searchBox, "파일 이름이나 곡 안의 제목(파일 안 곡 제목 포함)에 낱말이 모두 든 곡을 지금 폴더와 그 아래 폴더에서 찾는다\n"
+            + "zip 안은 zip을 열었을 때만 — 그때는 zip 안의 zip · lzh도 풀어서 함께 찾는다 (처음은 푸는 동안 오래 걸림)\n"
             + "띄어 쓴 낱말 = 모두 들어간 것 · Enter = 찾기 · Esc = 지우고 폴더 목록으로 · ↓ = 결과 목록으로\n결과 목록이 Jukebox 다음 곡 목록이 된다");
 
         list.Dock = DockStyle.Fill;
@@ -649,6 +650,8 @@ internal sealed class FileBrowser : UserControl, ISongList
     private sealed class SearchHit
     {
         public string Path, Title;
+        /// <summary>보이는 경로 (zip 안 zip을 푼 곳이면 바깥 zip부터 이어 붙인 것).</summary>
+        public string Shown;
         public bool Multi;
         public readonly List<(string path, string title, int index)> Tracks = new List<(string, string, int)>();
     }
@@ -666,6 +669,8 @@ internal sealed class FileBrowser : UserControl, ISongList
         titleGeneration++;   // 폴더 제목 읽기는 그만
         searchMode = true;
         string baseDir = current;
+        string baseShown = DisplayPath(baseDir);
+        bool intoArchives = zips.Count > 0;   // zip을 열고 찾으면 그 안의 zip · lzh도 풀어서
         list.BeginUpdate();
         list.Items.Clear();
         list.EndUpdate();
@@ -691,7 +696,7 @@ internal sealed class FileBrowser : UserControl, ISongList
                 int sc = scanned, fd = found;
                 try { BeginInvoke((Action)(() => ApplySearch(gen, hits, label, sc, fd, done))); } catch (Exception) { }
             }
-            foreach (var f in SongFilesUnder(baseDir, () => gen == searchGeneration))
+            foreach (var (f, shown) in SongFilesUnder(baseDir, baseShown, intoArchives, () => gen == searchGeneration))
             {
                 if (gen != searchGeneration) return;
                 scanned++;
@@ -704,7 +709,7 @@ internal sealed class FileBrowser : UserControl, ISongList
                 }
                 title = title ?? "";
                 bool multi = AdlibComposer.Audio.ChipSongs.HasTracks(f);
-                var hit = new SearchHit { Path = f, Title = title, Multi = multi };
+                var hit = new SearchHit { Path = f, Shown = shown, Title = title, Multi = multi };
                 bool fileMatch = Match(name + " " + title);
                 // 파일 안 곡 줄은 파일 자체는 안 맞고 곡 제목이 맞을 때만 (파일이 맞으면 펼쳐서 보면 된다)
                 if (multi && !fileMatch && TrackTitlesCheap(f))
@@ -734,14 +739,20 @@ internal sealed class FileBrowser : UserControl, ISongList
         return true;
     }
 
-    /// <summary>폴더와 그 아래 폴더의 곡 파일 (이름순, 숨김 · 시스템 폴더는 뺌, 읽을 수 없는 폴더는 건너뜀).</summary>
-    private static IEnumerable<string> SongFilesUnder(string dir, Func<bool> go)
+    /// <summary>zip 안 zip을 풀어 들어가는 깊이 (열린 zip에서 몇 겹까지).</summary>
+    private const int MaxNestedArchives = 4;
+
+    /// <summary>
+    /// 폴더와 그 아래 폴더의 곡 파일 (이름순, 숨김 · 시스템 폴더는 뺌, 읽을 수 없는 폴더는 건너뜀) + 보이는 경로.
+    /// <paramref name="intoArchives"/>면 (zip을 열고 찾을 때) 안의 zip · lzh도 임시 폴더에 풀어 그 안까지 (<see cref="MaxNestedArchives"/>겹까지, 못 푸는 것은 건너뜀).
+    /// </summary>
+    private static IEnumerable<(string Path, string Shown)> SongFilesUnder(string dir, string shown, bool intoArchives, Func<bool> go)
     {
-        var stack = new Stack<string>();
-        stack.Push(dir);
+        var stack = new Stack<(string Dir, string Shown, int Depth)>();
+        stack.Push((dir, shown, 0));
         while (stack.Count > 0 && go())
         {
-            string d = stack.Pop();
+            var (d, ds, depth) = stack.Pop();
             string[] files, subs;
             try
             {
@@ -749,13 +760,23 @@ internal sealed class FileBrowser : UserControl, ISongList
                 subs = ZipPath.GetDirectories(d);
             }
             catch (Exception) { continue; }
-            foreach (var f in files.OrderBy(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
-                if (KindOf(f) != MusicFileKind.None) yield return f;
+            var sorted = files.OrderBy(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var f in sorted)
+                if (KindOf(f) != MusicFileKind.None) yield return (f, Path.Combine(ds, Path.GetFileName(f)));
+            // 쌓기는 거꾸로 → 꺼낼 때 이름순. zip 안 zip은 하위 폴더 뒤에 (먼저 쌓음)
+            if (intoArchives && depth < MaxNestedArchives)
+                foreach (var z in sorted.Where(ZipFolder.IsArchive).Where(x => !ZipPath.IsInZip(x)).Reverse())
+                {
+                    if (!go()) yield break;
+                    string cache;
+                    try { cache = ZipFolder.Extract(z); } catch (Exception) { continue; }
+                    stack.Push((cache, Path.Combine(ds, Path.GetFileName(z)), depth + 1));
+                }
             foreach (var sub in subs.OrderByDescending(x => Path.GetFileName(x), StringComparer.OrdinalIgnoreCase))
             {
                 if (!ZipPath.IsInZip(sub))
                     try { if ((File.GetAttributes(sub) & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue; } catch (Exception) { continue; }
-                stack.Push(sub);
+                stack.Push((sub, Path.Combine(ds, Path.GetFileName(sub)), depth));
             }
         }
     }
@@ -771,7 +792,7 @@ internal sealed class FileBrowser : UserControl, ISongList
                 var it = new ListViewItem(FileText(h.Path, h.Multi, false), h.Multi ? "multi" : "song")
                 {
                     Tag = new Entry { Path = h.Path, Multi = h.Multi },
-                    ToolTipText = DisplayPath(h.Path) + (h.Title.Length > 0 ? "\n" + h.Title : "") + (h.Multi ? "\n곡이 여럿 든 파일: 두 번 클릭 / → 로 곡 목록" : ""),
+                    ToolTipText = h.Shown + (h.Title.Length > 0 ? "\n" + h.Title : "") + (h.Multi ? "\n곡이 여럿 든 파일: 두 번 클릭 / → 로 곡 목록" : ""),
                 };
                 it.SubItems.Add(h.Title);
                 it.SubItems.Add(Path.GetExtension(h.Path).TrimStart('.').ToUpperInvariant());

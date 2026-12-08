@@ -56,6 +56,169 @@ public sealed partial class ChipMidiSynth
         return level <= 0.0001 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(Math.Min(1, level)) / 0.75));
     }
 
+    // ================================================================ OPN (YM2612 · YM2608 · YM2610) FM 음 — 메가드라이브 · PC-98 · 네오지오 공용
+
+    /// <summary>OPN 음 노트온: 키를 놓고, 갈래가 바뀌었으면 음색을 넣는다.</summary>
+    private static void OpnNoteOn(OpnChip chip, int port, int ch, int keyCh, ref Tone t, int family)
+    {
+        chip.Write(0, 0x28, keyCh);
+        if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
+        if (t.WaveId != family) { OpnLoadVoice(chip, port, ch, MdVoices[family]); t.WaveId = family; }
+    }
+
+    /// <summary>
+    /// OPN FM 음 하나: 크기 = 캐리어 TL (0.75dB 칸), 엔벨로프는 칩이. 블록 · F번호는 clock / 144 기준 (OPN2 · OPNA · OPNB).
+    /// LastDiv = 블록 · F번호 (14비트) | 0x4000 키 눌림. keyCh = 레지스터 28h 채널 번호 (0~2, 4~6).
+    /// </summary>
+    private void OpnWriteTone(OpnChip chip, int port, int ch, int keyCh, double clock, ref Tone t, bool force)
+    {
+        if (!t.Active)
+        {
+            if (t.LastDiv < 0 || (t.LastDiv & 0x4000) != 0 || force) chip.Write(0, 0x28, keyCh);
+            if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
+            return;
+        }
+        bool key = t.KeyOn || t.Sustained;
+        int att = FmAtt(Math.Pow(t.Velocity / 127.0, 1.5) * gain[t.Channel]);
+        if (force || att != t.LastVol)
+        {
+            var fv = MdVoices[Math.Max(0, t.WaveId)];
+            for (int o = 0; o < 4; o++)
+                if (Carrier(fv.Alg, o)) chip.Write(port, 0x40 + SlotOffset[o] + ch, Math.Min(127, fv.Ops[o].Tl + att));
+            t.LastVol = att;
+        }
+        double f = Hz(SoundingPitch(ref t));
+        double fs = clock / 144;
+        int block, fnum = 0;
+        for (block = 0; block < 8; block++)
+        {
+            fnum = (int)Math.Round(f * (1 << 20) / (fs * Math.Pow(2, block - 1)));
+            if (fnum < 2048) break;
+        }
+        block = Math.Min(7, block);
+        fnum = Math.Max(1, Math.Min(2047, fnum));
+        int freq = block << 11 | fnum;
+        int div = freq | (key ? 0x4000 : 0);
+        if (force || div != t.LastDiv)
+        {
+            if (force || (t.LastDiv & 0x3FFF) != freq || t.LastDiv < 0)
+            {
+                chip.Write(port, 0xA4 + ch, freq >> 8);
+                chip.Write(port, 0xA0 + ch, freq & 0xFF);
+            }
+            if (force || t.LastDiv < 0 || ((t.LastDiv & 0x4000) != 0) != key) chip.Write(0, 0x28, (key ? 0xF0 : 0) | keyCh);
+            t.LastDiv = div;
+        }
+    }
+
+    /// <summary>OPN 칩 FM을 처음 상태로: LFO · 타이머 끔, 키 모두 놓음, 좌우 켬 (fmChannels = 3 또는 6).</summary>
+    private static void OpnFmInit(OpnChip o, int fmChannels)
+    {
+        o.Write(0, 0x22, 0); o.Write(0, 0x27, 0);
+        for (int c = 0; c < 7; c++) if (c != 3 && (c < 3 || fmChannels > 3)) o.Write(0, 0x28, c);
+        for (int port = 0; port < (fmChannels > 3 ? 2 : 1); port++) for (int c = 0; c < 3; c++) o.Write(port, 0xB4 + c, 0xC0);
+    }
+
+    /// <summary>
+    /// OPN 계열 SSG 채널 하나를 멜로디 음으로 (사각파, 크기 = 코어 엔벨로프 · 3dB 칸 볼륨). ssgClock = SSG 클럭 (분주 = 클럭 / 16f).
+    /// LastDiv = 분주, LastVol = 볼륨.
+    /// </summary>
+    private void SsgWriteTone(ISoundChip chip, int sch, double ssgClock, ref Tone t, bool force)
+    {
+        int vol = 0, div = t.LastDiv;
+        if (t.Active)
+        {
+            vol = PsgVolume(t.Env * Math.Pow(t.Velocity / 127.0, 1.5) * gain[t.Channel]);
+            div = Math.Max(1, Math.Min(4095, (int)Math.Round(ssgClock / (16.0 * Hz(SoundingPitch(ref t))))));
+        }
+        if ((force || div != t.LastDiv) && div >= 0) { chip.Write(0, sch * 2, div & 0xFF); chip.Write(0, sch * 2 + 1, div >> 8); }
+        t.LastDiv = div;
+        if (force || vol != t.LastVol) chip.Write(0, 8 + sch, vol);
+        t.LastVol = vol;
+    }
+
+    // ================================================================ PC-98 (YM2608 OPNA: FM 6 + SSG 3 + 리듬)
+
+    /// <summary>PC-98 멜로디 음 수: FM 6 (0~5) + SSG 3 (6~8).</summary>
+    public const int Pc98Voices = 9;
+
+    /// <summary>
+    /// PC-98 (PC-9801-86 · 스피크 보드 풍): YM2608 하나 — 멜로디 = FM 6채널 (메가드라이브 음색 표) 먼저, 모자라면 SSG 3채널 (사각파),
+    /// 드럼 = 칩 리듬 음원 (BD · SD · CY · HH · TOM · RIM, PMD처럼 키 비트로 친다).
+    /// </summary>
+    private sealed class Pc98Backend : Backend
+    {
+        private readonly OpnChip opna = new OpnChip(OpnChip.Variant.Ym2608);
+        private readonly Resampler rs;
+
+        public Pc98Backend(ChipMidiSynth s) : base(s) { rs = new Resampler(opna, opna.NativeRate); }
+
+        public override int ToneCount { get { return Pc98Voices; } }
+        public override int DrumCount { get { return 0; } }
+        /// <summary>FM 먼저 (SSG는 FM이 다 찼을 때).</summary>
+        public override bool Preferred(int v, int family) { return v < 6; }
+
+        public override void Reset()
+        {
+            opna.Reset();
+            rs.Clear();
+            opna.Write(0, 0x29, 0x80);   // FM 6채널 모드
+            OpnFmInit(opna, 6);
+            opna.Write(0, 0x07, 0x38);   // SSG: 톤만
+            for (int i = 0; i < 3; i++) opna.Write(0, 0x08 + i, 0);
+            opna.Write(0, 0x10, 0xBF);   // 리듬 모두 멈춤
+            opna.Write(0, 0x11, 0x3F);   // 리듬 전체 크기 최대
+            for (int i = 0; i < 6; i++) opna.Write(0, 0x18 + i, 0xC0 | 0x1C);
+        }
+
+        private static void Fm(int v, out int port, out int ch, out int keyCh) { port = v / 3; ch = v % 3; keyCh = v < 3 ? v : v + 1; }
+
+        public override void NoteOn(int v, int wave, int family)
+        {
+            if (v >= 6) return;
+            Fm(v, out int port, out int ch, out int keyCh);
+            OpnNoteOn(opna, port, ch, keyCh, ref Tones[v], family);
+        }
+
+        public override void WriteTone(int v, bool force)
+        {
+            if (v >= 6) { S.SsgWriteTone(opna, v - 6, OpnChip.Ym2608Clock / 4, ref Tones[v], force); return; }
+            Fm(v, out int port, out int ch, out int keyCh);
+            S.OpnWriteTone(opna, port, ch, keyCh, OpnChip.Ym2608Clock, ref Tones[v], force);
+        }
+
+        /// <summary>리듬: 종류 → BD · SD · CY · HH · TOM · RIM, 크기 = 악기 레벨 (0.75dB 칸, 5비트).</summary>
+        public override bool DirectDrum(DrumKind k, double level)
+        {
+            int i;
+            switch (k)
+            {
+                case DrumKind.Kick: i = 0; break;
+                case DrumKind.Snare: i = 1; break;
+                case DrumKind.Cymbal: i = 2; break;
+                case DrumKind.ClosedHat: case DrumKind.OpenHat: i = 3; break;
+                case DrumKind.Tom: i = 4; break;
+                default: i = 5; break;
+            }
+            if (level <= 0.0005) return true;
+            int lv = Math.Max(0, 31 - FmAtt(level));
+            opna.Write(0, 0x18 + i, 0xC0 | lv);
+            opna.Write(0, 0x10, 1 << i);
+            S.FmDrumHits++;
+            return true;
+        }
+
+        public override void Drum(int v, DrumKind k, double env, double level, double basePitch, double tonePitch, int noise, int frame) { }
+        public override void DrumSilence(int v) { }
+
+        public override void AllOff(int c)
+        {
+            if (c < 0) opna.Write(0, 0x10, 0xBF);
+        }
+
+        public override double Generate() { return rs.Next() * S.Pc98Gain; }
+    }
+
     // ================================================================ OKI ADPCM (X68000 MSM6258 · PCM8 · PDX) 인코더
 
     private static readonly int[] OkiScale =

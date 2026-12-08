@@ -83,6 +83,7 @@ public sealed partial class ChipMidiSynth
             case ChipSound.GameBoy: return new GameBoyBackend(this);
             case ChipSound.Snes: return new SnesBackend(this);
             case ChipSound.X68000: return new X68000Backend(this);
+            case ChipSound.Pc98: return new Pc98Backend(this);
             default: return new PsgSccBackend(this);
         }
     }
@@ -624,67 +625,16 @@ public sealed partial class ChipMidiSynth
             keyCh = c < 3 ? c : c + 1;
         }
 
-        private void KeyOff(int v)
-        {
-            Chip(v, out var chip, out _, out _, out int keyCh);
-            chip.Write(0, 0x28, keyCh);
-            if (Tones[v].LastDiv >= 0) Tones[v].LastDiv &= 0x3FFF;
-        }
-
         public override void NoteOn(int v, int wave, int family)
         {
-            KeyOff(v);
-            if (Tones[v].WaveId != family)
-            {
-                Chip(v, out var chip, out int port, out int ch, out _);
-                OpnLoadVoice(chip, port, ch, MdVoices[family]);
-                Tones[v].WaveId = family;
-            }
+            Chip(v, out var chip, out int port, out int ch, out int keyCh);
+            OpnNoteOn(chip, port, ch, keyCh, ref Tones[v], family);
         }
 
-        /// <summary>크기 = 캐리어 TL (0.75dB 칸), 엔벨로프는 칩이. LastDiv = 블록 · F번호 (14비트) | 0x4000 키 눌림.</summary>
         public override void WriteTone(int v, bool force)
         {
-            ref var t = ref Tones[v];
             Chip(v, out var chip, out int port, out int ch, out int keyCh);
-            if (!t.Active)
-            {
-                if (t.LastDiv < 0 || (t.LastDiv & 0x4000) != 0 || force) chip.Write(0, 0x28, keyCh);
-                if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
-                return;
-            }
-            bool key = t.KeyOn || t.Sustained;
-            double level = Math.Pow(t.Velocity / 127.0, 1.5) * Gain(t.Channel);
-            int att = level <= 0.0001 ? 127 : Math.Min(127, (int)Math.Round(-20 * Math.Log10(Math.Min(1, level)) / 0.75));
-            if (force || att != t.LastVol)
-            {
-                var fv = MdVoices[Math.Max(0, t.WaveId)];
-                for (int o = 0; o < 4; o++)
-                    if (Carrier(fv.Alg, o)) chip.Write(port, 0x40 + SlotOffset[o] + ch, Math.Min(127, fv.Ops[o].Tl + att));
-                t.LastVol = att;
-            }
-            double f = Hz(S.SoundingPitch(ref t));
-            double fs = OpnChip.Ym2612Clock / 144;
-            int block, fnum = 0;
-            for (block = 0; block < 8; block++)
-            {
-                fnum = (int)Math.Round(f * (1 << 20) / (fs * Math.Pow(2, block - 1)));
-                if (fnum < 2048) break;
-            }
-            block = Math.Min(7, block);
-            fnum = Math.Max(1, Math.Min(2047, fnum));
-            int freq = block << 11 | fnum;
-            int div = freq | (key ? 0x4000 : 0);
-            if (force || div != t.LastDiv)
-            {
-                if (force || (t.LastDiv & 0x3FFF) != freq || t.LastDiv < 0)
-                {
-                    chip.Write(port, 0xA4 + ch, freq >> 8);
-                    chip.Write(port, 0xA0 + ch, freq & 0xFF);
-                }
-                if (force || t.LastDiv < 0 || ((t.LastDiv & 0x4000) != 0) != key) chip.Write(0, 0x28, (key ? 0xF0 : 0) | keyCh);
-                t.LastDiv = div;
-            }
+            S.OpnWriteTone(chip, port, ch, keyCh, OpnChip.Ym2612Clock, ref Tones[v], force);
         }
 
         public override bool DrumAllowed(int v, DrumKind k) { return ToneNoiseSplit(v, k); }

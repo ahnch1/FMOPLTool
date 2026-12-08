@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot87";
+    private const string Mark = ".fmopl_hoot88";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -97,6 +97,7 @@ public static class HootArchive
             case "f2system": return t == "crospang";                                                     // Z80 + YM3812 + OKI (HootOpmBoard Opl)
             case "kaneko": return t == "airbuster" || t == "djboy" || t == "hvyunit";                     // Z80 + YM2203 (+ OKI) (HootOpmBoard Opn)
             case "nmk": return t == "tdragon2";                                                          // Z80 + YM2203 + OKI × 2 + NMK112 (HootOpmBoard Opn)
+            case "fuuki": return t == "fg3";                                                             // Z80 + YMF278B (HootFuuki, v2.5.48~)
             case "marble": return t == "hotdogst";                                                       // 케이브 Z80 + YM2203 + OKI (HootOpmBoard Opn)
             case "dooyong": return t == "superx";                                                        // Z80 + YM2151 + OKIM6295 (HootOpmBoard.DooyongSuperX)
             case "atlus": return t == "blazeon" || t == "wingforc" || t == "pwrinst1" || t == "pwrinst2";                                       // 카네코 Z80 + YM2151 (+ OKIM6295) (HootOpmBoard)

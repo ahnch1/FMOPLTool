@@ -231,7 +231,7 @@
 - [ ] XM · IT를 Tracker 화면에서 열기 · S3M으로 저장 — main은 다른 PC의 `ExtModule` (Jukebox 재생 전용)을 쓰기로 함. 이 세션의 다른 구현 (`XmItFormat` · `XmItPlayer`, Tracker 화면 · S3M 저장 · `SelfTest --tracker`)은 로컬 브랜치 `backup/xmit-2.0.11`에만 있음 (푸시 안 함)
 - [ ] PMD · FMP · mucom88 드라이버 이식 — 지금은 x86 · Z80 위에서 원래 드라이버를 돌리는 길로 대신함
 - [x] MGS (MSX, MGSDRV 바이너리 필요) — v2.4.3 `KssDrivers` (드라이버는 resource\kssdrv에 직접)
-- [ ] YMF278B (OPL4) — 샘플 ROM 덤프 필요
+- [x] YMF278B (OPL4) — hoot fuuki fg3 (v2.5.48, `Chips/Ymf278b` · `Ymf278bPcm`; 샘플 ROM은 게임 zip의 pcm.u6). VGM 0xD0 명령은 P3 p3-f
 - [ ] OPNA 리듬 ROM 쓰기 (`2608_BD.wav` 등을 사용자가 넣으면), OPN SSG-EG · CSM, Y8950 ADPCM
 - [ ] Nuked-OPN2 · Nuked-OPM 급 정확도 (지금은 근사)
 - [ ] 안드로이드 편집 화면 (Composer · 악기 · 트래커 등 — 터치 UI). 재생(Jukebox)만 하는 앱은 5장 · [`android.md`](android.md)

@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.47** (`Directory.Build.props`).
-- hoot 재생 안 됨: **376** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47).
-- **다음 할 일: P3 다음 칩 (p3-e4~)** — YMF278B (fuuki) · ES5505 정리 (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) · YM2608 아케이드 (p3-e1) · VLM5030 (p3-e2) · K005289 (p3-e3) 끝.
+- 마지막 버전: **v2.5.48** (`Directory.Build.props`).
+- hoot 재생 안 됨: **375** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48).
+- **다음 할 일: P3 p3-f** — 새 칩을 VGM 재생기에 (M5-1, total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) · YMZ280B (p3-d1) · X1-010 (p3-d2) · YM2608 아케이드 (p3-e1) · VLM5030 (p3-e2) · K005289 (p3-e3) · YMF278B (p3-e4) 끝, ES5505는 남은 항목 없음.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,15 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-e4 — YMF278B · 풍기 FG-3 Asura Blade (v2.5.48) 끝
+- `Chips/Ymf278bPcm.cs`: ymfm_pcm.cpp (BSD-3, Aaron Giles) + ymfm_fm.ipp `attenuation_to_volume` · `attenuation_increment` 표를 옮김. 24채널, 표본율 = 클럭 / 768 (44.1kHz). 파형 머리 12바이트 (형식 8 · 12 · 16비트, 시작 · 되풀이 · 끝, LFO · ADSR · AM), 384번부터는 02h 헤더 뱅크. 엔벨로프 = 표본 둘에 한 번, TL은 키 켤 때 7Fh에서 표본마다 −38 / +19로 다가감 (02h bit0 = 바로), 팬 · 출력 채널 비트 (DO1), 의사 잔향, 메모리 읽기 · 쓰기 (03h~06h). 옥타브 −8 시프트는 ymfm에서 정의 안 됨 → 오른쪽 1.
+- `Chips/Ymf278b.cs`: 포트 0 · 2 · 4 = FM 뱅크 0 · 1 · PCM 주소, 1 · 3 · 5 = 데이터, 읽기 0 = 상태, 5 = PCM 데이터 (02h는 | 20h). NEW2 (105h bit1) 전엔 PCM 쓰기 무시. FM = 이 저장소 `Opl3Emulator` (FM 표본율 클럭 / 684 = 49,516Hz로 보간 — 49,716Hz 칩을 이 비율로 돌려 음높이 맞춤). 타이머 (ymfm engine_mode_write): 04h bit7 = 깃발만 지움 (타이머는 그대로 돎), 아니면 bit6 · 5 = 깃발 지움, bit0 · 1 = 켬 / 끔, IRQ = 깃발 & ~(04h & 78h). 섞기 DO2 = (FM × F8h + PCM × F9h 표) / 2048 + DO1.
+- `HootFuuki.cs` (MAME fuuki/fuukifg3.cpp sound_map): Z80 6MHz, ROM 0000h~5FFFh, RAM 6000h~6FFFh, 나눈 RAM 7FF0h~7FFFh, 8000h~FFFFh = srom 32KB 뱅크 (포트 00h), YMF278B 포트 40h~45h, IRQ = YMF (IM 1). 부팅: 사운드가 7FF0h = CDh를 쓰고 AEh를 기다림 → 바로 답함. 곡 = [7FF1h] 코드, [7FF0h] = A0h | 상위 (본 고리 0383h, 받으면 0으로; B0h · C0h · 7FF2h~ 효과음 칸은 안 씀). PCM ROM = pcm.u6 4MB.
+- 처음엔 04h = 80h (IRQ 깃발 지우기)에서 타이머를 멈춰 박자가 안 갔음 → 위 ymfm 규칙으로 고침.
+- SelfTest `hootfuuki`: 칩 (타이머 1 → IRQ · 80h로 지움, PCM 사각파 키 켬 → 소리, 끄면 조용) + asurabld 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_WAV).
+- 곡마다 (HOOT_SONGS, 8초): asurabld 41 모두 소리 (봉우리 0.12~). 376 → 375. `HootArchive.Mark` → `88`.
+- ES5505 정리: 남은 안 됨 목록에 ES5505 항목 없음 (타이토 F3 · `Chips/Es5505`로 이미 됨) — 할 일 없음.
 
 ### p3-e3 — K005289 · 코나미 GX400 (Gradius · Galactic Warriors · Twinbee · Konami GT) (v2.5.47) 끝
 - `Chips/K005289.cs`: MAME k005289.cpp (BSD-3, Bryan McPhail)를 옮김. 채널 2, 파형 PROM (채널마다 256바이트 = 32 표본 × 8), LD1 · LD2 = 주소 버스 12비트 (0FFFh − 주소 = 피치), TG1 · TG2 = 피치를 주파수로, 파형 번호 · 볼륨 = AY 포트. 클럭마다 걸음 → 구간 평균.

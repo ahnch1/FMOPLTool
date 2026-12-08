@@ -35,6 +35,8 @@ public sealed partial class ChipMidiSynth
         public abstract void Drum(int v, DrumKind k, double env, double level, double basePitch, double tonePitch, int noise, int frame);
         /// <summary>드럼 음 v를 끔.</summary>
         public abstract void DrumSilence(int v);
+        /// <summary>코어 드럼 엔벨로프가 끝남 (음 칸을 놓음). 기본은 끔, 샘플 드럼은 샘플이 끝날 때까지 둔다.</summary>
+        public virtual void DrumEnded(int v) { DrumSilence(v); }
         /// <summary>코어의 <see cref="ChipMidiSynth.AllOff"/> 끝에 (c = −1이면 모두).</summary>
         public virtual void AllOff(int c) { }
         /// <summary>드럼 톤 · 노이즈 켜기 (PSG R7 같은 것).</summary>
@@ -85,6 +87,7 @@ public sealed partial class ChipMidiSynth
             case ChipSound.X68000: return new X68000Backend(this);
             case ChipSound.Pc98: return new Pc98Backend(this);
             case ChipSound.NeoGeo: return new NeoGeoBackend(this);
+            case ChipSound.Cps1: return new OpmPcmBackend(this, Ym2151.DefaultClock, new OkiVoices(), 0, 4, () => Cps1Gain, () => Cps1PcmGain);
             default: return new PsgSccBackend(this);
         }
     }

@@ -23,4 +23,5 @@
 | C2 | 3.0.2 끝 | GM 4연산자 FM 음색을 OPM · OPN 공용으로 (`FmVoice`, OPM 연산자 칸 M1 · C1 · M2 · C2) + X68000 스타일 (YM2151 4MHz 8음 + PCM8: 만든 드럼을 OKI ADPCM으로 인코딩한 PDX) |
 | C3 | 3.0.3 끝 | PC-98 스타일 (YM2608 OPNA: FM 6 + SSG 3 + 리듬 음원). OPN FM 음 쓰기를 메가드라이브와 같이 씀 (`OpnWriteTone`) |
 | C4 | 3.0.4 끝 | 네오지오 스타일 (YM2610: FM 4 + SSG 3 + ADPCM-A 드럼 6, `EncodeAdpcmA`) |
-| C5~ | — | 아케이드 보드 (CPS1 = OPM + OKI, System 16 = OPM + SegaPCM, 코나미 K007232 …), 남코 WSG · SAA1099 등 PSG 갈래 |
+| C5 | 3.0.5 끝 | 캡콤 CPS-1 (YM2151 + OKIM6295 드럼 4, `EncodeOki6295`), 공용 틀 `OpmPcmBackend` (OPM FM 8 + PCM 칩 음 칸) · `PcmVoices` |
+| C6~C10 | — | System 16 (SegaPCM) · 코나미 (K054539) · 남코 (CUS30 + C140) · PSG 갈래 · PCM 웨이브테이블 — [PlayerRework.md](PlayerRework.md) 3절 |

@@ -201,7 +201,11 @@ public static class ChipMidiTests
         for (int i = 0; i < 16; i++) many[i + 1] = Ev(0, 0x90, 40 + i * 3, 100);
         var kit = Song(Ev(0, 0x99, 36, 120), Ev(0, 0x99, 38, 120), Ev(0, 0x99, 42, 120));
 
-        foreach (var (sound, prog, voices) in new[] { (ChipSound.FmPac, 73, ChipMidiSynth.FmPacVoices), (ChipSound.Pce, 32, ChipMidiSynth.PceVoices), (ChipSound.Nes, 32, ChipMidiSynth.NesVoices), (ChipSound.MegaDrive, 73, ChipMidiSynth.MegaDriveVoices), (ChipSound.GameBoy, 32, ChipMidiSynth.GameBoyVoices), (ChipSound.Snes, 73, ChipMidiSynth.SnesVoices), (ChipSound.X68000, 73, ChipMidiSynth.X68000Voices), (ChipSound.Pc98, 73, ChipMidiSynth.Pc98Voices), (ChipSound.NeoGeo, 73, ChipMidiSynth.NeoGeoVoices) })
+        var styleList = new System.Collections.Generic.List<(ChipSound, int, int)> { (ChipSound.FmPac, 73, ChipMidiSynth.FmPacVoices), (ChipSound.Pce, 32, ChipMidiSynth.PceVoices), (ChipSound.Nes, 32, ChipMidiSynth.NesVoices), (ChipSound.MegaDrive, 73, ChipMidiSynth.MegaDriveVoices), (ChipSound.GameBoy, 32, ChipMidiSynth.GameBoyVoices), (ChipSound.Snes, 73, ChipMidiSynth.SnesVoices), (ChipSound.X68000, 73, ChipMidiSynth.X68000Voices), (ChipSound.Pc98, 73, ChipMidiSynth.Pc98Voices), (ChipSound.NeoGeo, 73, ChipMidiSynth.NeoGeoVoices) };
+        // v3.0.5~ 풍: 표에 없는 나머지 모두 (음 수는 신디에서)
+        foreach (ChipSound s in Enum.GetValues(typeof(ChipSound)))
+            if (s != ChipSound.PsgScc && s != ChipSound.Psg && !styleList.Exists(x => x.Item1 == s)) styleList.Add((s, 73, ChipMidiSynth.VoicesOf(s)));
+        foreach (var (sound, prog, voices) in styleList)
         {
             string name = ChipMidiSynth.Label(sound);
             var one = Song(Ev(0, 0xC0, prog), Ev(0, 0x90, 57, 120), Ev(96 * 4, 0x80, 57));
@@ -221,6 +225,9 @@ public static class ChipMidiTests
         }
         check("chip style keys round-trip (psg · chip · fmpac · pce · nes · md · gb · snes · x68k · pc98 · neogeo)",
             ChipMidiSynth.TryParse("fmpac", out var a) && a == ChipSound.FmPac && ChipMidiSynth.TryParse("NES", out var b) && b == ChipSound.Nes && ChipMidiSynth.TryParse("md", out var md) && md == ChipSound.MegaDrive && ChipMidiSynth.TryParse("gb", out var gbs) && gbs == ChipSound.GameBoy && ChipMidiSynth.TryParse("snes", out var sn) && sn == ChipSound.Snes && ChipMidiSynth.TryParse("x68k", out var x68) && x68 == ChipSound.X68000 && ChipMidiSynth.TryParse("pc98", out var p98) && p98 == ChipSound.Pc98 && ChipMidiSynth.TryParse("neogeo", out var neo) && neo == ChipSound.NeoGeo && ChipMidiSynth.TryParse("chip", out var c) && c == ChipSound.PsgScc && !ChipMidiSynth.TryParse("fm", out _), "");
+        bool allKeys = true;
+        foreach (ChipSound s in Enum.GetValues(typeof(ChipSound))) allKeys &= ChipMidiSynth.TryParse(ChipMidiSynth.Key(s), out var back) && back == s && Array.IndexOf(AdlibComposer.Player.JukeboxSession.ChipStyles, s) >= 0;
+        check("every chip style: key round-trips and is in the style list", allKeys, "");
         check("FM-PAC instruments: piano 3, e.guitar 15, synth bass 13, flute 4", ChipMidiSynth.OpllInstrument(0) == 3 && ChipMidiSynth.OpllInstrument(29) == 15 && ChipMidiSynth.OpllInstrument(38) == 13 && ChipMidiSynth.OpllInstrument(73) == 4, "");
     }
 
@@ -252,6 +259,23 @@ public static class ChipMidiTests
             if (i >= 200) err = Math.Max(err, Math.Abs(((short)(acc << 4)) - pcm[i]));
         }
         check("ADPCM-A encode: 256-byte blocks, decode ≈ input", a.Length % 256 == 0 && a.Length >= 1000 && err < 2500, "max error " + err.ToString("0"));
+        // OKIM6295: 위 니블 먼저, 12비트 신호 (칩 ROM 구절 표 뒤)
+        var okiRom = ChipMidiSynth.EncodeOki6295(pcm);
+        int sig = 0, st = 0;
+        err = 0;
+        for (int i = 0; i < pcm.Length; i++)
+        {
+            int n = (i & 1) == 0 ? okiRom[i / 2] >> 4 : okiRom[i / 2] & 15;
+            int ss = (int)Math.Floor(16.0 * Math.Pow(1.1, st));
+            int diff = ss >> 3;
+            if ((n & 1) != 0) diff += ss >> 2;
+            if ((n & 2) != 0) diff += ss >> 1;
+            if ((n & 4) != 0) diff += ss;
+            sig = Math.Max(-2048, Math.Min(2047, sig + ((n & 8) != 0 ? -diff : diff)));
+            st = Math.Max(0, Math.Min(48, st + new[] { -1, -1, -1, -1, 2, 4, 6, 8 }[n & 7]));
+            if (i >= 200) err = Math.Max(err, Math.Abs(sig * 16 - pcm[i]));
+        }
+        check("OKIM6295 encode: decode ≈ input", okiRom.Length == pcm.Length / 2 && err < 2500, "max error " + err.ToString("0"));
     }
 
     /// <summary>BRR: 사인 한 주기를 바꿔 풀면 거의 같은 모양 (필터 0, 반복 표시).</summary>

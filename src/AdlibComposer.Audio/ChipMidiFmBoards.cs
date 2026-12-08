@@ -50,6 +50,53 @@ public sealed partial class ChipMidiSynth
         kc = oct << 4 | OpmNoteCode[idx];
     }
 
+    /// <summary>OPM 음 노트온: 키를 놓고, 갈래가 바뀌었으면 음색을 넣는다.</summary>
+    private static void OpmNoteOn(Ym2151 opm, int ch, ref Tone t, int family)
+    {
+        opm.Write(0, 0x08, ch);
+        if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
+        if (t.WaveId != family) { OpmLoadVoice(opm, ch, MdVoices[family]); t.WaveId = family; }
+    }
+
+    /// <summary>OPM FM 음 하나: 크기 = 캐리어 TL (0.75dB 칸), 엔벨로프는 칩이. LastDiv = KC &lt;&lt; 6 | KF (13비트) | 0x4000 키 눌림.</summary>
+    private void OpmWriteTone(Ym2151 opm, int ch, double clock, ref Tone t, bool force)
+    {
+        if (!t.Active)
+        {
+            if (t.LastDiv < 0 || (t.LastDiv & 0x4000) != 0 || force) opm.Write(0, 0x08, ch);
+            if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
+            return;
+        }
+        bool key = t.KeyOn || t.Sustained;
+        int att = FmAtt(Math.Pow(t.Velocity / 127.0, 1.5) * gain[t.Channel]);
+        if (force || att != t.LastVol)
+        {
+            var fv = MdVoices[Math.Max(0, t.WaveId)];
+            for (int o = 0; o < 4; o++)
+                if (Carrier(fv.Alg, o)) opm.Write(0, 0x60 + OpmSlotOffset[o] + ch, Math.Min(127, fv.Ops[o].Tl + att));
+            t.LastVol = att;
+        }
+        OpmKeyCode(Hz(SoundingPitch(ref t)), clock, out int kc, out int kf);
+        int freq = kc << 6 | kf;
+        int div = freq | (key ? 0x4000 : 0);
+        if (force || div != t.LastDiv)
+        {
+            if (force || t.LastDiv < 0 || (t.LastDiv & 0x3FFF) != freq)
+            {
+                opm.Write(0, 0x28 + ch, kc);
+                opm.Write(0, 0x30 + ch, kf << 2);
+            }
+            if (force || t.LastDiv < 0 || ((t.LastDiv & 0x4000) != 0) != key) opm.Write(0, 0x08, (key ? 0x78 : 0) | ch);
+            t.LastDiv = div;
+        }
+    }
+
+    /// <summary>OPM 8채널을 처음 상태로: 키 모두 놓음, 좌우 켬, LFO 감도 0.</summary>
+    private static void OpmInit(Ym2151 opm)
+    {
+        for (int ch = 0; ch < 8; ch++) { opm.Write(0, 0x08, ch); opm.Write(0, 0x20 + ch, 0xC0); opm.Write(0, 0x38 + ch, 0); }
+    }
+
     /// <summary>크기 → FM 캐리어 TL에 더할 감쇠 (0.75dB 칸).</summary>
     private static int FmAtt(double level)
     {
@@ -507,56 +554,13 @@ public sealed partial class ChipMidiSynth
         {
             opm.Reset();
             rs.Clear();
-            for (int ch = 0; ch < 8; ch++) { opm.Write(0, 0x08, ch); opm.Write(0, 0x20 + ch, 0xC0); opm.Write(0, 0x38 + ch, 0); }
+            OpmInit(opm);
             pcm8.Reset();
         }
 
-        // LastDiv = KC << 6 | KF (13비트) | 0x4000 키 눌림
+        public override void NoteOn(int v, int wave, int family) { OpmNoteOn(opm, v, ref Tones[v], family); }
 
-        private void KeyOff(int v)
-        {
-            opm.Write(0, 0x08, v);
-            if (Tones[v].LastDiv >= 0) Tones[v].LastDiv &= 0x3FFF;
-        }
-
-        public override void NoteOn(int v, int wave, int family)
-        {
-            KeyOff(v);
-            if (Tones[v].WaveId != family) { OpmLoadVoice(opm, v, MdVoices[family]); Tones[v].WaveId = family; }
-        }
-
-        public override void WriteTone(int v, bool force)
-        {
-            ref var t = ref Tones[v];
-            if (!t.Active)
-            {
-                if (t.LastDiv < 0 || (t.LastDiv & 0x4000) != 0 || force) opm.Write(0, 0x08, v);
-                if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
-                return;
-            }
-            bool key = t.KeyOn || t.Sustained;
-            int att = FmAtt(Math.Pow(t.Velocity / 127.0, 1.5) * Gain(t.Channel));
-            if (force || att != t.LastVol)
-            {
-                var fv = MdVoices[Math.Max(0, t.WaveId)];
-                for (int o = 0; o < 4; o++)
-                    if (Carrier(fv.Alg, o)) opm.Write(0, 0x60 + OpmSlotOffset[o] + v, Math.Min(127, fv.Ops[o].Tl + att));
-                t.LastVol = att;
-            }
-            OpmKeyCode(Hz(S.SoundingPitch(ref t)), X68000OpmClock, out int kc, out int kf);
-            int freq = kc << 6 | kf;
-            int div = freq | (key ? 0x4000 : 0);
-            if (force || div != t.LastDiv)
-            {
-                if (force || t.LastDiv < 0 || (t.LastDiv & 0x3FFF) != freq)
-                {
-                    opm.Write(0, 0x28 + v, kc);
-                    opm.Write(0, 0x30 + v, kf << 2);
-                }
-                if (force || t.LastDiv < 0 || ((t.LastDiv & 0x4000) != 0) != key) opm.Write(0, 0x08, (key ? 0x78 : 0) | v);
-                t.LastDiv = div;
-            }
-        }
+        public override void WriteTone(int v, bool force) { S.OpmWriteTone(opm, v, X68000OpmClock, ref Tones[v], force); }
 
         public override void Drum(int v, DrumKind k, double env, double level, double basePitch, double tonePitch, int noise, int frame)
         {

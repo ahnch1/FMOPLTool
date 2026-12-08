@@ -28,6 +28,8 @@ public enum ChipSound
     Pc98,
     /// <summary>네오지오 (v3.0.4~): YM2610 (OPNB) — 멜로디 = FM 4음 (먼저) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼 샘플).</summary>
     NeoGeo,
+    /// <summary>캡콤 CPS-1 (v3.0.5~): YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (7.6kHz ADPCM).</summary>
+    Cps1,
 }
 
 /// <summary>
@@ -188,6 +190,9 @@ public sealed partial class ChipMidiSynth
     /// <summary>쓰는 칩 (다음 <see cref="Reset"/>부터).</summary>
     public ChipSound Sound { get { return sound; } set { sound = value; backend = BackendFor(value); } }
 
+    /// <summary>풍 s의 멜로디 음 수 (시험 · 표시용).</summary>
+    public static int VoicesOf(ChipSound s) { var c = new ChipMidiSynth { Sound = s }; return c.ToneCount; }
+
     /// <summary>지금 소리의 멜로디 음 수 (PSG + SCC = 15, PSG = 6, FM-PAC = 15, PC엔진 = 12, NES = 6 …).</summary>
     public int ToneCount { get { return backend.ToneCount; } }
 
@@ -206,6 +211,8 @@ public sealed partial class ChipMidiSynth
     public double X68000DrumGain { get; set; } = 0.6;
     public double Pc98Gain { get; set; } = 0.42;
     public double NeoGeoGain { get; set; } = 0.42;
+    public double Cps1Gain { get; set; } = 0.42;
+    public double Cps1PcmGain { get; set; } = 0.8;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -231,6 +238,7 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.X68000, "x68k", "X68000", "X68000 · YM2151 (OPM) FM 8음 + PCM8 ADPCM 드럼", "X68000 (YM2151 + ADPCM)"),
         new StyleInfo(ChipSound.Pc98, "pc98", "PC-98", "PC-98 · YM2608 (OPNA) FM 6음 + SSG 3음 + 리듬 음원", "PC-98 (YM2608 OPNA)"),
         new StyleInfo(ChipSound.NeoGeo, "neogeo", "네오지오", "네오지오 · YM2610 (OPNB) FM 4음 + SSG 3음 + ADPCM-A 드럼", "Neo Geo (YM2610 + ADPCM-A)"),
+        new StyleInfo(ChipSound.Cps1, "cps1", "캡콤 CPS-1", "CPS-1 · YM2151 (OPM) FM 8음 + OKIM6295 ADPCM 드럼", "Capcom CPS-1 (YM2151 + OKIM6295)"),
     };
 
     private static StyleInfo Info(ChipSound s)
@@ -558,7 +566,7 @@ public sealed partial class ChipMidiSynth
             case DrumKind.Tom: env = 1 - f / 14.0; tonePitch = d.Pitch - f * 0.7; break;
             default: env = 0.8 - f / 4.0; tonePitch = d.Pitch; break;
         }
-        if (env <= 0) { d.Active = false; backend.DrumSilence(v); return; }
+        if (env <= 0) { d.Active = false; backend.DrumEnded(v); return; }
         backend.Drum(v, d.Kind, env, d.Level, d.Pitch, tonePitch, noise, f);
     }
 

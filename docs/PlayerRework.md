@@ -28,6 +28,7 @@
 | C2 | v3.0.2 `356b890` | **X68000**: YM2151 4MHz FM 8음 + PCM8 드럼 4음 (만든 드럼을 OKI ADPCM 15.6kHz로 인코딩한 PDX) |
 | C3 | v3.0.3 `cfdc391` | **PC-98**: YM2608 FM 6음 (먼저) + SSG 3음, 드럼 = 칩 리듬 음원 (BD · SD · CY · HH · TOM · RIM) |
 | C4 | v3.0.4 `577323f` | **네오지오**: YM2610 FM 4음 (칩 1 · 2 · 4 · 5번) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼을 ADPCM-A로 인코딩한 ROM) |
+| C5 | v3.0.5 | **캡콤 CPS-1**: YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (구절 표 + 7.6kHz ADPCM ROM). 공용 틀 `ChipMidiArcade.cs`: `OpmPcmBackend` · `PcmVoices`, OPM 음 쓰기 공용 (`OpmNoteOn` · `OpmWriteTone` · `OpmInit`, X68000도 이것을 씀). 샘플 드럼은 코어 드럼 엔벨로프가 끝나도 끊지 않음 (`DrumEnded`, 새 풍만) |
 
 ### 2.1 구조 (C1~)
 
@@ -78,7 +79,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 
 | 단계 | 기종 (설정 값 안) | 칩 | 할 일 | 다시 쓰는 것 |
 |---|---|---|---|---|
-| C5 | 캡콤 CPS-1 (`cps1`) | YM2151 3.579545MHz + OKIM6295 1MHz | FM 8 + OKI 4채널 드럼. OKI ROM = 구절 표 (구절마다 시작 · 끝 3바이트씩) + 4비트 ADPCM (7.6kHz), 명령 = 구절 번호 + 채널 · 감쇠 | `OpmLoadVoice` · `OpmKeyCode` · `EncodeOkiAdpcm` (OKI6295 단계 표가 같은지 먼저 확인) |
+| C5 **끝 v3.0.5** | 캡콤 CPS-1 (`cps1`) | YM2151 3.579545MHz + OKIM6295 1MHz | FM 8 + OKI 4채널 드럼. OKI ROM = 구절 표 (구절마다 시작 · 끝 3바이트씩) + 4비트 ADPCM (7.6kHz), 명령 = 구절 번호 + 채널 · 감쇠 | `OpmLoadVoice` · `OpmKeyCode` · `EncodeOkiAdpcm` (OKI6295 단계 표가 같은지 먼저 확인) |
 | C6 | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
 | C7 | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
 | C8 | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |

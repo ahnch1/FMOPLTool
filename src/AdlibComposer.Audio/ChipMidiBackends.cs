@@ -84,6 +84,7 @@ public sealed partial class ChipMidiSynth
             case ChipSound.Snes: return new SnesBackend(this);
             case ChipSound.X68000: return new X68000Backend(this);
             case ChipSound.Pc98: return new Pc98Backend(this);
+            case ChipSound.NeoGeo: return new NeoGeoBackend(this);
             default: return new PsgSccBackend(this);
         }
     }

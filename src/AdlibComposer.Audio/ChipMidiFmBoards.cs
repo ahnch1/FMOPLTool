@@ -320,6 +320,144 @@ public sealed partial class ChipMidiSynth
         }
     }
 
+    // ================================================================ YM2610 ADPCM-A 인코더
+
+    private static readonly int[] AdpcmASteps =
+    {
+        16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253,
+        279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552,
+    };
+    private static readonly int[] AdpcmAStepInc = { -1, -1, -1, -1, 2, 5, 7, 9 };
+
+    /// <summary>
+    /// 16비트 PCM → YM2610 ADPCM-A (바이트마다 위 니블 먼저, 12비트 누적이 4096에서 돌아감). 니블마다 풀었을 때 가장 가까운 값을 고른다.
+    /// 길이는 256바이트 단위로 채운다 (칩 주소 단위).
+    /// </summary>
+    public static byte[] EncodeAdpcmA(short[] pcm)
+    {
+        int bytes = (pcm.Length + 1) / 2;
+        var o = new byte[(bytes + 255) / 256 * 256];
+        int acc = 0, idx = 0;
+        for (int i = 0; i < o.Length * 2; i++)
+        {
+            int target = i < pcm.Length ? pcm[i] >> 4 : 0;
+            int bestN = 0, bestErr = int.MaxValue, bestAcc = acc;
+            for (int n = 0; n < 16; n++)
+            {
+                int d = (2 * (n & 7) + 1) * AdpcmASteps[idx] / 8;
+                if ((n & 8) != 0) d = -d;
+                int a = (acc + d) & 0xFFF;
+                int v = (short)(a << 4) >> 4;
+                int err = Math.Abs(v - target);
+                if (err < bestErr) { bestErr = err; bestN = n; bestAcc = a; }
+            }
+            acc = bestAcc;
+            idx = Math.Max(0, Math.Min(48, idx + AdpcmAStepInc[bestN & 7]));
+            if ((i & 1) == 0) o[i / 2] = (byte)(bestN << 4); else o[i / 2] |= (byte)bestN;
+        }
+        return o;
+    }
+
+    // ================================================================ 네오지오 (YM2610: FM 4 + SSG 3 + ADPCM-A 6)
+
+    /// <summary>네오지오 멜로디 음 수: FM 4 (0~3) + SSG 3 (4~6).</summary>
+    public const int NeoGeoVoices = 7;
+    /// <summary>ADPCM-A 드럼 음 수.</summary>
+    public const int NeoGeoDrums = 6;
+
+    private static byte[] neoRom;
+    private static int[] neoStart, neoEnd;
+
+    /// <summary>드럼 9개를 ADPCM-A (8MHz / 432 ≈ 18.5kHz)로 담은 ROM과 샘플마다 시작 · 끝 (256바이트 단위).</summary>
+    private static byte[] NeoGeoRom
+    {
+        get
+        {
+            if (neoRom != null) return neoRom;
+            var kit = SynthDrumKit((int)Math.Round(OpnChip.Ym2610Clock / 432));
+            var parts = new byte[kit.Length][];
+            int total = 0;
+            for (int i = 0; i < kit.Length; i++) { parts[i] = EncodeAdpcmA(kit[i]); total += parts[i].Length; }
+            var rom = new byte[total];
+            neoStart = new int[kit.Length]; neoEnd = new int[kit.Length];
+            int at = 0;
+            for (int i = 0; i < kit.Length; i++)
+            {
+                Array.Copy(parts[i], 0, rom, at, parts[i].Length);
+                neoStart[i] = at >> 8;
+                neoEnd[i] = (at + parts[i].Length - 1) >> 8;
+                at += parts[i].Length;
+            }
+            return neoRom = rom;
+        }
+    }
+
+    /// <summary>
+    /// 네오지오 (MVS · AES): YM2610 하나 — 멜로디 = FM 4채널 (칩의 1 · 2 · 4 · 5번, 메가드라이브 음색 표) 먼저, 모자라면 SSG 3채널,
+    /// 드럼 = ADPCM-A 6채널에 만든 드럼 샘플 (처음 한 번 치고 끝은 샘플이).
+    /// </summary>
+    private sealed class NeoGeoBackend : Backend
+    {
+        private readonly OpnChip opnb = new OpnChip(OpnChip.Variant.Ym2610);
+        private readonly Resampler rs;
+
+        public NeoGeoBackend(ChipMidiSynth s) : base(s)
+        {
+            rs = new Resampler(opnb, opnb.NativeRate);
+        }
+
+        public override int ToneCount { get { return NeoGeoVoices; } }
+        public override int DrumCount { get { return NeoGeoDrums; } }
+        /// <summary>FM 먼저 (SSG는 FM이 다 찼을 때).</summary>
+        public override bool Preferred(int v, int family) { return v < 4; }
+
+        public override void Reset()
+        {
+            opnb.Reset();
+            opnb.LoadAdpcmA(NeoGeoRom, 0);
+            rs.Clear();
+            OpnFmInit(opnb, 6);
+            opnb.Write(0, 0x07, 0x38);   // SSG: 톤만
+            for (int i = 0; i < 3; i++) opnb.Write(0, 0x08 + i, 0);
+            opnb.Write(1, 0x00, 0xBF);   // ADPCM-A 모두 멈춤
+            opnb.Write(1, 0x01, 0x3F);   // ADPCM-A 전체 크기 최대
+            for (int i = 0; i < 6; i++) opnb.Write(1, 0x08 + i, 0xC0 | 0x1F);
+        }
+
+        /// <summary>FM 음 v (0~3) → 칩 채널 1 · 2 (포트 0) · 4 · 5 (포트 1).</summary>
+        private static void Fm(int v, out int port, out int ch, out int keyCh) { port = v / 2; ch = 1 + v % 2; keyCh = port * 4 + ch; }
+
+        public override void NoteOn(int v, int wave, int family)
+        {
+            if (v >= 4) return;
+            Fm(v, out int port, out int ch, out int keyCh);
+            OpnNoteOn(opnb, port, ch, keyCh, ref Tones[v], family);
+        }
+
+        public override void WriteTone(int v, bool force)
+        {
+            if (v >= 4) { S.SsgWriteTone(opnb, v - 4, OpnChip.Ym2610Clock / 4, ref Tones[v], force); return; }
+            Fm(v, out int port, out int ch, out int keyCh);
+            S.OpnWriteTone(opnb, port, ch, keyCh, OpnChip.Ym2610Clock, ref Tones[v], force);
+        }
+
+        public override void Drum(int v, DrumKind k, double env, double level, double basePitch, double tonePitch, int noise, int frame)
+        {
+            if (frame != 0) return;
+            int n = DrumSample(k, basePitch);
+            int lv = Math.Max(0, 31 - FmAtt(level));
+            opnb.Write(1, 0x00, 0x80 | 1 << v);
+            opnb.Write(1, 0x08 + v, 0xC0 | lv);
+            opnb.Write(1, 0x10 + v, neoStart[n] & 0xFF); opnb.Write(1, 0x18 + v, neoStart[n] >> 8);
+            opnb.Write(1, 0x20 + v, neoEnd[n] & 0xFF); opnb.Write(1, 0x28 + v, neoEnd[n] >> 8);
+            opnb.Write(1, 0x00, 1 << v);
+        }
+
+        public override void DrumSilence(int v) { opnb.Write(1, 0x00, 0x80 | 1 << v); }
+
+        public override double Generate() { return rs.Next() * S.NeoGeoGain; }
+    }
+
     // ================================================================ X68000 (YM2151 4MHz + PCM8)
 
     /// <summary>X68000 YM2151 클럭 (4MHz).</summary>

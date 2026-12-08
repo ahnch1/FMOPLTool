@@ -26,6 +26,8 @@ public enum ChipSound
     X68000,
     /// <summary>PC-98 (v3.0.3~): YM2608 (OPNA) — 멜로디 = FM 6음 (먼저) + SSG 3음, 드럼 = 칩 리듬 음원.</summary>
     Pc98,
+    /// <summary>네오지오 (v3.0.4~): YM2610 (OPNB) — 멜로디 = FM 4음 (먼저) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼 샘플).</summary>
+    NeoGeo,
 }
 
 /// <summary>
@@ -203,6 +205,7 @@ public sealed partial class ChipMidiSynth
     /// <summary>X68000 PCM8 드럼 크기 (FM에 대해).</summary>
     public double X68000DrumGain { get; set; } = 0.6;
     public double Pc98Gain { get; set; } = 0.42;
+    public double NeoGeoGain { get; set; } = 0.42;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -227,6 +230,7 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.Snes, "snes", "슈퍼패미컴", "슈퍼패미컴 · S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼", "8-bit Super Famicom"),
         new StyleInfo(ChipSound.X68000, "x68k", "X68000", "X68000 · YM2151 (OPM) FM 8음 + PCM8 ADPCM 드럼", "X68000 (YM2151 + ADPCM)"),
         new StyleInfo(ChipSound.Pc98, "pc98", "PC-98", "PC-98 · YM2608 (OPNA) FM 6음 + SSG 3음 + 리듬 음원", "PC-98 (YM2608 OPNA)"),
+        new StyleInfo(ChipSound.NeoGeo, "neogeo", "네오지오", "네오지오 · YM2610 (OPNB) FM 4음 + SSG 3음 + ADPCM-A 드럼", "Neo Geo (YM2610 + ADPCM-A)"),
     };
 
     private static StyleInfo Info(ChipSound s)

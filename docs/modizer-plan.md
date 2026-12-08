@@ -153,7 +153,7 @@
 - [ ] M4-5 ORG (Organya) · V2M — **ORG 끝 (v2.5.29, `Organya` = JTE ORG Player in_org.c (WTFPL, modizer libpixel) 옮김: 선율 Wave100 · 드럼 표본 34개를 `Resources/organya.bin.gz`로, 스스로 도는 칩. 16비트로 섞음 (원본 8비트 자름 대신), Org-03 드럼 = Org-02 표)**. V2M은 남김
 
 ### M5 — 새 칩 · 작은 새 기계 (hoot와 겹치는 것 먼저)
-- [ ] M5-1 VGM 칩: YM2151 × 2 · GA20 · MultiPCM · YMZ280B · C352 · YMF278B(ROM 필요) — 각각 hoot 항목도 같이 엶
+- [ ] M5-1 VGM 칩: YM2151 × 2 · GA20 · ~~MultiPCM · YMZ280B~~ · C352 · ~~YMF278B(ROM 필요)~~ — 각각 hoot 항목도 같이 엶 (v2.5.49: MultiPCM · YMZ280B · YMF278B · X1-010 VGM 재생 — P3 p3-f)
 - [ ] M5-2 WSR (V30 + WS 음원) — x86 확장, M92 V35 준비
 - [ ] M5-3 CMC · RMT · TMC 등 ASAP 네이티브 형식
 - [ ] M5-4 SNDH · SC68 (MFP 68901)

@@ -45,7 +45,7 @@ public sealed class VgmPlayer
     }
 
     private readonly List<ExtraChip> extras = new List<ExtraChip>();
-    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xY89b, xPpz, xP86, xPps, xEup, xPcm8, xMsm52;
+    private ExtraChip xSn2, xOki2, xUpd, xQs, xSpcm, xOpn2203b, xPokey, xPokey2, xCus30, xAy2, xAy3, xC140, xK53260, xK54539, xK54539b, xOpn2b, xRf, xK7232, xY89, xY89b, xPpz, xP86, xPps, xEup, xPcm8, xMsm52, xOpl4, xYmz, xMpcm, xX1;
     private ExtraChip xSn, xOpll, xOpn2, xOpm, xOpn, xOpna, xOpnb, xOki, xNes, xPce, xNsfx, xMsm, xSaa, xGb;
     /// <summary>YM2612 PCM 데이터 뱅크 (블록 0x00) · 읽는 위치.</summary>
     private byte[] pcmBank = new byte[0];
@@ -121,6 +121,10 @@ public sealed class VgmPlayer
         if (s.HasPsg && s.AyClock2 > 0) l.Add(new PsgEmulator(s.AyClock2, Rate, s.AyIsYm));   // 둘째 AY (명령 A0h aa bit7)
         if (s.HasPsg && s.AyClock3 > 0) l.Add(new PsgEmulator(s.AyClock3, Rate, s.AyIsYm));   // 셋째 AY (이 프로그램 안 명령 D9h)
         if (s.K053260Clock > 0) l.Add(new K053260(s.K053260Clock, Rate));
+        if (s.Ymf278bClock > 0) l.Add(new VgmYmf278b(s.Ymf278bClock));
+        if (s.Ymz280bClock > 0) l.Add(new VgmYmz280b(s.Ymz280bClock));
+        if (s.MultiPcmClock > 0) l.Add(new VgmMultiPcm(s.MultiPcmClock));
+        if (s.X1010Clock > 0) l.Add(new VgmX1010(s.X1010Clock));
         if (s.K054539Clock > 0) l.Add(new K054539(s.K054539Clock));
         if (s.K054539Clock > 0 && s.K054539Clock2 > 0) l.Add(new K054539(s.K054539Clock2));
         if (s.C140Clock > 0) l.Add(new NamcoC140(s.C140Clock, Rate, (NamcoC140.Kind)Math.Min(2, Math.Max(0, s.C140Type))));
@@ -268,7 +272,7 @@ public sealed class VgmPlayer
         }
 
         extras.Clear();
-        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xY89b = null; xPpz = null; xP86 = null; xPps = null; xEup = null; xMsm52 = null; xPcm8 = null;
+        xSn2 = null; xOki2 = null; xUpd = null; xQs = null; xSpcm = null; xOpn2203b = null; xPokey = null; xPokey2 = null; xCus30 = null; xAy2 = null; xAy3 = null; xC140 = null; xK53260 = null; xK54539 = null; xK54539b = null; xOpn2b = null; xRf = null; xK7232 = null; xY89 = null; xY89b = null; xPpz = null; xP86 = null; xPps = null; xEup = null; xMsm52 = null; xPcm8 = null; xOpl4 = null; xYmz = null; xMpcm = null; xX1 = null;
         xSn = xOpll = xOpn2 = xOpm = xOpn = xOpna = xOpnb = xOki = xNes = xPce = xNsfx = xMsm = xSaa = xGb = null;
         foreach (var chip in CreateOtherChips(s))
         {
@@ -292,6 +296,10 @@ public sealed class VgmPlayer
             else if (chip is NamcoCus30) xCus30 = x;
             else if (chip is NamcoC140) xC140 = x;
             else if (chip is K053260) xK53260 = x;
+            else if (chip is VgmYmf278b) xOpl4 = x;
+            else if (chip is VgmYmz280b) xYmz = x;
+            else if (chip is VgmMultiPcm) xMpcm = x;
+            else if (chip is VgmX1010) xX1 = x;
             else if (chip is K054539) { if (xK54539 == null) xK54539 = x; else xK54539b = x; }
             else if (chip is GbApu) xGb = x;
             else if (chip is Rf5c68) xRf = x;
@@ -482,6 +490,11 @@ public sealed class VgmPlayer
             case 0xB3: if ((d[pos + 1] & 0x80) == 0) Other(xGb, 0, d[pos + 1], d[pos + 2]); break;
             case 0x90: case 0x91: case 0x92: case 0x93: case 0x94: case 0x95: StreamCommand(d, pos); break;
             case 0xBA: if ((d[pos + 1] & 0x80) == 0) Other(xK53260, 0, d[pos + 1], d[pos + 2]); break;   // K053260
+            case 0xD0: if ((d[pos + 1] & 0x80) == 0) Other(xOpl4, d[pos + 1], d[pos + 2], d[pos + 3]); break;   // YMF278B pp aa dd
+            case 0x5D: Other(xYmz, 0, d[pos + 1], d[pos + 2]); break;   // YMZ280B aa dd
+            case 0xB5: if ((d[pos + 1] & 0x80) == 0) Other(xMpcm, 0, d[pos + 1], d[pos + 2]); break;   // MultiPCM aa dd
+            case 0xC3: if ((d[pos + 1] & 0x80) == 0) Other(xMpcm, 1, d[pos + 1], d[pos + 2]); break;   // MultiPCM 뱅크 cc ll hh
+            case 0xC8: if ((d[pos + 1] & 0x80) == 0) Other(xX1, 0, ((d[pos + 1] & 0x7F) << 8) | d[pos + 2], d[pos + 3]); break;   // X1-010 mm ll dd
             case 0xD3: Other((d[pos + 1] & 0x80) == 0 ? xK54539 : xK54539b, 0, ((d[pos + 1] & 0x7F) << 8) | d[pos + 2], d[pos + 3]); break;   // K054539 pp aa dd
             case 0xD4: Other(xC140, 0, (d[pos + 1] << 8) | d[pos + 2], d[pos + 3]); break;   // C140 pp aa dd
             case 0xDB: if (song.K007232Clock > 0) Other(xK7232, 0, d[pos + 1], d[pos + 2]); break;   // K007232 (이 프로그램 안에서만)
@@ -551,6 +564,18 @@ public sealed class VgmPlayer
         {
             // NES APU 메모리 (DPCM 샘플): 시작 주소 2바이트 + 바이트
             ((NesApu)xNes.Chip).LoadRam(d[at] | (d[at + 1] << 8), d, at + 2, size - 2);
+            return;
+        }
+        if ((type == 0x84 || type == 0x86 || type == 0x87 || type == 0x89 || type == 0x91) && size > 8 && !second)
+        {
+            int total = (int)VgmFormat.U32(d, at), start = (int)VgmFormat.U32(d, at + 4);
+            var data = new byte[size - 8];
+            Array.Copy(d, at + 8, data, 0, data.Length);
+            if (type == 0x84 && xOpl4 != null) ((VgmYmf278b)xOpl4.Chip).LoadRom(total, data, start);
+            if (type == 0x87 && xOpl4 != null) ((VgmYmf278b)xOpl4.Chip).LoadRam(data, start);
+            if (type == 0x86 && xYmz != null) ((VgmYmz280b)xYmz.Chip).LoadRom(total, data, start);
+            if (type == 0x89 && xMpcm != null) ((VgmMultiPcm)xMpcm.Chip).LoadRom(total, data, start);
+            if (type == 0x91 && xX1 != null) ((VgmX1010)xX1.Chip).LoadRom(total, data, start);
             return;
         }
         if ((type == 0x81 || type == 0x82 || type == 0x83 || type == 0x8B || type == 0x8F || type == 0x80 || type == 0x8D || type == 0x8E || type == 0x8C || type == 0x92) && size > 8)

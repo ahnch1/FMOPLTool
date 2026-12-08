@@ -36,7 +36,7 @@
 주의:
 - `python`은 Windows 스토어 껍데기 → **`py -3 -I`**. bash heredoc 안 인라인 파이썬은 따옴표가 깨지기 쉬움 → `py -3 -I - <<'EOF'` 또는 스크래치 파일.
 - 작업 트리 파일은 LF로 저장됨 (git autocrlf=true가 CRLF로 바꿈). 파이썬 치환은 `newline=''`로 읽고 `\n` 기준.
-- `src/AdlibComposer.Android/%LOCALAPPDATA%` 폴더는 사용자 파일 — 지우지 말 것 (안드로이드 빌드는 임시 worktree에서).
+- `src/AdlibComposer.Android/%LOCALAPPDATA%` 폴더는 사용자 파일 — 지우지 말 것. v3.0.13부터 csproj가 그 폴더를 항목에서 빼므로 (`DefaultItemExcludes`) 안드로이드도 이 작업 트리에서 바로 빌드된다 (`dotnet build src/AdlibComposer.Android -c Debug`, PowerShell).
 - 포팅 코드 머리 주석에 출처 · 라이선스. GPL 코드는 동작 참고만.
 
 ## 2. 외부 코드 위치 (`_incoming/`, 커밋하지 않음)

@@ -17,7 +17,7 @@ dotnet workload install android
 dotnet build -t:InstallAndroidDependencies -f net10.0-android src/AdlibComposer.Android/AdlibComposer.Android.csproj -p:AcceptAndroidSDKLicenses=true -p:AndroidSdkDirectory=%LOCALAPPDATA%\Android\Sdk -p:JavaSdkDirectory=%LOCALAPPDATA%\Android\jdk
 ```
 
-PowerShell에서는 `%LOCALAPPDATA%` 대신 `$env:LOCALAPPDATA`로 쓴다 (`%LOCALAPPDATA%`는 cmd에서만 풀린다. PowerShell에서 그대로 쓰면 프로젝트 폴더 안에 `%LOCALAPPDATA%` 폴더가 생겨 SDK · JDK가 거기에 받아진다).
+PowerShell에서는 `%LOCALAPPDATA%` 대신 `$env:LOCALAPPDATA`로 쓴다 (`%LOCALAPPDATA%`는 cmd에서만 풀린다. PowerShell에서 그대로 쓰면 프로젝트 폴더 안에 `%LOCALAPPDATA%` 폴더가 생겨 SDK · JDK가 거기에 받아진다). 그렇게 생긴 폴더는 csproj가 항목에서 뺀다 (v3.0.12~, `DefaultItemExcludes` — 예전에는 그 안의 .jar를 class-parse가 읽다 깨져 빌드가 안 됐다).
 
 SDK · JDK를 이 위치(`%LOCALAPPDATA%\Android\Sdk` · `jdk`)에 받으면 csproj가 알아서 찾는다 (`ANDROID_HOME` · `JAVA_HOME`을 정했으면 그쪽).
 

@@ -20,6 +20,12 @@
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
     <!-- Debug APK도 어셈블리를 APK 안에 (빠른 배포 끔): APK 파일만 태블릿에 복사해 설치해도 돈다 -->
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <!--
+      docs/android.md의 InstallAndroidDependencies를 %LOCALAPPDATA%를 풀지 않는 셸 (Git Bash 등)에서 돌리면 이 폴더 안에
+      글자 그대로 "%LOCALAPPDATA%" 폴더로 SDK · JDK가 깔린다 (.gitignore에 있음). 그 안의 .jar를 프로젝트 항목으로 집어
+      class-parse가 깨지므로 빼 둔다 (%25 = %).
+    -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);%25LOCALAPPDATA%25/**</DefaultItemExcludes>
   </PropertyGroup>
   <!-- Release: 전부 미리 컴파일 (AOT) — 칩 · CPU 에뮬레이션이 JIT 준비 없이 바로 빠르게. APK는 커진다 -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.46)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.47)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,537 재생 가능 · 381 안 됨** (v2.5.46).
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,542 재생 가능 · 376 안 됨** (v2.5.47).
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **271 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨) |
+| roms (아케이드) | **266 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |
@@ -49,7 +49,7 @@
   - [x] **U1-g (v2.5.23)** 남코 WSG 메인 CPU 4항목 (새 `HootWsgMain`): pacman · jrpacman · rallyx · nrallyxb. pengo × 2 (Sega 315-5010 암호 CPU) · pp · pp2 (zip 없음)는 남김.
   - YM2203 남은 것 (원래 목록): nmk nmk004 × 3 · tdragon2, banpresto mazinger · macross2, atlus pwrinst1 · pwrinst2, kaneko airbuster · djboy · hvyunit, marble hotdogst, upl tharrier × 2 · ninjakid2, capcom lastduel · madgear (`HootCapcomOpn`), jaleco argus · valtric · exerizer · momoko · butasan × 2, sega angelkds · spcpostn, 타이토 L System (cachat · horshoes · palamed · kurikint · flipull · fhawk)
   - YM3812 (`HootToaplan` · `HootYunsung`): toaplan snowbros · fireshrk · vimana · tekipaki · wardner · pipibibs, deniam16b × 2, crospang × 2, tecmo spbactn, yunsun16
-  - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · gx400 × 5 — K5289 없이)
+  - 코나미 단독 보드 약 40: K007232 (ajax · chqflag · gradius3 · flakattack · blkpanther · weclemans · spy · bottom9 · fastlane · hotchase · mainevt · tmnt), K053260 (glfgreat · overdrive · rollerg), K054539 (gaiapolis · dadandan · polycomm · prmrsocr · zr107 × 4), YM2151 (contra · jackal · surpatk), YM2203 (labyrunr · bladestl · combatsc × 2), SN76496 / AY (gberet · mrgoemon · circusc · shaolins · kontest · divebomb · mikie · megazone · rocnrope · hustler · gyruss · ~~gx400 × 5~~ (**p3-e3 끝, v2.5.47** `Chips/K005289` + `HootKonamiGx400`))
   - Z80 + AY × 2~3 옛 보드 약 25: tehkan bombjack · pbaction · swimmer × 2 · worldcup × 2 · starforce × 3 (SN), tecmo solomon, nichibutsu magmax · cop01 · tubep, toaplan tigerh · perfrman · slapfght × 2, capcom higemaru · sonson · 1942, dataeast btime · disco, sega calorie, snk mainsnk × 2, taito chaknpop · arkanoid, nintendo popeye, bootleg masao, technos excthour · bigprowr, jaleco fcombat, universal mrdo (SN), sega bankp · combh (SN × 3)
   - 남코 WSG (`HootNamcoWsgZ80` 재사용 시험): pacman · jrpacman · rallyx × 2 · pp · pp2, sega pengo × 2
 - [ ] **U2. 작은 가정용 (칩은 이미 있음)**: ~~sega sg1000 7~~ (**U2-a 끝, v2.5.24** `HootSg1000`: hoot.exe 롬 CRC32 표 → `Sgc` SG-1000 모드), ~~nichibutsu myvision 4~~ (**U2-b 끝, v2.5.25** `HootMyVision`, ascii16 · x1 opn · ps1도), ~~fm7 팔콤 xanadu · xanadu2 · mucomfm ys 9~~ (**U2-d 끝, v2.5.27** `HootFm7` 팔콤 형식: PATCH의 FD80h~FD85h 규약), ~~sega pico 3~~ (**U2-e 끝, v2.5.28** `HootPico`: hoot.exe 롬 CRC32 표 → 68000 + SMPS 68k), msx dq1 · dq2 2 (남음), ~~pc88 4 · pc98 15~~ (**U2-c 끝, v2.5.26**: amd98 · soundorchestra · starship · snatcher · pc80sr 됨, 남음 = rashin 5 · burai 1 · pc98dos amd98 Dome · pc88 8801-10), ~~pcatdos ps1 · x1 opn 각 1~~

@@ -133,7 +133,7 @@
 - [x] 코나미 frogger 2 · 40곡 — v2.1.54 `HootKonamiAy` frogger 배치, 34곡 (무음 = 채널 파트)
 - [x] 코나미 ironhors 2 · 40곡 — v2.1.55 `HootKonamiIronHorse`, 모두
 - [x] 코나미 battlantis 2 · 29곡 — v2.1.56 YM3812 × 2 → YMF262, 모두
-- [ ] 코나미 gx400 5 (VLM5030 · K005289)
+- [x] 코나미 gx400 5 (K005289, v2.5.47 — VLM5030 음성 RAM은 메인이 채우므로 뺌)
 - [x] SNK 3526_8950 6 · 3526x2 2 · 312곡 — v2.1.57 `HootSnkOpl` (OPL × 2 → YMF262), 235곡 (무음 = Y8950 ADPCM 목소리)
 - [x] SNK fitegolf 2 · 60곡 — v2.1.58, 모두
 - [x] Y8950 ADPCM — v2.1.59 `Y8950Adpcm` 칩, SNK 347 / 372곡

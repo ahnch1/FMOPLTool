@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot83";
+    private const string Mark = ".fmopl_hoot84";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -112,7 +112,11 @@ public static class HootArchive
                 || t == "system86" || t == "wsg63701";                                                     // HD63701 MCU + (YM2151) + CUS30 (HootNamcoSys86)
             case "banpresto": return t == "dbz" || t == "ultraman"                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard 배치)
                 || t == "agallet" || t == "metmqstr" || t == "mazinger" || t == "macross2"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
-                || t == "godzilla" || t == "sdgndmps";                                                     // 세이부 사운드 + YM2151 (HootSeibu raiden2)
+                || t == "godzilla" || t == "sdgndmps"                                                      // 세이부 사운드 + YM2151 (HootSeibu raiden2)
+                || t == "msgundam";                                                                        // 메인 68000 게임 프로그램 + hoot 패치 + X1-010 (HootSeta, v2.5.44~)
+            case "allumer": return t == "madshark" || t == "magspeed";                                   // 메인 68000 + hoot 패치 + X1-010 (HootSeta, v2.5.44~)
+            case "athena": return t == "atehate" || t == "daioh" || t == "drgnunit" || t == "stg" || t == "wits";   // (HootSeta, v2.5.44~)
+            case "seta": return t == "metafox";                                                          // (HootSeta, v2.5.44~)
             case "konami": return t == "snatcher"   // PC-88 Snatcher (pc88 opna 판과 같은 것, 곡 코드 16비트 → HootPc88, v2.5.26~)
                 || t == "scramble" || t == "timeplt" || t == "pooyan" || t == "frogger" || t == "rocnrope" || t == "hustler"                     // Z80 + AY-3-8910 × 2 (HootKonamiAy)
                 || t == "scontra" || t == "thundercross" || t == "salamander" || t == "hcastle" || t == "crimfght" || t == "twin16" || t == "battlantis" || t == "lethal" || t == "ironhors" || t == "blkpanther" || t == "flakattack" || t == "weclemans" || t == "gradius3" || t == "tmnt"                                                // Z80 + YM2151 + K007232 (HootKonamiK007232)

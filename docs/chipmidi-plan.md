@@ -1,5 +1,6 @@
 # 칩 MIDI 신디 넓히기 — hoot 기종 소리로 MIDI · ROL 재생 (v3.0~)
 
+> 자세한 정리 (진행한 것 · 할 것)는 [PlayerRework.md](PlayerRework.md).
 > 소리 스타일 "8-bit" (`Audio/ChipMidiSynth.cs`, GXSCC 방식)을 hoot 작업으로 생긴 칩 · 보드로 넓힌다.
 > MIDI 이벤트 → 음 배정 · GM 갈래 → 칩 레지스터. 곡 쪽 (MidiPlayer · ROL · IMS)은 그대로, 칩 쪽만 늘린다.
 

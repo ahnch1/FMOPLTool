@@ -1,0 +1,91 @@
+# Player Rework — hoot 기종 칩으로 MIDI · ROL 재생 (v3.0~)
+
+> 소리 스타일 "8-bit" (GXSCC 방식 칩 MIDI 신디, `Audio/ChipMidiSynth*.cs`)를 hoot 작업으로 생긴 칩 · 보드로 넓히는 작업 정리.
+> 진행한 것 (C0~C4, v3.0.0~v3.0.4)과 앞으로 할 것 (C5~). 단계 표 요약은 [chipmidi-plan.md](chipmidi-plan.md).
+> 규칙: 단계 = 커밋 하나 (`chipmidi Cn: … (vX.Y.Z)`), `Directory.Build.props` 마지막 번호 올림, README 갱신, SelfTest 전부 통과 후 커밋.
+
+## 1. 배경과 판단
+
+- 소리 스타일은 원래 소리 (OPL FM · MT-32 곡은 MT-32 에뮬) · Windows 신디사이저 · Roland MT-32 · 8-bit 칩 (8종)이었다.
+- 8-bit 칩 신디 = MIDI 이벤트 → 음 배정 · GM 16갈래 → 칩 레지스터. hoot용으로 만든 칩 (`Chips/`)은 거의 모두 `ISoundChip`
+  (레지스터 쓰기 → 샘플)이라 같은 방식으로 붙일 수 있다 → **기술적으로 타당**.
+- 칩 갈래별 난이도:
+
+| 갈래 | 예 | 난이도 | 할 것 |
+|---|---|---|---|
+| FM | YM2151 · YM2203 / 2608 / 2610 · Y8950 · OPL4 FM | 쉬움 | GM 4연산자 음색 표 (메가드라이브 것을 OPN · OPM 공용으로) |
+| PSG · 파형 메모리 | AY · SN76489 · SAA1099 · Pokey · 남코 WSG · K005289 · MSM5232 | 쉬움 | 파형 표 + 프레임 엔벨로프 + 노이즈 드럼 |
+| 음높이 있는 PCM | SegaPCM · C140 · QSound · K007232 · K053260 · K054539 · RF5C68 · MultiPCM · YMZ280B · X1-010 · ES5505 · SCSP | 중간 | 합성 파형 · 드럼을 칩 형식으로 인코딩한 가짜 ROM |
+| 고정 속도 ADPCM | OKI6295 · MSM6258 · uPD7759 · ADPCM-A | 드럼만 | 드럼 샘플 |
+| 음성 | VLM5030 | 뺌 | — |
+
+## 2. 진행한 것 (C0~C4)
+
+| 단계 | 판 · 커밋 | 내용 |
+|---|---|---|
+| C0 | v3.0.0 `0eb2831` | 버전 3.0. 제목 표시줄 = `MainForm.AppTitle` ("FMOPL Tool v3.0.0", 페이지 이름이 붙는 제목도). 계획 문서 |
+| C1 | v3.0.1 `2e9f6e4` | `ChipMidiSynth` 구조 정리: 코어 + 칩 백엔드. 기존 8종 출력은 샘플 하나까지 같음 (무작위 MIDI 이벤트 렌더 SHA-256 비교) |
+| C2 | v3.0.2 `356b890` | **X68000**: YM2151 4MHz FM 8음 + PCM8 드럼 4음 (만든 드럼을 OKI ADPCM 15.6kHz로 인코딩한 PDX) |
+| C3 | v3.0.3 `cfdc391` | **PC-98**: YM2608 FM 6음 (먼저) + SSG 3음, 드럼 = 칩 리듬 음원 (BD · SD · CY · HH · TOM · RIM) |
+| C4 | v3.0.4 `577323f` | **네오지오**: YM2610 FM 4음 (칩 1 · 2 · 4 · 5번) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼을 ADPCM-A로 인코딩한 ROM) |
+
+### 2.1 구조 (C1~)
+
+| 파일 | 맡은 일 |
+|---|---|
+| `ChipMidiSynth.cs` | 코어: MIDI 쪽 API (NoteOn · NoteOff · SetBend · SetSustain · SetChannelGain · AllOff), 음 배정 (빈 음 → 놓은 음 → 오래된 음), GM 16갈래 (`Families`: 파형 · 엔벨로프 · 비브라토), 1/60초 프레임 엔벨로프, 드럼 판정 (`KindOf` → Kick · Snare · ClosedHat · OpenHat · Cymbal · Tom · Click), 풍 표 (`StyleInfo`: 설정 값 · 이름 · 설명 · 영어 이름), 4연산자 음색 표 `MdVoices` |
+| `ChipMidiBackends.cs` | `Backend` (추상) · `Resampler` (칩 속도 → 44.1kHz) · 기존 8종 백엔드 (PSG + SCC · PSG · FM-PAC · PC엔진 · NES · 메가드라이브 · 게임보이 · 슈퍼패미컴), BRR 인코더 · 합성 킥 / 스네어 |
+| `ChipMidiFmBoards.cs` | hoot 기종 백엔드 (X68000 · PC-98 · 네오지오), OPN 공용 FM 음 쓰기 (`OpnNoteOn` · `OpnWriteTone` · `OpnFmInit` · `SsgWriteTone`), OPM 도우미 (`OpmLoadVoice` · `OpmKeyCode`), 인코더 (`EncodeOkiAdpcm` · `EncodeAdpcmA`), 드럼 키트 (`SynthDrumKit`: 킥 · 스네어 · 하이햇 둘 · 심벌 · 탐 셋 · 클릭) |
+
+`Backend`가 정하는 것: `ToneCount` · `DrumCount` · `Reset` · `NoteOn` (파형 · 음색 넣기) · `WriteTone` (음높이 · 크기 · 키) · `Preferred` (갈래별로 먼저 쓸 음 칸) · `DrumAllowed` · `DirectDrum` (칩 리듬 모드처럼 바로 치는 풍) · `Drum` · `DrumSilence` · `AllOff` · `Mixer` · `Generate`.
+백엔드는 풍을 처음 쓸 때 만든다 (예전엔 모든 칩을 늘 만들고 Reset마다 모두 초기화).
+
+**새 풍 더하는 법**: `ChipSound`에 값 (끝에) → `Backend` 하나 → `CreateBackend`에 case → `Styles`에 `StyleInfo` (설정 값 · 이름) → `XxxGain` →
+`JukeboxSession.ChipStyles` 끝에 (설정 창 · Jukebox · 안드로이드 목록이 여기서 나옴, 끝에 붙여야 안드로이드 저장 번호가 안 바뀜) →
+`AppSettings`의 MidiSynth 설명 줄 → `ChipMidiTests` 풍 목록 (음높이 · 음 수 · 드럼 · 화음 크기 · 설정 값).
+
+### 2.2 기종별 정리
+
+| 풍 (설정 값) | 칩 | 멜로디 | 드럼 | 크기 |
+|---|---|---|---|---|
+| X68000 (`x68k`) | YM2151 4MHz + PCM8 | FM 8 (OPM 칸 M1 · C1 · M2 · C2 = 논리 1~4, KC · KF는 3.579545MHz 기준을 클럭으로 맞춤) | PCM8 채널 0~3, 15.6kHz OKI ADPCM 샘플 (PDX 뱅크 하나를 `MdxPdx`로) | `X68000Gain` 0.42 · `X68000DrumGain` 0.6 |
+| PC-98 (`pc98`) | YM2608 | FM 6 먼저 → SSG 3 (사각파 · 코어 엔벨로프) | 리듬 음원 키 비트, 악기 레벨 = 벨로시티 (0.75dB 칸) | `Pc98Gain` 0.42 |
+| 네오지오 (`neogeo`) | YM2610 | FM 4 먼저 → SSG 3 | ADPCM-A 6채널, 샘플 시작 · 끝은 256바이트 단위 | `NeoGeoGain` 0.42 |
+
+FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산자 표 (`MdVoices`). 크기 = 캐리어 TL에 감쇠 (0.75dB 칸), 엔벨로프는 칩이.
+
+### 2.3 확인한 것
+
+- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2053 통과 (v3.0.4).
+- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08.
+- 인코더 왕복: OKI ADPCM → `MdxPdx` 풀이, ADPCM-A → 칩과 같은 풀이, 사인 감쇠파 최대 오차 400 안팎.
+- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 (기존 풍 0.07~0.69 사이).
+- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1 · C2 · C3에서 다시 확인).
+
+### 2.4 아직 확인 못 한 것 · 알려진 제한
+
+- 앱을 띄워 제목 표시줄 · 새 풍 소리를 귀로 들어 보지 않았다 (시험은 수치만).
+- 안드로이드 빌드가 이 PC에서 실패 (SDK 경로의 `%LOCALAPPDATA%`가 안 풀림, 이번 작업 전부터). 목록은 `ChipStyles`에서 나오므로 코드 변경은 없음.
+- 샘플 드럼은 코어 드럼 엔벨로프가 끝나면 끊긴다 (킥 0.15초 · 심벌 0.67초) — 샘플 길이와 맞추거나 놓아 두게 고칠 수 있음.
+- 탐 음높이는 샘플 셋 (낮음 · 가운데 · 높음)으로만 (PCM8 · ADPCM-A는 음높이를 못 바꿈).
+- SSG는 FM이 다 찼을 때만 쓴다 (뺏을 때도 FM 칸만) — 갈래 (신스 리드 등)에 따라 SSG를 먼저 쓰게 바꿀 수 있음.
+- `MaxTones` 15, `MaxDrums` 8: 더 큰 풍 (QSound 16 · C140 24 등)은 늘려야 함 (백엔드를 만들 때 넘으면 예외).
+- Piano 페이지도 같은 칩 풍을 쓰지만 새 풍으로 따로 시험하지 않았다.
+
+## 3. 앞으로 할 것 (C5~)
+
+순서 = 이미 만든 것 (OPM · 드럼 키트 · 인코더)을 가장 많이 다시 쓰는 것부터.
+
+| 단계 | 기종 (설정 값 안) | 칩 | 할 일 | 다시 쓰는 것 |
+|---|---|---|---|---|
+| C5 | 캡콤 CPS-1 (`cps1`) | YM2151 3.579545MHz + OKIM6295 1MHz | FM 8 + OKI 4채널 드럼. OKI ROM = 구절 표 (구절마다 시작 · 끝 3바이트씩) + 4비트 ADPCM (7.6kHz), 명령 = 구절 번호 + 채널 · 감쇠 | `OpmLoadVoice` · `OpmKeyCode` · `EncodeOkiAdpcm` (OKI6295 단계 표가 같은지 먼저 확인) |
+| C6 | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
+| C7 | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
+| C8 | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |
+| C9 | PSG 갈래 묶음 | AY × 3 (타이토 SJ) · SAA1099 (Game Blaster) · POKEY (아타리) · 남코 WSG (팩맨) · K005289 · MSM5232 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |
+| C10 | PCM 웨이브테이블 | QSound (CPS-2) · YMF278B (OPL4) · MultiPCM · SCSP | 갈래마다 멀티샘플 (합성 또는 사용자 사운드폰트) → 칩 형식, `MaxTones` 늘리기 | 인코더 · 드럼 키트 |
+| C11 | UI | — | 풍이 20개를 넘으면 목록을 "제조사 · 기종"으로 묶기 (Jukebox 상자 · 설정 창 · 안드로이드), Piano 페이지 새 풍 시험 | `StyleInfo` |
+| C12 | 게임 음색 뽑기 | OPM · OPN | hoot 곡 재생 중 FM 레지스터 쓰기를 모아 그 게임의 음색을 GM 갈래로 → "이 게임 음색으로 MIDI 재생" 뱅크 (`VgmToSong`이 칩 기록을 이미 읽음) | VGM 렌더 · `MdVoices` 형식 |
+| H | 듣고 다듬기 | — | 실제 MIDI · ROL 곡으로 풍마다 음색 · 드럼 크기 · 끊김 (2.4절) 손보기 | — |
+
+하지 않을 것: 게임 사운드 드라이버 자체로 MIDI를 재생하기 (드라이버마다 곡 데이터 형식을 거꾸로 풀어야 함), VLM5030 같은 음성 칩.

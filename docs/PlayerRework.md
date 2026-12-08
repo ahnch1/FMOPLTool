@@ -29,7 +29,8 @@
 | C3 | v3.0.3 `cfdc391` | **PC-98**: YM2608 FM 6음 (먼저) + SSG 3음, 드럼 = 칩 리듬 음원 (BD · SD · CY · HH · TOM · RIM) |
 | C4 | v3.0.4 `577323f` | **네오지오**: YM2610 FM 4음 (칩 1 · 2 · 4 · 5번) + SSG 3음, 드럼 = ADPCM-A 6채널 (만든 드럼을 ADPCM-A로 인코딩한 ROM) |
 | C5 | v3.0.5 `a7c7b04` | **캡콤 CPS-1**: YM2151 3.58MHz FM 8음 + OKIM6295 드럼 4음 (구절 표 + 7.6kHz ADPCM ROM). 공용 틀 `ChipMidiArcade.cs`: `OpmPcmBackend` · `PcmVoices`, OPM 음 쓰기 공용 (`OpmNoteOn` · `OpmWriteTone` · `OpmInit`, X68000도 이것을 씀). 샘플 드럼은 코어 드럼 엔벨로프가 끝나도 끊지 않음 (`DrumEnded`, 새 풍만) |
-| C6 | v3.0.6 | **세가 System 16 · Out Run**: YM2151 4MHz FM 8음 + 세가 PCM (31.25kHz 8비트) 멜로디 7음 + 드럼 6음. 멜로디 = 갈래 파형 한 주기를 되풀이하는 샘플 (주기 길이 512~4칸 중 음마다 속도 한계 안에서 가장 긴 것, 음높이 오차 1센트 안팎), 공용 `SampleBank` (`ChipMidiArcade.cs`) |
+| C6 | v3.0.6 `d1530ae` | **세가 System 16 · Out Run**: YM2151 4MHz FM 8음 + 세가 PCM (31.25kHz 8비트) 멜로디 7음 + 드럼 6음. 멜로디 = 갈래 파형 한 주기를 되풀이하는 샘플 (주기 길이 512~4칸 중 음마다 속도 한계 안에서 가장 긴 것, 음높이 오차 1센트 안팎), 공용 `SampleBank` (`ChipMidiArcade.cs`) |
+| C7 | v3.0.7 | **코나미 GX (Xexex 계열)**: YM2151 4MHz FM 8음 + K054539 (48kHz 16비트) 멜로디 4음 + 드럼 4음. 걸음이 16.16이라 음높이 오차 없음, 샘플 = [빈 칸, 데이터, 8000h 끝] (칩이 걸음 뒤에 읽으므로). `SampleBank.Parts` · `Index` · `LengthOf`로 세가 PCM과 샘플 목록을 같이 씀 |
 
 ### 2.1 구조 (C1~)
 
@@ -56,16 +57,17 @@
 | 네오지오 (`neogeo`) | YM2610 | FM 4 먼저 → SSG 3 | ADPCM-A 6채널, 샘플 시작 · 끝은 256바이트 단위 | `NeoGeoGain` 0.42 |
 | 캡콤 CPS-1 (`cps1`) | YM2151 3.58MHz + OKIM6295 | FM 8 | OKI 4채널, 7.6kHz ADPCM (음높이 없음) | `Cps1Gain` 0.42 · `Cps1PcmGain` 0.8 |
 | 세가 System 16 (`sys16`) | YM2151 4MHz + 세가 PCM | FM 8 먼저 → PCM 7 (8비트 되풀이 파형, 속도 레지스터로 음높이) | PCM 6채널, 31.25kHz 8비트 (속도 255 = 0.4% 느림) | `Sys16Gain` 0.42 · `Sys16PcmGain` 1.0 |
+| 코나미 GX (`konami`) | YM2151 4MHz + K054539 | FM 8 먼저 → PCM 4 (16비트 되풀이 파형, 24비트 걸음) | PCM 4채널, 48kHz 16비트, 감쇠 0.5625dB 칸 | `KonamiGain` 0.42 · `KonamiPcmGain` 1.4 |
 
 FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산자 표 (`MdVoices`). 크기 = 캐리어 TL에 감쇠 (0.75dB 칸), 엔벨로프는 칩이.
 
 ### 2.3 확인한 것
 
-- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2063 통과 (v3.0.6).
-- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08 · CPS-1 1.09 · System 16 1.05.
+- SelfTest (`dotnet run -c Release --project tests/AdlibComposer.SelfTest`, 묶음만 `-- --test chipmidi`): 2067 통과 (v3.0.7).
+- 풍마다: A3 (프로그램 73) ≈ 220Hz, 최대 음 수, 드럼 소리, 같은 화음의 크기 ≈ PSG + SCC (0.6~1.6배) — X68000 1.05 · PC-98 1.12 · 네오지오 1.08 · CPS-1 1.09 · System 16 1.05 · 코나미 1.05.
 - 인코더 왕복: OKI ADPCM → `MdxPdx` 풀이, ADPCM-A → 칩과 같은 풀이, 사인 감쇠파 최대 오차 400 안팎.
-- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 · CPS-1 0.24 · System 16 0.20 (기존 풍 0.07~0.69 사이).
-- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1~C6마다 다시 확인).
+- 드럼 · 멜로디 크기 비 (킥 RMS / 화음 RMS): X68000 0.24 · PC-98 0.18 · 네오지오 0.19 · CPS-1 0.24 · System 16 0.20 · 코나미 0.20 (기존 풍 0.07~0.69 사이).
+- 기존 8종: 무작위 MIDI 이벤트 렌더 해시가 C1 앞과 같음 (C1~C7마다 다시 확인).
 
 ### 2.4 아직 확인 못 한 것 · 알려진 제한
 
@@ -85,7 +87,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 |---|---|---|---|---|
 | C5 **끝 v3.0.5** | 캡콤 CPS-1 (`cps1`) | YM2151 3.579545MHz + OKIM6295 1MHz | FM 8 + OKI 4채널 드럼. OKI ROM = 구절 표 (구절마다 시작 · 끝 3바이트씩) + 4비트 ADPCM (7.6kHz), 명령 = 구절 번호 + 채널 · 감쇠 | `OpmLoadVoice` · `OpmKeyCode` · `EncodeOkiAdpcm` (OKI6295 단계 표가 같은지 먼저 확인) |
 | C6 **끝 v3.0.6** | 세가 System 16 · Out Run (`sys16`) | YM2151 + SegaPCM (16채널 8비트 PCM, 음높이 있음) | FM 8 + PCM 멜로디 일부 (갈래 파형 한 주기를 반복 샘플로, SNES BRR처럼) + PCM 드럼 | 위 + 파형 표 `Waves` |
-| C7 | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
+| C7 **끝 v3.0.7** | 코나미 (`konami`) | YM2151 + K007232 (2채널) 또는 K054539 (8채널 PCM · DPCM) | FM 8 + PCM 드럼 (K054539면 멜로디 PCM도) | 위 |
 | C8 | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |
 | C9 | PSG 갈래 묶음 | AY × 3 (타이토 SJ) · SAA1099 (Game Blaster) · POKEY (아타리) · 남코 WSG (팩맨) · K005289 · MSM5232 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |
 | C10 | PCM 웨이브테이블 | QSound (CPS-2) · YMF278B (OPL4) · MultiPCM · SCSP | 갈래마다 멀티샘플 (합성 또는 사용자 사운드폰트) → 칩 형식, `MaxTones` 늘리기 | 인코더 · 드럼 키트 |

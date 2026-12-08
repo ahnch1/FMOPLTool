@@ -32,6 +32,8 @@ public enum ChipSound
     Cps1,
     /// <summary>세가 System 16 · Out Run (v3.0.6~): YM2151 4MHz FM 8음 + 세가 PCM 16채널 (8비트, 31.25kHz) — 멜로디 7음 (갈래 파형 되풀이) + 드럼 6음.</summary>
     Sys16,
+    /// <summary>코나미 Xexex · GX 계열 (v3.0.7~): YM2151 4MHz FM 8음 + K054539 8채널 (16비트, 48kHz) — 멜로디 4음 (갈래 파형 되풀이) + 드럼 4음.</summary>
+    Konami,
 }
 
 /// <summary>
@@ -217,6 +219,8 @@ public sealed partial class ChipMidiSynth
     public double Cps1PcmGain { get; set; } = 0.8;
     public double Sys16Gain { get; set; } = 0.42;
     public double Sys16PcmGain { get; set; } = 1.0;
+    public double KonamiGain { get; set; } = 0.42;
+    public double KonamiPcmGain { get; set; } = 1.4;
 
     /// <summary>시험용: FM-PAC 리듬을 친 수.</summary>
     public int FmDrumHits { get; private set; }
@@ -244,6 +248,7 @@ public sealed partial class ChipMidiSynth
         new StyleInfo(ChipSound.NeoGeo, "neogeo", "네오지오", "네오지오 · YM2610 (OPNB) FM 4음 + SSG 3음 + ADPCM-A 드럼", "Neo Geo (YM2610 + ADPCM-A)"),
         new StyleInfo(ChipSound.Cps1, "cps1", "캡콤 CPS-1", "CPS-1 · YM2151 (OPM) FM 8음 + OKIM6295 ADPCM 드럼", "Capcom CPS-1 (YM2151 + OKIM6295)"),
         new StyleInfo(ChipSound.Sys16, "sys16", "세가 System 16", "System 16 · Out Run · YM2151 (OPM) FM 8음 + 세가 PCM 멜로디 7음 · 드럼", "Sega System 16 (YM2151 + SegaPCM)"),
+        new StyleInfo(ChipSound.Konami, "konami", "코나미 GX", "Xexex · GX 계열 · YM2151 (OPM) FM 8음 + K054539 PCM 멜로디 4음 · 드럼 4음", "Konami GX (YM2151 + K054539)"),
     };
 
     private static StyleInfo Info(ChipSound s)

@@ -170,6 +170,30 @@ public sealed partial class ChipMidiSynth
             for (int i = 0; i < CycleLengths.Length; i++) if (hz * CycleLengths[i] / chipRate <= maxStep) return i;
             return CycleLengths.Length - 1;
         }
+
+        /// <summary>칩 ROM에 넣을 샘플 목록: 드럼 9개 (칩 속도) 다음에 파형 w마다 길이 표 순서로 (한 주기를 minLen칸 이상이 되게 되풀이).</summary>
+        public static System.Collections.Generic.List<short[]> Parts(double chipRate, int minLen)
+        {
+            var parts = new System.Collections.Generic.List<short[]>(new SampleBank(chipRate).Drums);
+            for (int w = 0; w < Waves.Length; w++)
+                foreach (int len in CycleLengths) parts.Add(Cycle(w, len, Math.Max(1, minLen / len)));
+            return parts;
+        }
+
+        /// <summary>
+        /// 음 칸이 칠 샘플 → <see cref="Parts"/> 목록 번호. 파형이면 f Hz에 맞는 길이를 골라 len에 (드럼이면 0).
+        /// </summary>
+        public static int Index(int sample, double hz, double chipRate, double maxStep, out int len)
+        {
+            len = 0;
+            if (sample < DrumSamples) return sample;
+            int li = PickLength(hz, chipRate, maxStep);
+            len = CycleLengths[li];
+            return DrumSamples + (sample - DrumSamples) * CycleLengths.Length + li;
+        }
+
+        /// <summary><see cref="Parts"/> 목록 번호 → 파형 한 주기 길이 (드럼이면 0).</summary>
+        public static int LengthOf(int index) { return index < DrumSamples ? 0 : CycleLengths[(index - DrumSamples) % CycleLengths.Length]; }
     }
 
     // ================================================================ 세가 PCM (315-5218, System 16 · Out Run)
@@ -181,11 +205,7 @@ public sealed partial class ChipMidiSynth
     /// <summary>세가 PCM ROM: 8비트 부호 없는 PCM, 샘플은 256바이트 쪽 단위 · 64KB 뱅크를 넘지 않게.</summary>
     private static void BuildSegaRom(double chipRate)
     {
-        var bank = new SampleBank(chipRate);
-        var parts = new System.Collections.Generic.List<short[]>();
-        parts.AddRange(bank.Drums);
-        for (int w = 0; w < Waves.Length; w++)
-            foreach (int len in SampleBank.CycleLengths) parts.Add(SampleBank.Cycle(w, len, Math.Max(1, 256 / len)));
+        var parts = SampleBank.Parts(chipRate, 256);
         var rom = new System.Collections.Generic.List<byte>();
         var map = new int[parts.Count][];
         for (int i = 0; i < parts.Count; i++)
@@ -228,14 +248,9 @@ public sealed partial class ChipMidiSynth
         public override void Play(int ch, int sample, double hz, double level)
         {
             int b = ch * 8;
-            int n = sample, step = 256;
-            bool loop = sample >= DrumSamples;
-            if (loop)
-            {
-                int li = SampleBank.PickLength(hz, Clock / 128, 255 / 256.0);
-                n = DrumSamples + (sample - DrumSamples) * SampleBank.CycleLengths.Length + li;
-                step = Step(hz, SampleBank.CycleLengths[li]);
-            }
+            int n = SampleBank.Index(sample, hz, Clock / 128, 255 / 256.0, out int len);
+            bool loop = len > 0;
+            int step = loop ? Step(hz, len) : 256;
             var m = segaMap[n];
             chip.Write(0, 0x86 + b, 1);
             chip.Write(0, 0x84 + b, 0); chip.Write(0, 0x85 + b, m[1]);
@@ -256,17 +271,103 @@ public sealed partial class ChipMidiSynth
         public override void Update(int ch, double hz, double level)
         {
             int b = ch * 8;
-            if (cur[ch] >= DrumSamples)
-            {
-                int li = (cur[ch] - DrumSamples) % SampleBank.CycleLengths.Length;
-                chip.Write(0, 0x07 + b, Step(hz, SampleBank.CycleLengths[li]));
-            }
+            int len = cur[ch] < 0 ? 0 : SampleBank.LengthOf(cur[ch]);
+            if (len > 0) chip.Write(0, 0x07 + b, Step(hz, len));
             Volume(b, level);
         }
 
         public override void Stop(int ch) { chip.Write(0, 0x86 + ch * 8, chip.Ram[0x86 + ch * 8] | 1); cur[ch] = -1; }
 
         public override double Generate() { chip.Generate(out int l, out int r); return (l + r) * 0.5; }
+    }
+
+    // ================================================================ 코나미 K054539 (Xexex · GX)
+
+    private static byte[] k054539Rom;
+    /// <summary>샘플마다 [시작 자리, 반복 자리] (바이트). 시작 = 빈 샘플 하나 앞 (칩이 걸음을 먼저 하고 읽으므로).</summary>
+    private static int[][] k054539Map;
+
+    /// <summary>K054539 ROM: 16비트 (작은 끝), 샘플마다 [0, 데이터…, 8000h 끝 표시].</summary>
+    private static void BuildK054539Rom(double chipRate)
+    {
+        var parts = SampleBank.Parts(chipRate, 64);
+        var rom = new System.Collections.Generic.List<byte>();
+        var map = new int[parts.Count][];
+        void Put(int v) { rom.Add((byte)v); rom.Add((byte)(v >> 8)); }
+        for (int i = 0; i < parts.Count; i++)
+        {
+            int start = rom.Count;
+            Put(0);
+            foreach (short v in parts[i]) Put(Math.Max(-32767, (int)v));
+            Put(0x8000);
+            map[i] = new[] { start, start + 2 };
+        }
+        k054539Rom = rom.ToArray();
+        k054539Map = map;
+    }
+
+    /// <summary>K054539 18.432MHz (48kHz): 8채널 16비트, 음높이 = 24비트 걸음 (16.16), 감쇠 0.5625dB 칸.</summary>
+    private sealed class K054539Voices : PcmVoices
+    {
+        private readonly K054539 chip = new K054539();
+        private readonly Resampler rs;
+        private readonly int[] cur = new int[8];
+        private readonly double rate;
+
+        public K054539Voices()
+        {
+            rate = chip.NativeRate;
+            if (k054539Rom == null) BuildK054539Rom(rate);
+            chip.LoadRom(k054539Rom, 0);
+            rs = new Resampler(chip, chip.NativeRate);
+        }
+
+        public override int Channels { get { return 8; } }
+        public override bool Pitched { get { return true; } }
+
+        public override void Reset()
+        {
+            chip.Reset();
+            rs.Clear();
+            chip.Write(0, 0x22F, 1);
+            for (int ch = 0; ch < 8; ch++) cur[ch] = -1;
+        }
+
+        private void Pitch(int b, double step)
+        {
+            int d = Math.Max(1, Math.Min(0xFFFFFF, (int)Math.Round(step * 65536)));
+            chip.Write(0, b, d); chip.Write(0, b + 1, d >> 8); chip.Write(0, b + 2, d >> 16);
+        }
+
+        private void Volume(int b, double level) { chip.Write(0, b + 3, Math.Max(0, Math.Min(255, (int)Math.Round(AttDb(level) / 0.5625)))); }
+
+        public override void Play(int ch, int sample, double hz, double level)
+        {
+            int b = ch * 0x20;
+            int n = SampleBank.Index(sample, hz, rate, 1.0, out int len);
+            var m = k054539Map[n];
+            chip.Write(0, 0x215, 1 << ch);
+            Pitch(b, len > 0 ? hz * len / rate : 1.0);
+            Volume(b, level);
+            chip.Write(0, b + 5, 0);
+            for (int k = 0; k < 3; k++) { chip.Write(0, b + 0x0C + k, m[0] >> (8 * k)); chip.Write(0, b + 0x08 + k, m[1] >> (8 * k)); }
+            chip.Write(0, 0x200 + ch * 2, 0x04);
+            chip.Write(0, 0x201 + ch * 2, len > 0 ? 1 : 0);
+            chip.Write(0, 0x214, 1 << ch);
+            cur[ch] = n;
+        }
+
+        public override void Update(int ch, double hz, double level)
+        {
+            int b = ch * 0x20;
+            int len = cur[ch] < 0 ? 0 : SampleBank.LengthOf(cur[ch]);
+            if (len > 0) Pitch(b, hz * len / rate);
+            Volume(b, level);
+        }
+
+        public override void Stop(int ch) { chip.Write(0, 0x215, 1 << ch); cur[ch] = -1; }
+
+        public override double Generate() { return rs.Next(); }
     }
 
     // ================================================================ YM2151 + PCM 보드

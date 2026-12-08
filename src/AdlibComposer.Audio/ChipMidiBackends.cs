@@ -89,6 +89,7 @@ public sealed partial class ChipMidiSynth
             case ChipSound.NeoGeo: return new NeoGeoBackend(this);
             case ChipSound.Cps1: return new OpmPcmBackend(this, Ym2151.DefaultClock, new OkiVoices(), 0, 4, () => Cps1Gain, () => Cps1PcmGain);
             case ChipSound.Sys16: return new OpmPcmBackend(this, 4000000, new SegaPcmVoices(), 7, 6, () => Sys16Gain, () => Sys16PcmGain);
+            case ChipSound.Konami: return new OpmPcmBackend(this, 4000000, new K054539Voices(), 4, 4, () => KonamiGain, () => KonamiPcmGain);
             default: return new PsgSccBackend(this);
         }
     }

@@ -212,7 +212,7 @@ internal sealed class AppSettings
         sb.AppendLine("LoadDefaultBank=" + (LoadDefaultBank ? "true" : "false"));
         sb.AppendLine("; OplEmulator = builtin | nuked (Nuked OPL3, cycle-accurate)");
         sb.AppendLine("OplEmulator=" + (UseNukedOpl ? "nuked" : "builtin"));
-        sb.AppendLine("; MidiSynth = sound style: fm (original sound — MT-32 songs use the MT-32 emulator when ROMs exist) | windows | mt32 (every MIDI through the MT-32 emulator) | psg (8-bit PSG) | chip (8-bit PSG + SCC) | fmpac (MSX FM-PAC) | pce (PC Engine) | nes (NES) | md (Mega Drive) | gb (Game Boy) | snes (Super Famicom) | x68k (X68000 YM2151 + ADPCM) | pc98 (PC-98 YM2608) | neogeo (Neo Geo YM2610) | cps1 (Capcom CPS-1) | sys16 (Sega System 16)");
+        sb.AppendLine("; MidiSynth = sound style: fm (original sound — MT-32 songs use the MT-32 emulator when ROMs exist) | windows | mt32 (every MIDI through the MT-32 emulator) | psg (8-bit PSG) | chip (8-bit PSG + SCC) | fmpac (MSX FM-PAC) | pce (PC Engine) | nes (NES) | md (Mega Drive) | gb (Game Boy) | snes (Super Famicom) | x68k (X68000 YM2151 + ADPCM) | pc98 (PC-98 YM2608) | neogeo (Neo Geo YM2610) | cps1 (Capcom CPS-1) | sys16 (Sega System 16) | konami (Konami GX YM2151 + K054539)");
         sb.AppendLine("; MidiBank = GENMIDI.OP2 or BNK for FM (empty = GENMIDI.OP2 in BankFolder or resource, else default bank by name). GM / MT-32 is detected per song (SysEx), no setting.");
         sb.AppendLine("MidiSynth=" + SoundStyle.Key(this));
         sb.AppendLine("MidiBank=" + MidiBank);

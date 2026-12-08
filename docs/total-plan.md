@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-08, v2.5.40)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-08, v2.5.41)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -9,7 +9,7 @@
 
 | 쪽 | 됨 | 안 됨 | 세는 법 |
 |---|---|---|---|
-| hoot_all 항목 | 8,496 / 8,918 | **422** (아케이드 312 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
+| hoot_all 항목 | 8,508 / 8,918 | **410** (아케이드 300 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
 | modizer 형식 | M1 · M2 · M3 · M4-1~3 끝 (GYM · NSFE · SAP · MGS · SGC · YM · VTX · QSF · AdPlug 형식 전부 · FMP · PMD (+PPZ8 · P86 · PPS) · EUP · MDX · AHX · PT3 · PT2 · STC · ASC · SQT · AY) | M4-4 모듈 로더 · M4-5 ORG · V2M · M5 · M6 | modizer-plan 4절 |
 
 **겹치는 것** — 하나를 만들면 두 쪽이 같이 열린다:
@@ -61,13 +61,13 @@
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
 | SCSP (YMF292) | 33 + SSF (p3-a 33 끝 v2.5.40) | **L** | 68000 + SCSP (DSP 포함) → Model 2A 24 · Model 3 9, 그다음 SSF (PSF 틀 있음). **p3-a 끝**: `Chips/Scsp` (MAME scsp · scspdsp, BSD-3) + `HootSegaScsp` (Model 2 · 3 사운드 보드, 곡 요청 = MIDI [A0h][뱅크][곡]). 455 → 422. 남긴 것: SSF (M6), 곡 목록 없는 Model 3 셋, 게임마다 음량 차 (srallyc · sgt24h · overrev 작음) | MAME scsp.cpp, Highly Theoretical (modizer), libvgm |
-| RF5C400 | 12 | M | 68000 + RF5C400 → Hornet · GTI Club | MAME rf5c400.cpp |
+| RF5C400 | 12 (p3-b 끝 v2.5.41) | M | 68000 + RF5C400 → Hornet · GTI Club. **p3-b 끝**: `Chips/Rf5c400` (MAME rf5c400, BSD-3) + `HootKonamiHornet` (곡 요청 = K056800 래치 32비트 + 인터럽트). 12항목 213곡 모두 소리, 422 → 410 | MAME rf5c400.cpp |
 | MultiPCM + YM3438 | 8 | M | Model 1 · System Multi (68000) | MAME multipcm.cpp, libvgm |
 | YMZ280B · X1-010 | 7 · 12 | M + ? | 칩은 작음 (S). 단 **케이브 · 세타 항목은 메인 68000 프로그램**을 돌림 (rom code = 게임 롬) → 게임마다 사운드 진입점 필요할 수 있음, 먼저 항목 하나로 확인 | MAME ymz280b.cpp · x1_010.cpp · cave.cpp · seta.cpp, libvgm |
 | YMF278B · YM2608 아케이드 · VLM5030 · K005289 · ES5505 정리 | 약 15 | S~M 각각 | fuuki fg3 · wc90 · hatris · tail2nos · 코나미 음성 7 · gx400 5 | ymfm (OPL4), MAME vlm5030.cpp · k005289.cpp |
 | m-4 VGM 칩 (M5-1) | — | 위와 같이 | 만든 칩을 VGM 재생기에 (명령 번호만) | libvgm |
 
-**P3 합계: 약 8단계 (SCSP가 절반), hoot → 약 345** (p3-a 뒤 422)
+**P3 합계: 약 8단계 (SCSP가 절반), hoot → 약 345** (p3-a 뒤 422, p3-b 뒤 410)
 
 P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610 — 사운드 맵 확인 필요)도 P3 안에서 짬이 날 때.
 

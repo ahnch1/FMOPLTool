@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.40)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.41)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,496 재생 가능 · 422 안 됨** (v2.5.40).
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,508 재생 가능 · 410 안 됨** (v2.5.41).
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **312 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨) |
+| roms (아케이드) | **300 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |
@@ -59,7 +59,7 @@
   - **C352** + 사운드 CPU H8/3002 · M37702: 남코 System 11 · 12 · 22 · NB-1 · ND-1 **74**
   - ~~SCSP (세가 Model 2A) 24 · YMF292 (Model 3) 9~~ (**P3 p3-a 끝, v2.5.40** `HootSegaScsp` + `Chips/Scsp`: 곡 요청 = MIDI [A0h][뱅크 10h~][곡], 부팅 4초) · YM3438 + 315-5560 (Model 1 · System Multi) 8
   - GA20 (아이렘 M92, + V30 계열 사운드 CPU) 16
-  - RF5C400 (코나미 Hornet · GTI Club) 12
+  - ~~RF5C400 (코나미 Hornet · GTI Club) 12~~ (**P3 p3-b 끝, v2.5.41** `HootKonamiHornet` + `Chips/Rf5c400`: 곡 요청 = K056800 레지스터 0~3 + 7)
   - X1-010 (세타 계열: allumer · athena · banpresto gundamex · msgundam · utoukond · namco myangel × 2 · seta metafox) 약 12
   - C219 (남코 NA-1) 11 · C140 (System 21 · 21B) 7 — C140은 있음, CPU만 확인
   - YMZ280B (케이브 · eighting) 7 · ZSG2 (타이토 ZN · G-Net) 7 · YMF278B (fuuki fg3) 1 · YM2608 아케이드 (tecmo wc90 · videosystem hatris · tail2nos) 3

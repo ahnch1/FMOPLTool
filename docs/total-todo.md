@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.40** (`Directory.Build.props`).
-- hoot 재생 안 됨: **422** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40).
-- **다음 할 일: P3 다음 칩** — RF5C400 (Hornet · GTI Club 12) · MultiPCM + YM3438 (Model 1 · System Multi 8) · YMZ280B · X1-010 … (total-plan 2절 P3). SCSP는 p3-a로 끝 (SSF는 M6).
+- 마지막 버전: **v2.5.41** (`Directory.Build.props`).
+- hoot 재생 안 됨: **410** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41).
+- **다음 할 일: P3 다음 칩** — MultiPCM + YM3438 (Model 1 · System Multi 8) · YMZ280B · X1-010 … (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-b — RF5C400 · 코나미 Hornet · GTI Club (v2.5.41) 끝
+- `Chips/Rf5c400.cs`: MAME rf5c400.cpp (BSD-3)를 옮김. 채널 32 · 16비트 / 8비트 아래 · 위 · 음수 ^7FFFh · 엔벨로프 (MAME의 실험 표) · 팬 sqrt (47h 이상 = 0) · 볼륨 4.5dB/16 · 위치 읽기 (09h) · 바깥 메모리 쓰기. 표본 메모리 = 리틀 엔디언 낱말 (ROM_LOAD 그대로). 출력 0 · 1만 (효과 보냄 2 · 3은 보드가 안 이음).
+- `HootKonamiHornet.cs` (MAME hornet.cpp · gticlub.cpp sound_memmap): 68000 16MHz, ROM 0~7FFFFh (낱말 바이트 바꿈), Hornet RAM 100000h · RF5C400 200000h (480000h · 4C0000h 쓰기 무시), GTI Club RAM 200000h · RF5C400 400000h, K056800 300000h 홀수 바이트, 타이머 켬 500000h (bit0 = 0) · 받음 600000h. IRQ1 = 128표본마다 (344.5Hz), IRQ2 = K056800.
+- 곡 요청: gradius4 IRQ2 처리 (1040h)가 사운드 쪽 레지스터 4를 0으로 (받음) → 레지스터 0~3을 4바이트 큐 (100004h~, 색인 100404h)에 → 레지스터 4 = 1. 첫 바이트 FFh · FCh는 특수 명령. hoot 코드 0x01010000 = [01][01][00][00] (위 바이트부터). 부팅 = K056800 인터럽트가 켜질 때까지 + 적어도 1초 (켜기 전 요청은 사라짐).
+- hoot pcm_mix (100h · 120h · 160h · 1B0h)를 출력 크기 (÷100h)로. thunderh는 taito.xml에 있지만 driver = konami gticlub.
+- SelfTest `hoothornet`: 칩 (사인 441Hz · 빠르기 2배 · 8비트 · 키 끄기 · 팬) + gradius4 · gticlub 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_WAV · HOOT_WAIT · HOOT_SECONDS).
+- 곡마다 (HOOT_SONGS, 6초): 12게임 213곡 모두 소리 (최고값 0.05~0.67). 422 → 410. `HootArchive.Mark` → `81`.
 
 ### p3-a — SCSP · 세가 Model 2A · 3 (v2.5.40) 끝
 - `Chips/Scsp.cs`: MAME scsp.cpp · scspdsp.cpp (BSD-3)를 옮김. 슬롯 32 · 엔벨로프 · LFO · FM 고리 버퍼 · DSP (128단계) · 타이머 A/B/C (표본 단위) · MIDI 입력 FIFO (MIBUF 읽기 = 한 바이트) · DMA. 인터럽트는 `IrqLines` 비트 (SCILV로 고른 수준, 68000 자동 벡터). 표본율 44.1kHz = 출력 표본 하나에 68000 256클럭.

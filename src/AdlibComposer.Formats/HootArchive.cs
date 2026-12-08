@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot81";
+    private const string Mark = ".fmopl_hoot82";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -63,6 +63,7 @@ public static class HootArchive
                 || t == "hangon" || t == "sharrier" || t == "eropnx2"                                        // Z80 + YM2203 + 세가 PCM
                 || t == "sg1000"                                                                           // SG-1000 카트리지 (HootSg1000 → Sgc 기계, v2.5.24~)
                 || t == "model2a" || t == "model3"                                                          // 68000 + SCSP (× 2) (HootSegaScsp, v2.5.40~)
+                || t == "model2" || t == "system_multi"                                                    // 68000 + YM3438 + MultiPCM × 2 / Z80 + YM3438 + MultiPCM (HootSegaMultiPcm, v2.5.42~)
                 || t == "pico";                                                                            // 피코 (HootPico: 68000 + PSG, hoot.exe 롬 CRC32 표, v2.5.28~)
             case "bootleg": return t == "outrun";                                                        // Z80 + YM2151 + 세가 PCM (해적판)
             case "irem": return t == "m72"                                                               // Z80 + YM2151

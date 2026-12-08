@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.41** (`Directory.Build.props`).
-- hoot 재생 안 됨: **410** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41).
-- **다음 할 일: P3 다음 칩** — MultiPCM + YM3438 (Model 1 · System Multi 8) · YMZ280B · X1-010 … (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) 끝.
+- 마지막 버전: **v2.5.42** (`Directory.Build.props`).
+- hoot 재생 안 됨: **402** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42).
+- **다음 할 일: P3 다음 칩** — YMZ280B · X1-010 (케이브 · 세타, 메인 68000 프로그램을 돌림) · YMF278B · YM2608 아케이드 · VLM5030 · K005289 … (total-plan 2절 P3). SCSP (p3-a, SSF는 M6) · RF5C400 (p3-b) · MultiPCM (p3-c) 끝.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,14 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-c — MultiPCM · 세가 Model 1 사운드 보드 · System Multi 32 (v2.5.42) 끝
+- `Chips/MultiPcm.cs`: MAME multipcm.cpp + gew.cpp (BSD-3)를 옮김. 28슬롯 (슬롯 번호 0~31 중 7 · 15 · 23 · 31 없음), 악기 머리 12바이트 (시작 · 형식 bit22 = 12비트 · 되풀이 · 끝 · LFO · 엔벨로프), 앞 · 뒤 표본 선형 보간, 엔벨로프 4단 (키 비율), LFO, 총 레벨 보간, 팬 16단계 (8 = 끔, 7 · 9 = 한쪽 끔). 표본율 = 클럭 / 224 (10MHz → 44.64kHz). 표본 읽기는 `ReadByte` (보드가 뱅크).
+- `HootSegaMultiPcm.cs` — 칩 셋 (YM3438 = `OpnChip` YM2612, MultiPCM 1~2)을 각자 표본율로 돌려 44.1kHz로 선형 보간해 섞음 (MAME 경로 크기: Model 1 FM 0.30 · PCM 0.5, Multi 32 FM 0.15 · PCM 0.35). YM3438 타이머 A · B와 상태 읽기는 보드가 셈.
+- Model 1 사운드 보드 (MAME shared/segam1audio.cpp, type model2: vf · wingwar · daytona · vcop): 68000 10MHz, ROM 0~3FFFFh (낱말 바이트 바꿈) + 80000h~ 거울, UART C20000h (8251: 모드 → 명령, RxE = bit2, 받으면 IRQ2, 한 바이트 = 10비트 / 31250bps), MultiPCM C40000h · C60000h + 뱅크 C50000h · C70000h (100000h~1FFFFFh 창 = 1MB × 4), YM3438 D00000h (IRQ 선 없음), RAM F00000h. 곡 요청 = UART로 [pre_cmd (A0h)][코드 위 바이트][코드 아래 바이트] — Model 2 · 3 SCSP 드라이버와 같은 Ax 명령, 뱅크 10h = BGM. 드라이버는 키 온마다 C00001h (MAME에 없음)를 읽음 → 0.
+- System Multi 32 (MAME segas32.cpp multi32_sound_map, type system_multi: orunners · scross · titlef · harddunk): Z80 8.05MHz, ROM 0~9FFFh + A000h 뱅크 (포트 A0h), MultiPCM C000h (뱅크 포트 B0h: 아래 3비트 = 100000h~, 위 3비트 = 180000h~, 512KB 단위, scross는 둘 다 아래 3비트), YM3438 포트 80h (타이머 → RST 38h), 공유 RAM E000h~. 드라이버 (넷 모두 같은 틀)는 MIDI 음원 (포트 F0h · F1h = 8251식 UART에서 받는 바깥 MIDI, MAME는 F1h만 더미) + 내부 시퀀서 둘: 본 고리 (orunners 41F2h)가 E700h · E800h를 보고 곡 표 (44DBh)로 시작. hoot 곡 코드 → E700h. 초기화 끝 = E740h ≠ 0. 노래는 팬 7 (한쪽)으로 한 캐비닛에 보내므로 모노로 섞음. System 32 쪽 (`HootSegaSystem18`)의 E000h 큐와 다름.
+- SelfTest `hootmpcm`: 칩 (사인 446Hz · 옥타브 · 12비트 · 키 끄기 · 팬) + vf · orunners 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_WAV · HOOT_WAIT · HOOT_SECONDS · HOOT_SLOTS).
+- 곡마다 (HOOT_SONGS, 6초): 8게임 284곡 중 무음은 "Stop the Music" 여덟뿐. FM (YM3438) 키 온은 6초 안 어느 곡에서도 못 봄 — 이 드라이버들에서는 타이머로만 쓰는 듯. 410 → 402. `HootArchive.Mark` → `82`.
 
 ### p3-b — RF5C400 · 코나미 Hornet · GTI Club (v2.5.41) 끝
 - `Chips/Rf5c400.cs`: MAME rf5c400.cpp (BSD-3)를 옮김. 채널 32 · 16비트 / 8비트 아래 · 위 · 음수 ^7FFFh · 엔벨로프 (MAME의 실험 표) · 팬 sqrt (47h 이상 = 0) · 볼륨 4.5dB/16 · 위치 읽기 (09h) · 바깥 메모리 쓰기. 표본 메모리 = 리틀 엔디언 낱말 (ROM_LOAD 그대로). 출력 0 · 1만 (효과 보냄 2 · 3은 보드가 안 이음).

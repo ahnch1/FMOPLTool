@@ -47,6 +47,7 @@ public static class HootSongs
         if (HootTaitoF3.Handles(e.Driver, e.Type)) return HootTaitoF3.Load(path);   // 표본 ROM이 커서 미리 렌더하지 않고 스스로 도는 칩
         if (HootSegaScsp.Handles(e.Driver, e.Type)) return HootSegaScsp.Load(path);   // 세가 Model 2 · 3 SCSP 보드 (스스로 도는 칩, v2.5.40~)
         if (HootKonamiHornet.Handles(e.Driver, e.Type)) return HootKonamiHornet.Load(path);   // 코나미 Hornet · GTI Club RF5C400 보드 (스스로 도는 칩, v2.5.41~)
+        if (HootSegaMultiPcm.Handles(e.Driver, e.Type)) return HootSegaMultiPcm.Load(path);   // 세가 Model 1 사운드 보드 · System Multi 32 MultiPCM (스스로 도는 칩, v2.5.42~)
         if (e.Titles.Count == 0) throw new InvalidDataException("hoot 항목에 곡 목록(titlelist)이 없습니다.");
         n = Math.Max(0, Math.Min(n, e.Titles.Count - 1));
         var (code, title) = e.Titles[n];

@@ -84,10 +84,69 @@ public static class Kss
             var h = ReadHeader(File.ReadAllBytes(kssPath));
             if (h.Extended && h.LastSong >= h.FirstSong && h.LastSong - h.FirstSong < 256)
                 for (int s = h.FirstSong; s <= h.LastSong; s++) list.Add(new Track { Song = s });
+            else if (!h.Extended)
+                foreach (int s in SoundingSongs(kssPath)) list.Add(new Track { Song = s });
         }
         catch (Exception) { }
         if (list.Count == 0) list.Add(new Track { Song = 0 });
         return list;
+    }
+
+    // ------------------------------------------------------------ 곡 목록이 없는 KSCC: 곡 찾기 (HES와 같은 방식)
+
+    private static readonly Dictionary<string, List<int>> probed = new Dictionary<string, List<int>>();
+
+    private static string CacheKey(string path)
+    {
+        var fi = new FileInfo(path);
+        return fi.FullName + "|" + (fi.Exists ? fi.Length + "|" + fi.LastWriteTimeUtc.Ticks : "");
+    }
+
+    /// <summary>곡 목록을 돌리지 않고 알 수 있는가: m3u가 있거나, KSSX 머리에 범위가 있거나, 이미 찾아 두었거나 (파일 목록이 제목을 물을 때 돌리지 않게).</summary>
+    public static bool TracksKnown(string path)
+    {
+        if (File.Exists(Path.ChangeExtension(path, ".m3u"))) return true;
+        try
+        {
+            var d = new byte[4];
+            using (var f = File.OpenRead(path)) if (f.Read(d, 0, 4) == 4 && d[0] == 'K' && d[1] == 'S' && d[2] == 'S' && d[3] == 'X') return true;
+        }
+        catch (Exception) { return true; }
+        lock (probed) return probed.ContainsKey(CacheKey(path));
+    }
+
+    /// <summary>
+    /// 곡 목록 (m3u · KSSX 범위)이 없는 KSCC: 곡 0~255를 2초씩 돌려 소리를 내는 곡만 (파일마다 한 번 찾고 기억).
+    /// 드라이버마다 곡이 시작하는 번호가 달라 (Fairyland Story = 27~) 곡 0만 보이면 음악이 안 보인다.
+    /// 드라이버가 곡 번호를 접어 같은 곡이 되풀이되는 일이 많아 앞 2초의 칩 쓰기가 앞서 나온 곡과 똑같으면 뺀다.
+    /// 곡마다 따로 돌리므로 나눠서 함께 돌리고, 소리를 냈는지는 그 뒤 차례로 (<see cref="VgmPlayer.ScanUsed"/>).
+    /// </summary>
+    public static List<int> SoundingSongs(string path)
+    {
+        string key = CacheKey(path);
+        lock (probed)
+            if (probed.TryGetValue(key, out var hit)) return hit;
+        var l = new List<int>();
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            var songs = new VgmSong[256];
+            songs[0] = Render(bytes, 0, 2.0, 0);   // 처음 하나는 혼자 (시스템 정의 등 처음 읽기)
+            System.Threading.Tasks.Parallel.For(1, 256, s => { try { songs[s] = Render(bytes, s, 2.0, 0); } catch (Exception) { } });
+            var seen = new HashSet<ulong>();
+            for (int s = 0; s < 256; s++)
+            {
+                var v = songs[s];
+                if (v == null || v.UnsupportedChips.Count > 0 || !VgmPlayer.ScanUsed(v).Any(u => u)) continue;
+                ulong h = 14695981039346656037UL;
+                for (int i = v.DataOffset; i < v.DataEnd && i < v.Data.Length; i++) h = (h ^ v.Data[i]) * 1099511628211UL;
+                if (seen.Add(h)) l.Add(s);
+            }
+        }
+        catch (Exception) { }
+        if (l.Count == 0) l.Add(0);
+        lock (probed) probed[key] = l;
+        return l;
     }
 
     // ------------------------------------------------------------ 열기 (ChipSongs)

@@ -219,21 +219,23 @@ public static class ExtraTests
         if (files.Length == 0) { Console.WriteLine("SKIP  real KSS (_incoming/*.kss not found)"); return; }
         foreach (var f in files.OrderBy(x => x))
         {
+            bool listed = Kss.TracksKnown(f);   // m3u · KSSX 범위 (찾기 전에 물어야 함)
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var tracks = ChipSongs.Tracks(f);
-            if (tracks.Count == 1)
+            long scanMs = sw.ElapsedMilliseconds;
+            if (!listed)
             {
-                // 곡 목록 (.m3u · KSSX 머리)이 없는 KSCC: 곡 0만 보인다. 곡이 어디서 시작하는지는 드라이버마다 달라 (Fairyland Story = 27~) 0~63 중 하나라도 울리면 재생기는 됨
-                var bytes = File.ReadAllBytes(f);
+                // 곡 목록이 없는 KSCC: 곡 0~255를 찾아 소리 내는 곡만 목록으로 (v3.0.12~). 앞 곡은 효과음인 일이 많아 (Fairyland Story는 27번부터 음악) 목록 중 하나라도 음악이면
                 int found = -1; double fr = 0; int fn = 0;
-                for (int song = 0; song < 64 && found < 0; song++)
+                for (int i = 0; i < tracks.Count && found < 0; i++)
                 {
-                    var s = Kss.Render(bytes, song, 10);
+                    var s = ChipSongs.Load(tracks[i].path);
                     fr = Rms(Render(s, 6), Rate, 6 * Rate);
                     fn = VgmPlayer.ScanUsed(s).Count(u => u);
-                    if (fr > 200 && fn >= 2) found = song;
+                    if (fr > 200 && fn >= 2) found = i;
                 }
-                check("Real KSS " + Path.GetFileName(f) + ": no song list, some song 0~63 sounds", found >= 0,
-                    "song " + found + ", rms " + fr.ToString("0") + ", " + fn + " ch");
+                check("Real KSS " + Path.GetFileName(f) + ": no song list → found " + tracks.Count + " songs, one is music", tracks.Count > 1 && found >= 0 && Kss.TracksKnown(f),
+                    "track " + found + " (" + (found >= 0 ? tracks[found].title : "") + "), rms " + fr.ToString("0") + ", " + fn + " ch; scan " + scanMs + " ms");
                 continue;
             }
             var v = ChipSongs.Load(tracks[0].path);

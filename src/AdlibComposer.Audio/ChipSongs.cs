@@ -148,6 +148,7 @@ public static class ChipSongs
             // HES는 곡 목록을 찾으려면 곡마다 돌려 봐야 한다: 아직 모르면 파일 목록에서는 돌리지 않는다
             if (Hes.Extensions.Any(x => string.Equals(x, Path.GetExtension(FilePart(path)), StringComparison.OrdinalIgnoreCase)) && !Hes.TracksKnown(FilePart(path))) return "";
             if (!Gbs.TracksKnown(FilePart(path))) return "";
+            if (Kss.Extensions.Any(x => string.Equals(x, Path.GetExtension(FilePart(path)), StringComparison.OrdinalIgnoreCase)) && !Kss.TracksKnown(FilePart(path))) return "";
             NezM3u.SplitTrack(path, out int n);
             var t = titles(FilePart(path));
             return t.Count > 0 ? t[Math.Max(0, Math.Min(n, t.Count - 1))] : "";

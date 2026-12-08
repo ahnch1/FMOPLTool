@@ -425,7 +425,7 @@ public static class HootSongs
             var bytes = File.ReadAllBytes(f);
             if (driver == "msx")
             {
-                var t = Kss.Tracks(f).FirstOrDefault(x => x.Song == code);
+                var t = Kss.TracksKnown(f) ? Kss.Tracks(f).FirstOrDefault(x => x.Song == code) : null;   // 목록 없는 KSCC면 곡 찾기를 하지 않게 (곡 번호는 hoot가 줌)
                 v = Kss.Render(bytes, code, t?.Seconds ?? Kss.DefaultSeconds, t?.Fade ?? Kss.DefaultFade);
                 what = "KSS";
             }

@@ -724,12 +724,13 @@ internal sealed class FileBrowser : UserControl, ISongList
         });
     }
 
-    /// <summary>파일 안 곡 제목을 돌리지 않고 알 수 있는가 (HES · GBS는 곡을 찾아 둔 뒤에만).</summary>
+    /// <summary>파일 안 곡 제목을 돌리지 않고 알 수 있는가 (HES · GBS · 목록 없는 KSS는 곡을 찾아 둔 뒤에만).</summary>
     private static bool TrackTitlesCheap(string f)
     {
         string ext = Path.GetExtension(f);
         if (AdlibComposer.Audio.Hes.Extensions.Any(x => string.Equals(x, ext, StringComparison.OrdinalIgnoreCase))) return AdlibComposer.Audio.Hes.TracksKnown(f);
         if (AdlibComposer.Audio.Gbs.Extensions.Any(x => string.Equals(x, ext, StringComparison.OrdinalIgnoreCase))) return AdlibComposer.Audio.Gbs.TracksKnown(f);
+        if (AdlibComposer.Audio.Kss.Extensions.Any(x => string.Equals(x, ext, StringComparison.OrdinalIgnoreCase))) return AdlibComposer.Audio.Kss.TracksKnown(f);
         return true;
     }
 

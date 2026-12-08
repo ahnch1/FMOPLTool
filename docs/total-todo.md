@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.39** (`Directory.Build.props`).
-- hoot 재생 안 됨: **455** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
-- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**.
-- **다음 할 일: P3** (새 칩 — SCSP · RF5C400 · MultiPCM …, total-plan 2절 P3).
+- 마지막 버전: **v2.5.40** (`Directory.Build.props`).
+- hoot 재생 안 됨: **422** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40).
+- **다음 할 일: P3 다음 칩** — RF5C400 (Hornet · GTI Club 12) · MultiPCM + YM3438 (Model 1 · System Multi 8) · YMZ280B · X1-010 … (total-plan 2절 P3). SCSP는 p3-a로 끝 (SSF는 M6).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,17 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p3-a — SCSP · 세가 Model 2A · 3 (v2.5.40) 끝
+- `Chips/Scsp.cs`: MAME scsp.cpp · scspdsp.cpp (BSD-3)를 옮김. 슬롯 32 · 엔벨로프 · LFO · FM 고리 버퍼 · DSP (128단계) · 타이머 A/B/C (표본 단위) · MIDI 입력 FIFO (MIBUF 읽기 = 한 바이트) · DMA. 인터럽트는 `IrqLines` 비트 (SCILV로 고른 수준, 68000 자동 벡터). 표본율 44.1kHz = 출력 표본 하나에 68000 256클럭.
+- `HootSegaScsp.cs` (MAME model2.cpp model2_snd · model3.cpp model3_snd): RAM 0~7FFFFh (= SCSP 메모리), 레지스터 100000h (Model 3 #2 = RAM 200000h · 레지스터 300000h), 프로그램 600000h, 표본 800000h~ (Model 3 뱅크 = 400001h bit4). ROM은 낱말 바이트 바꿈. 리셋 때 ROM 처음 16바이트를 RAM으로.
+- 곡 요청: 메인 → UART → SCSP MIDI 입력 (한 바이트 = 10비트 / 31250bps). 사운드 프로그램 (srallyc 600582h · vf3 600594h, 수준 3)은 MIDI를 큐에 넣고 본 고리에서 상태 위 4비트로 나눈다 — 8x · 9x · Bx · Cx · Ex = 트랙 (채널), **Ax = 소리 명령**: [A0h][뱅크][곡], 뱅크 10h = BGM (곡 수가 hoot 목록과 맞음), 11h~ = 효과음 · 목소리, 60h/70h~ = 체계 명령. 뱅크 표 두 모양 (srallyc · rchase2 = 긴 포인터 `0C00 0070 6400 … 49F9`, 나머지 = 낱말 오프셋 `0440 0010 2879`). hoot 코드 위 바이트 = 뱅크 (10h 이상 그대로: pltkids · vf2 1000h~, 아래면 10h + : gunblade · harley · lemans24 1xxh).
+- 부팅: SCIEB에 MIDI가 켜질 때까지 + 적어도 4초 — manxtt는 MIDI를 켜고 MIBUF를 비운 뒤에도 muls 지연 고리 (6012F6h)를 돌고 큐를 다시 비워 3.6초 전에 보낸 명령은 사라짐.
+- 출력 ×2 (`OutputGain`). hoot pcm_mix · pcm1_mix 옵션은 게임 사이 크기와 맞지 않아 안 씀. srallyc는 DSP 프로그램을 안 싣고 DISDL 3만 써서 작음 (메인 CPU가 음량 CC를 보낼 수 있음 — 확인 못 함).
+- 곡 목록 (titlelist)이 없는 dirtdvls · magtruck · skichamp는 형식만 됨 (뱅크 10h에 17 · 30 · 20곡이 있음 — 목록을 만들면 들을 수 있음).
+- SelfTest `hootscsp`: 칩 (사인 441Hz · 옥타브 · 8비트 · 키 끄기 · 타이머 A · MIDI FIFO) + srallyc · vf3 첫 곡 (진단: HOOT_ZIP · HOOT_SONGS · HOOT_PC · HOOT_DSP · HOOT_WAV · HOOT_PRE · HOOT_WAIT · HOOT_SECONDS).
+- 곡마다 (HOOT_SONGS, 6초): 30게임 625곡 중 소리 없는 것은 정지 명령 둘 (vf2 1000h · rchase2 20h)뿐. 전체 SelfTest passed=1982 failed=0.
+- 455 → 422. `HootArchive.Mark` → `80`.
 
 ### m-3c — MED · OctaMED (v2.5.39) 끝
 - `XmpLoaders.Med`: libxmp mmd1_load (MMD0 · MMD1 · MMDC 압축) · mmd3_load (MMD2 · MMD3) · mmd_common (효과 번역 · 빠르기). 주문 = MMD0/1 playseq, MMD2/3 첫 PlaySeq. 블록 줄 수 그대로 (3200 · 9999줄까지).

@@ -12,14 +12,14 @@
   - **없는 것**: PC-98 x86 드라이버 전부, 뒤에 생긴 generic 규약 (pc98vx 7D0h, x68k E00010h, pc88 · x1 · msx generic 포트). 2001년 쪽이 더 낡은 부분은 따르지 않는다 (5절).
 - 다음 판 hoot.exe의 옵션 설명 문자열은 `_incoming/Hootarchive/hoot.exe`에서 뽑아 쓴다 (예: `baseclock` = "Z80 execute base clock (MHz)", `use_vrtc` = "use VSYNC interrupt 1:15KHz 2:24KHz", X1 `data` = "I/O port memory").
 
-## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-07, v2.5.36)
+## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.40)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,463 재생 가능 · 455 안 됨**.
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,496 재생 가능 · 422 안 됨** (v2.5.40).
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **345 / 1,329** | 3절 U1 · U4 · U5 |
+| roms (아케이드) | **312 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |
@@ -57,7 +57,7 @@
 - [x] **U4. 이미 계획했던 타이토 보드 (16)**: (**U4-c 끝, v2.5.36**: cybertnk = `HootCyberTank` (사운드 CPU는 68000이 아니라 Z80 + Y8950 × 2, ADPCM 칩 둘), galastrm = F3 보드 (pcms 표본 형식); **U4-a 끝, v2.5.34**: tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 = `HootTaitoOpn.TnzsSub`; **U4-b 끝, v2.5.35**: kikikai · kicknrun = `HootTaitoOpn.Mexico86Sound`, kage = YM2203 × 2, halleysc × 2 = `HootTaitoSj`) H2b (tnzs × 2 · insectx · plumppop · kageki · chukatai · arkanoid2 · kicknrun · kikikai · halleysc × 2 · kage), H3 cybertnk (68000 + Y8950 × 2), galastrm (ROM 이름 차이) — 아래 H2 · H3에 자세히
 - [ ] **U5. 새 칩 · 새 CPU (약 190, 항목 많은 순)**
   - **C352** + 사운드 CPU H8/3002 · M37702: 남코 System 11 · 12 · 22 · NB-1 · ND-1 **74**
-  - SCSP (세가 Model 2A) 24 · YM3438 + 315-5560 (Model 1 · System Multi) 8 · YMF292 (Model 3) 9
+  - ~~SCSP (세가 Model 2A) 24 · YMF292 (Model 3) 9~~ (**P3 p3-a 끝, v2.5.40** `HootSegaScsp` + `Chips/Scsp`: 곡 요청 = MIDI [A0h][뱅크 10h~][곡], 부팅 4초) · YM3438 + 315-5560 (Model 1 · System Multi) 8
   - GA20 (아이렘 M92, + V30 계열 사운드 CPU) 16
   - RF5C400 (코나미 Hornet · GTI Club) 12
   - X1-010 (세타 계열: allumer · athena · banpresto gundamex · msgundam · utoukond · namco myangel × 2 · seta metafox) 약 12

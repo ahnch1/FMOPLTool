@@ -16,11 +16,10 @@ public static class AppEnv
 {
     public static string FilesDir { get; private set; }
     public static string ResourceDir { get; private set; }
-    public static string DemoDir { get; private set; }
     public static AudioEngine Engine { get; private set; }
     public static JukeboxSession Session { get; private set; }
 
-    private static readonly string[] Assets = { "resource/STANDARD.BNK", "resource/GENMIDI.OP2", "resource/GENMIDI.OP2.LICENSE.txt", "resource/systems.json", "demo/demo.rol", "demo/demo.bnk" };
+    private static readonly string[] Assets = { "resource/STANDARD.BNK", "resource/GENMIDI.OP2", "resource/GENMIDI.OP2.LICENSE.txt", "resource/systems.json" };
     /// <summary>있으면 복사하는 자산 (개인용 MT-32 ROM: 빌드한 PC의 _incoming/MT32에 있을 때만 APK에 들어간다).</summary>
     private static readonly string[] OptionalAssets = { "mt32/MT32_CONTROL.ROM", "mt32/MT32_PCM.ROM" };
 
@@ -32,7 +31,6 @@ public static class AppEnv
         if (Engine != null) return;
         FilesDir = ctx.FilesDir.AbsolutePath;
         ResourceDir = Path.Combine(FilesDir, "resource");
-        DemoDir = Path.Combine(FilesDir, "demo");
         Mt32Dir = Path.Combine(FilesDir, "mt32");
         CopyAssets(ctx);
 
@@ -118,6 +116,8 @@ public static class AppEnv
             using (var fs = File.Create(dst))
                 src.CopyTo(fs);
         }
+        // v4.0.6: 데모 곡은 APK에서 뺐다 — 예전 판이 복사해 둔 앱 폴더\demo도 지운다
+        if (fresh) try { string demo = Path.Combine(FilesDir, "demo"); if (Directory.Exists(demo)) Directory.Delete(demo, true); } catch (Exception) { }
         File.WriteAllText(mark, ver);
     }
 }

@@ -30,7 +30,7 @@ dotnet build src/AdlibComposer.Android -c Debug -t:Install            # USB로 �
 
 - Debug APK도 어셈블리를 APK 안에 넣는다 (`EmbedAssembliesIntoApk`): 빠른 배포 APK는 파일만 복사해 설치하면 바로 죽는다. 대신 Debug APK는 약 45MB이고 최적화(AOT)가 없다 → 소리가 끊기면 Release(A4)로.
 - 앱 이름 FMOPL Jukebox, 패키지 `net.fmopltool.jukebox`, 버전 = `Directory.Build.props`의 Version (번호 = 주 × 1000000 + 부 × 1000 + 마지막).
-- 처음 실행할 때 (앱 버전이 바뀌면 다시) APK 안 `resource`(STANDARD.BNK · GENMIDI.OP2 · systems.json)와 데모 곡을 앱 폴더로 복사한다. zip 캐시는 앱 캐시 폴더/zip.
+- 처음 실행할 때 (앱 버전이 바뀌면 다시) APK 안 `resource`(STANDARD.BNK · GENMIDI.OP2 · systems.json)를 앱 폴더로 복사 (데모 곡은 v4.0.6부터 없음, 예전 판이 복사한 demo 폴더는 지움)한다. zip 캐시는 앱 캐시 폴더/zip.
 
 태블릿: 설정 → 개발자 옵션 → USB 디버깅 (또는 APK를 복사해 "출처를 알 수 없는 앱" 설치 허용).
 
@@ -56,6 +56,7 @@ dotnet build src/AdlibComposer.Android -c Debug -t:Install            # USB로 �
 | A16 | — | hoot 목록을 xml 파일로도 등록: [⚙ 설정] → hoot 목록 [xml 파일 더하기] (안드로이드 파일 고르기 창 → 실제 경로, 이름은 무엇이든 .xml — hoot.xml · hoot_new.xml · 직접 만든 목록). 파일 목록은 그 파일만 읽고 맨 위부터 장비 (제작사 = 파일 하나라 건너뜀), 아카이브 zip은 그 파일의 폴더 (xml* 폴더 안이면 그 위) 아래에서. `HootCatalog.IsListFile` · `IsFile`, SelfTest `player` | 빌드 · SelfTest 확인 (기기 확인 전) |
 | A17 | — | 앱 종료 = 곡도 멈춤: 최근 앱 화면에서 밀어 닫으면 (`PlaybackService.OnTaskRemoved`) · 액티비티가 정말 끝나면 (`OnDestroy` + `IsFinishing`) 재생을 멈추고 알림 · 서비스를 끈다. 화면 끄기 · 홈 · 다른 앱 · 뒤로 키 (앱을 뒤로 보냄)는 그대로 계속 재생 | 빌드 확인 (기기 확인 전) |
 | A18 | 4.0.5 | Windows v3.0.14 ~ v4.0.4 반영: ① 가로 화면 목록은 평소 숨김 — 위 막대 맨 왼쪽 [☰ 목록]으로 왼쪽에서 밀어 데크 위에 덮음 (바깥 누르기 · [☰ 목록] · 뒤로로 닫기, 곡이 없을 때는 열린 채로 시작, [저장소] · [데모] · [hoot] · [▲ 위로]는 목록도 엶) ② 가로 데크 = Windows v4.0.2 배치 (곡 정보 / 작은 악보 + 재생 상자 \| 믹서 / 진행 막대 + 템포 · 속도 · 키 · 볼륨 / 가사 / 건반) ③ [🎤 노래방] = 탭 [노래방 \| 노래방 (Cyberpunk)] + 그림 · 네온 화면, 아래 진행 막대 · 재생 상자 (같은 재생기, 뒤로 = 데크로) ④ 소리 상자: 지금 곡에 못 쓰는 칸은 회색 · 고를 수 없음 (`FileCapabilities.SupportsSound`) ⑤ 열린 zip 안에서 찾으면 안의 zip · lzh도 풀어 4겹까지 (`SongFolder.Search(intoArchives)`, SelfTest `player`). hoot 기종 (v3.0.15~19) · MIDI → 노트는 공용 코어라 그대로 | 빌드 확인 (기기 확인 전) |
+| A19 | 4.0.6 | [데모] 단추와 내장 데모 곡 (samples/demo.rol · demo.bnk 자산) 뺌. 예전 판이 앱 폴더에 복사한 demo 폴더는 자산을 다시 복사할 때 지움 (`AppEnv.CopyAssets`). 재생 버튼 = 글자 없이 아이콘만 크게 두 줄 (`Win.IconButton` · `IconToggle` · `IconRow`, 이름은 길게 누르면 풍선 도움말): 1줄 ⏮ ⏪ ▶ ■ ⏩ ⏭ · → 다음 곡 자동 · 🔁 반복, 2줄 ⏱ 속도 · ♯ 키 · 🔊 볼륨 (− 값 +, 세로 화면은 볼륨 없음) · ↺ 초기화. 가로 데크의 재생 상자는 진행 막대 아래 가로 전체로 (폰 넓이에도 두 줄이 들어가게, 노래방 화면도 같은 자리) | 빌드 확인 (기기 확인 전) |
 
 ## 태블릿에 설치 (권장: Release)
 
@@ -103,7 +104,7 @@ dotnet publish src/AdlibComposer.Android -c Release
 - ROL · IMS 뱅크 찾는 차례: ① 곡과 같은 폴더의 같은 이름 BNK (`song.rol` ↔ `song.bnk`, 대소문자 무시) ② [⚙ 설정]의 resource 폴더에 있는 STANDARD.BNK ③ APK에 든 STANDARD.BNK (저장소의 `src/AdlibComposer.App/Defaults/resource/STANDARD.BNK`를 빌드할 때 넣음 → 다시 빌드 · 설치해야 바뀜). 파일을 고치면 다음 곡을 열 때부터 (지금 곡은 다시 누르면) 새 뱅크.
 - 파일 검색 (A10, 가로 화면 목록 위 칸): 글을 치면 잠깐 뒤 (또는 키보드 [검색]) 지금 폴더와 그 아래 모든 폴더에서 이름에 낱말이 모두 든 폴더 · zip · 곡을 찾아 목록에 (상대 경로로, 얕은 폴더부터, 많아야 500개). 곡을 누르면 검색 결과가 재생 목록, 폴더 · zip을 누르면 그리로 들어가며 검색 끝. [✕] · [▲ 위로] · 뒤로 = 검색 끝내고 원래 목록. 곡 여럿 든 파일의 곡 목록에서는 그 목록 안에서만 거른다. 세로 화면에는 검색 칸이 없다.
 - 위로: 위 막대 [▲ 위로] · 목록 맨 위 `..` 줄 · 안드로이드 뒤로 (제스처 · ◁ 키). 더 갈 곳이 없으면 뒤로는 앱을 뒤로 보낸다 (재생은 계속).
-- 위 막대: [▲ 위로] [저장소] (내부 저장소 맨 위) [데모] (내장 데모 곡) [hoot] (hoot 목록) + 지금 경로.
+- 위 막대: [☰ 목록] (가로 화면) [▲ 위로] [저장소] (내부 저장소 맨 위) [hoot] (hoot 목록) [⚙ 설정] + 지금 경로. [데모] 단추 · 내장 데모 곡은 v4.0.6에서 뺐다 (A19).
 - hoot 목록 (A13): 먼저 왼쪽 목록에서 hoot 목록 폴더 (예: `Hootarchive/xml_new`, 제작사마다 .xml)로 들어가 [⚙ 설정] → hoot 목록 폴더 [지금 목록 폴더로]. 그다음 [hoot] = 📁 제작사 (n · 재생 p · 없음 m) → 📁 장비 ([PC-9801] 등) → ▸ 게임 (곡 수) → ♪ 곡 (곡 코드 + 제목). 처음 열 때 목록 (게임 1만 개)을 읽고 zip을 찾느라 몇 초 걸린다 (앱이 살아 있는 동안 그대로). 아카이브 zip은 목록 폴더의 위 폴더 (`Hootarchive`)와 그 아래 모든 폴더에서 찾는다. 곡을 누르면 zip을 캐시에 풀고 (처음은 시간이 걸림) 재생, 다음 곡 · 이전 곡 = 같은 게임의 곡. 빨강 = 곡 파일(zip) 없음, 회색 = 아직 재생하지 못하는 기종 (게임을 누르면 zip을 폴더로 열어 안의 KSS · NSF · SPC … 를 재생). 가로 화면 검색 칸 = 지금 곳 아래의 게임을 이름 · 제작사 · 아카이브로 (게임 안이면 곡 제목으로). 위로 · 뒤로 = 한 단계 위.
 - 목록: 📁 폴더 · 🗜 zip (누르면 캐시에 풀고 안으로, 처음은 시간이 걸림) · ♪ 곡 · ▸ 곡 여럿 든 파일 (누르면 곡 목록). 곡을 누르면 그 목록이 재생 목록이 된다.
 - 데크: 제목 · 형식 · 게임 정보, 위치 막대 (끌어서 이동), ⏮ ▶/❚❚ ■ ⏭, 다음 곡 자동 · 한 곡 반복 (기억).

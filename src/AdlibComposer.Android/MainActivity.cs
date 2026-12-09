@@ -37,7 +37,7 @@ public partial class MainActivity : Activity
     private EntryAdapter adapter;
     private SeekBar seek;
     private Button playButton;
-    private CheckBox autoNext, repeat;
+    private ToggleButton autoNext, repeat;
     private FrameLayout listBox;
     /// <summary>목록 칸 = 검색 줄 (가로 화면만) + 목록.</summary>
     private LinearLayout listPane, searchRow;
@@ -111,7 +111,7 @@ public partial class MainActivity : Activity
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetBackgroundColor(Win.NavBack);   // 위 탭 줄 · 상태 표시줄 밑 = Windows 탭 줄처럼 어둡게
 
-        // 위 막대: [위로] [저장소] [데모] 경로
+        // 위 막대: [☰ 목록] [위로] [저장소] [hoot] [설정] 경로
         var bar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         bar.SetGravity(GravityFlags.CenterVertical);
         bar.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
@@ -121,7 +121,6 @@ public partial class MainActivity : Activity
         bar.AddView(listButton);
         bar.AddView(Win.NavButton(this, "▲ 위로", delegate { GoUp(); OpenList(); }));
         bar.AddView(Win.NavButton(this, "저장소", delegate { if (HasStorageAccess()) { OpenRoot(StorageRoot, "저장소"); OpenList(); } else RequestStorageAccess(); }));
-        bar.AddView(Win.NavButton(this, "데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); OpenList(); }));
         bar.AddView(Win.NavButton(this, "hoot", delegate { OpenHoot(); OpenList(); }));
         bar.AddView(Win.NavButton(this, "⚙ 설정", delegate { ShowSettings(); }));
         pathText = new TextView(this) { TextSize = 14 };
@@ -190,32 +189,36 @@ public partial class MainActivity : Activity
         times.AddView(lenText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         deck.AddView(times);
 
-        var buttons = new LinearLayout(this);
-        buttons.SetGravity(GravityFlags.Center);
-        buttons.SetPadding(0, Dp(12), 0, Dp(4));
-        buttons.AddView(BigButton("⏮", delegate { PlayNeighbor(-1); }));
-        playButton = BigButton("▶", delegate { TogglePlay(); });
-        buttons.AddView(playButton);
-        buttons.AddView(BigButton("■", delegate { if (!busy) { AppEnv.Session.Stop(); Refresh(); } }));
-        buttons.AddView(BigButton("⏭", delegate { PlayNeighbor(1); }));
-        deck.AddView(buttons);
-
-        var opts = new LinearLayout(this);
-        opts.SetGravity(GravityFlags.Center);
-        autoNext = new CheckBox(this) { Text = "다음 곡 자동", Checked = prefs.GetBoolean(PrefAutoNext, true) };
-        repeat = new CheckBox(this) { Text = "한 곡 반복", Checked = prefs.GetBoolean(PrefRepeat, false) };
+        // v4.0.6: 재생 버튼 = 아이콘만 두 줄 (가로 데크와 같은 아이콘, 이름 = 길게 누르면 풍선 도움말)
+        // 1줄: 이전 곡 · 뒤로 5초 · 재생/일시정지 · 정지 · 앞으로 5초 · 다음 곡 | 다음 곡 자동 · 반복
+        playButton = Win.IconButton(this, "▶", "재생 / 일시정지", delegate { TogglePlay(); }, true);
+        autoNext = Win.IconToggle(this, "→", "다음 곡 자동", prefs.GetBoolean(PrefAutoNext, true));
+        repeat = Win.IconToggle(this, "🔁", "한 곡 반복", prefs.GetBoolean(PrefRepeat, false));
         autoNext.CheckedChange += (s, e) => prefs.Edit().PutBoolean(PrefAutoNext, e.IsChecked).Apply();
         repeat.CheckedChange += (s, e) => prefs.Edit().PutBoolean(PrefRepeat, e.IsChecked).Apply();
-        opts.AddView(autoNext);
-        opts.AddView(repeat);
+        var row1 = Win.IconRow(this,
+            Win.IconButton(this, "⏮", "이전 곡", delegate { PlayNeighbor(-1); }),
+            Win.IconButton(this, "⏪", "뒤로 5초", delegate { if (!busy) AppEnv.Session.SeekBy(-5); }),
+            playButton,
+            Win.IconButton(this, "■", "정지", delegate { if (!busy) { AppEnv.Session.Stop(); Refresh(); } }),
+            Win.IconButton(this, "⏩", "앞으로 5초", delegate { if (!busy) AppEnv.Session.SeekBy(5); }),
+            Win.IconButton(this, "⏭", "다음 곡", delegate { PlayNeighbor(1); }),
+            WideDeck.Gap(this), autoNext, repeat);
+        deck.AddView(row1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(10) });
+
+        // 2줄: 속도 · 키 ([−] 값 [+]) · 초기화 (세로 화면은 볼륨 없음: 폰 넓이에 맞춤)
+        var row2 = new List<View>();
+        row2.AddRange(WideDeck.IconStepper(this, "⏱", "속도 (느리게 − / + 빠르게)", out speedValue, d => { if (!busy) { AppEnv.Session.SetSpeed(Math.Round(AppEnv.Session.Options.Speed * 100 + d * 5) / 100.0); Refresh(); } }));
+        row2.AddRange(WideDeck.IconStepper(this, "♯", "키 (− 낮게 / + 높게, 반음)", out keyValue, d => { if (!busy) { AppEnv.Session.SetKey(AppEnv.Session.Options.Transpose + d); Refresh(); } }));
+        row2.Add(WideDeck.Gap(this));
+        row2.Add(Win.IconButton(this, "↺", "속도 · 키 · 볼륨 초기화", delegate { if (!busy) { AppEnv.Session.ResetAdjustments(); Refresh(); } }));
+        deck.AddView(Win.IconRow(this, row2.ToArray()), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(6), BottomMargin = Dp(4) });
+
+        // 터치 건반 (재생 버튼 아님) · 소리 · 모노 · 거친 음색 · 그 시절 스피커 (세로 화면)
+        var opts = new LinearLayout(this);
+        opts.SetGravity(GravityFlags.Center);
         opts.AddView(SmallButton("🎹 Piano", delegate { OpenPiano(); }));   // 터치 건반 (PianoActivity)
         deck.AddView(opts);
-
-        // 속도 · 키, 소리 · 모노 · 거친 음색 · 그 시절 스피커 (세로 화면)
-        var adjust = new FlowRow(this, Dp(16), 0);
-        adjust.AddView(PortraitStepper("속도", "느리게", "빠르게", out speedValue, d => { if (!busy) AppEnv.Session.SetSpeed(Math.Round(AppEnv.Session.Options.Speed * 100 + d * 5) / 100.0); }));
-        adjust.AddView(PortraitStepper("키", "♂", "♀", out keyValue, d => { if (!busy) AppEnv.Session.SetKey(AppEnv.Session.Options.Transpose + d); }));
-        deck.AddView(adjust, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(4) });
         var sound = new FlowRow(this, Dp(16), 0);
         var syncPortraitSound = SoundControls.Add(this, sound, true);
         JukeboxPrefs.Changed += () => syncPortraitSound();
@@ -352,26 +355,6 @@ public partial class MainActivity : Activity
         var probe = new TextView(this) { TextSize = 15, Text = "가" };
         probe.Measure(View.MeasureSpec.MakeMeasureSpec(0, MeasureSpecMode.Unspecified), View.MeasureSpec.MakeMeasureSpec(0, MeasureSpecMode.Unspecified));
         return probe.MeasuredHeight + Dp(18) + Math.Max(1, list.DividerHeight);
-    }
-
-    /// <summary>세로 데크의 [이름] [−] 값 [+].</summary>
-    private View PortraitStepper(string caption, string minus, string plus, out TextView value, Action<int> step)
-    {
-        var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        row.SetGravity(GravityFlags.CenterVertical);
-        var cap = DeckText(15, "#555555");
-        cap.Text = caption;
-        cap.SetPadding(0, 0, Dp(6), 0);
-        row.AddView(cap);
-        row.AddView(SmallButton(minus, delegate { step(-1); Refresh(); }));
-        var v = DeckText(16, "#12857A");
-        v.Gravity = GravityFlags.Center;
-        v.SetMinWidth(Dp(60));
-        v.SetTypeface(Typeface.Monospace, TypefaceStyle.Bold);
-        row.AddView(v);
-        row.AddView(SmallButton(plus, delegate { step(1); Refresh(); }));
-        value = v;
-        return row;
     }
 
     /// <summary>상태 글 (여는 중 · zip 푸는 중 · 오류): 세로 데크 아래 줄, 가로 데크는 상태 줄 끝.</summary>
@@ -558,16 +541,6 @@ public partial class MainActivity : Activity
         return b;
     }
 
-    private Button BigButton(string text, EventHandler click)
-    {
-        var b = Win.Button(this, text, click, false, 24);
-        b.SetMinimumWidth(Dp(72));
-        b.SetMinimumHeight(Dp(52));
-        var lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(3), RightMargin = Dp(3) };
-        b.LayoutParameters = lp;
-        return b;
-    }
-
     private TextView DeckText(float size, string color)
     {
         var t = new TextView(this) { TextSize = size };
@@ -595,7 +568,7 @@ public partial class MainActivity : Activity
     /// <summary>안드로이드 11 이상 = '모든 파일 접근' 설정 화면, 그 아래 = 읽기 권한 묻기.</summary>
     private void RequestStorageAccess()
     {
-        emptyText.Text = "곡 폴더를 보려면 저장소 접근을 허용해 주세요.\n(위의 [데모]로 내장 데모 곡은 바로 들을 수 있습니다)";
+        emptyText.Text = "곡 폴더를 보려면 저장소 접근을 허용해 주세요.";
         if (Build.VERSION.SdkInt >= BuildVersionCodes.R)
         {
             try { StartActivity(new Intent(Android.Provider.Settings.ActionManageAppAllFilesAccessPermission, Android.Net.Uri.Parse("package:" + PackageName))); }
@@ -628,7 +601,7 @@ public partial class MainActivity : Activity
         else OpenRoot(StorageRoot, "저장소");
     }
 
-    /// <summary>길을 처음부터 (저장소 · 데모 · 지난 폴더).</summary>
+    /// <summary>길을 처음부터 (저장소 · 지난 폴더).</summary>
     private void OpenRoot(string dir, string shown)
     {
         places.Clear();
@@ -648,7 +621,7 @@ public partial class MainActivity : Activity
         return places.Count == 1 && RootParent(places[0]) != null;
     }
 
-    /// <summary>처음 연 폴더의 위 폴더 (저장소 맨 위보다 위로는 안 감, 곡 목록 · 데모 · 캐시면 null).</summary>
+    /// <summary>처음 연 폴더의 위 폴더 (저장소 맨 위보다 위로는 안 감, 곡 목록 · 캐시면 null).</summary>
     private static string RootParent(Place p)
     {
         if (p.Tracks || p.HootList) return null;

@@ -112,6 +112,86 @@ internal static class Win
         return v;
     }
 
+    /// <summary>재생 아이콘 버튼 글자 크기 (sp) · 최소 높이 (dp).</summary>
+    internal const float IconTextSp = 22;
+    internal const int IconMinDp = 50;
+
+    /// <summary>
+    /// 아이콘만 있는 재생 버튼 (v4.0.6): 글자 없이 크게, 이름은 길게 누르면 보이는 풍선 도움말 (안드로이드 8+).
+    /// 줄 안에서 넓이를 나눠 갖도록 넓이 0 + 무게 1로 놓는다 (<see cref="IconRow"/>).
+    /// </summary>
+    internal static Button IconButton(Context c, string icon, string tip, EventHandler click, bool accent = false)
+    {
+        var b = Button(c, icon, click, accent, IconTextSp);
+        ShapeIcon(c, b, tip);
+        return b;
+    }
+
+    /// <summary>켜고 끄는 아이콘 버튼 (다음 곡 자동 · 반복): 켜짐 = 청록 바탕.</summary>
+    internal static ToggleButton IconToggle(Context c, string icon, string tip, bool on)
+    {
+        var t = new ToggleButton(c) { TextOn = icon, TextOff = icon, TextSize = IconTextSp };
+        t.SetAllCaps(false);
+        t.StateListAnimator = null;
+        t.Checked = on;
+        t.Text = icon;
+        ShapeIcon(c, t, tip);
+        SetAccent(t, on);
+        t.CheckedChange += (s, e) => SetAccent(t, e.IsChecked);
+        return t;
+    }
+
+    private static void ShapeIcon(Context c, Button b, string tip)
+    {
+        b.SetMinWidth(0);
+        b.SetMinimumWidth(Dp(c, 44));
+        b.SetMinHeight(0);
+        b.SetMinimumHeight(Dp(c, IconMinDp));
+        b.SetPadding(Dp(c, 2), 0, Dp(c, 2), 0);
+        b.SetSingleLine(true);
+        b.Gravity = GravityFlags.Center;
+        b.ContentDescription = tip;
+        if (OperatingSystem.IsAndroidVersionAtLeast(26)) b.TooltipText = tip;
+    }
+
+    /// <summary>한 줄 (가로): 아이콘 버튼은 넓이를 고루 나눠 갖고, 값 칸 · 틈은 제 넓이.</summary>
+    internal static LinearLayout IconRow(Context c, params View[] items)
+    {
+        var row = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        row.SetGravity(GravityFlags.CenterVertical);
+        foreach (var v in items)
+        {
+            bool share = v is Button;
+            int w = share ? 0 : v.LayoutParameters != null && !(v is TextView) ? v.LayoutParameters.Width : ViewGroup.LayoutParams.WrapContent;   // 틈 = 정한 넓이
+            var lp = new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WrapContent, share ? 1 : 0)
+            { LeftMargin = Dp(c, 2), RightMargin = Dp(c, 2) };
+            row.AddView(v, lp);
+        }
+        return row;
+    }
+
+    /// <summary>작은 아이콘 글자 (속도 · 키 · 볼륨 앞, 버튼 아님).</summary>
+    internal static TextView IconLabel(Context c, string icon, string tip)
+    {
+        var t = new TextView(c) { Text = icon, TextSize = 18, Gravity = GravityFlags.Center };
+        t.SetTextColor(WideDeck.Muted);
+        t.SetPadding(Dp(c, 4), 0, Dp(c, 1), 0);
+        t.ContentDescription = tip;
+        if (OperatingSystem.IsAndroidVersionAtLeast(26)) t.TooltipText = tip;
+        return t;
+    }
+
+    /// <summary>값 칸 (100% · ±0): 고정폭 청록 글자, 테두리 칸.</summary>
+    internal static TextView ValueField(Context c)
+    {
+        var v = new TextView(c) { TextSize = 15, Gravity = GravityFlags.Center };
+        v.SetTextColor(WideDeck.Lcd);
+        v.SetTypeface(Typeface.Monospace, TypefaceStyle.Bold);
+        v.SetMinWidth(Dp(c, 54));
+        v.SetSingleLine(true);
+        return Field(v);
+    }
+
     /// <summary>캔버스에 테두리 있는 칸.</summary>
     internal static void DrawField(Canvas canvas, Paint paint, RectF r, Color fill, Color border)
     {

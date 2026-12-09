@@ -53,9 +53,6 @@
     <AndroidAsset Include="..\AdlibComposer.App\Defaults\resource\GENMIDI.OP2" Link="Assets\resource\GENMIDI.OP2" />
     <AndroidAsset Include="..\AdlibComposer.App\Defaults\resource\GENMIDI.OP2.LICENSE.txt" Link="Assets\resource\GENMIDI.OP2.LICENSE.txt" />
     <AndroidAsset Include="..\AdlibComposer.App\Defaults\resource\systems.json" Link="Assets\resource\systems.json" />
-    <!-- 데모 곡 (저장소 samples) -->
-    <AndroidAsset Include="..\..\samples\demo.rol" Link="Assets\demo\demo.rol" />
-    <AndroidAsset Include="..\..\samples\demo.bnk" Link="Assets\demo\demo.bnk" />
   </ItemGroup>
   <!--
     MT-32 에뮬레이터 (Munt libmt32emu, LGPL-2.1+): src/AdlibComposer.Mt32/build_mt32emu_android.bat로 빌드한 arm64 라이브러리.

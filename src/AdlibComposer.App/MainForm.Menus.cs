@@ -277,7 +277,6 @@ internal sealed partial class MainForm
             ("PLAY", new[] { (AppPage.Jukebox, "Ctrl+1"), (AppPage.Piano, "Ctrl+0") }),
             ("CREATE", new[] { (AppPage.Composer, "Ctrl+2"), (AppPage.Instrument, "Ctrl+3"), (AppPage.Tracker, "Ctrl+6") }),
             ("SCORE", new[] { (AppPage.Note, "Ctrl+4"), (AppPage.Orgel, "Ctrl+5"), (AppPage.Transcribe, "Ctrl+8") }),
-            ("TOOLS", new[] { (AppPage.Organizer, "Ctrl+7") }),
         };
         foreach (var (title, pages) in groups)
         {
@@ -313,6 +312,10 @@ internal sealed partial class MainForm
         if (song == null) send.ToolTipText = "Jukebox에 올린 곡이 없습니다.";
         d.Add(send);
         d.Add(new ToolStripSeparator());
+        var list = Item("File List", delegate { ToggleList(); }, Keys.None, "F11");
+        list.Checked = listOpen;
+        list.Enabled = page != AppPage.Piano;
+        d.Add(list);
         var log = Item("Log Panel", delegate { logPanel.Visible = logSplitter.Visible = !logPanel.Visible; });
         log.Checked = logPanel.Visible;
         d.Add(log);
@@ -342,11 +345,10 @@ internal sealed partial class MainForm
         toolsMenu = new ToolStripMenuItem("Tools");
         toolsMenu.DropDownItems.AddRange(new ToolStripItem[]
         {
-            Item("Organizer (Find Duplicates)", delegate { ShowPage(AppPage.Organizer); }, Keys.None, "Ctrl+7"),
             Item("Extract Disk Image (D88 · FDI · HDM …)...", delegate { ExtractDiskImage(null); }),
             Item("Compare Hoot Game Lists...", delegate { new HootCompareForm(HootStartFolder()).Show(this); }),
             new ToolStripSeparator(),
-            Item("Open Folder in File List...", delegate { if (page == AppPage.Hoot) ShowPage(AppPage.Jukebox); browser.BrowseFolder(); }),
+            Item("Open Folder in File List...", delegate { if (page == AppPage.Hoot) ShowPage(AppPage.Jukebox); browser.BrowseFolder(); OpenList(); }),
         });
     }
 
@@ -387,7 +389,7 @@ internal sealed partial class MainForm
         {
             case FileCategory.Bank: OpenBankFile(path); AddRecent(path); return;
             case FileCategory.DiskImage: ExtractDiskImage(path); return;
-            case FileCategory.Archive: if (page == AppPage.Hoot) ShowPage(AppPage.Jukebox); browser.OpenZip(path); return;
+            case FileCategory.Archive: if (page == AppPage.Hoot) ShowPage(AppPage.Jukebox); browser.OpenZip(path); OpenList(); return;
             case FileCategory.None:
             case FileCategory.GmBank:
             case FileCategory.Instrument:

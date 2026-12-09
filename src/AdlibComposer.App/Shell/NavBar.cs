@@ -22,6 +22,7 @@ internal sealed class NavBar : Control
         public string Hint;
         public char Glyph;
         public string Section;
+        public bool Hidden;   // 메뉴에 그리지 않는 페이지 (단축키 · 머리글 풀이만)
         public Rectangle Bounds;
     }
 
@@ -36,8 +37,13 @@ internal sealed class NavBar : Control
     private NavItem hover;
     private AppPage selected = AppPage.Jukebox;
     private bool iconsOnly;
+    /// <summary>맨 왼쪽 목록 단추 (Files · hoot 목록을 왼쪽에서 밀어 연다).</summary>
+    private Rectangle listButton;
+    private bool listHover, listOpen, listAvailable = true;
 
     public event Action<AppPage> PageSelected;
+    /// <summary>목록 단추를 눌렀다.</summary>
+    public event Action ListToggled;
 
     public NavBar()
     {
@@ -55,7 +61,25 @@ internal sealed class NavBar : Control
         Add("SCORE", AppPage.Orgel, "Orgel Note", "30음 오르골 띠 구멍 위치 · 시험 연주 · 실제 크기 인쇄 — Jukebox의 곡을 불러옴", Glyphs.Orgel);
         Add("SCORE", AppPage.Transcribe, "Transcribe", "음악 파일(MP3 · WAV)의 주 멜로디를 악보로 채보 (이 PC에서 분석)", Glyphs.Transcribe);
         Add("TOOLS", AppPage.Organizer, "Organizer", "같은 곡 찾기 · 정리 (ROL / IMS / SOP): 삭제 · 이동 · 시뮬레이션", Glyphs.Organizer);
+        items[items.Count - 1].Hidden = true;   // v4.0.3: 메뉴에서 숨김 (Ctrl+7로만)
     }
+
+    /// <summary>왼쪽 목록이 열려 있으면 단추를 눌린 모양으로.</summary>
+    public bool ListOpen
+    {
+        get { return listOpen; }
+        set { if (listOpen != value) { listOpen = value; Invalidate(); } }
+    }
+
+    /// <summary>목록 단추를 쓸 수 있는지 (Piano = 없음).</summary>
+    public bool ListAvailable
+    {
+        get { return listAvailable; }
+        set { if (listAvailable != value) { listAvailable = value; Invalidate(); } }
+    }
+
+    /// <summary>목록 단추의 화면 좌표 (바깥 클릭으로 닫을 때 단추 클릭은 빼려고).</summary>
+    public Rectangle ListButtonScreenBounds { get { return RectangleToScreen(listButton); } }
 
     private void Add(string section, AppPage page, string text, string hint, char glyph)
     {
@@ -99,10 +123,16 @@ internal sealed class NavBar : Control
     {
         sections.Clear();
         iconsOnly = icons;
-        int x = 10;
+        int x = 6;
+        listButton = new Rectangle(x, 4, BarHeight - 4, BarHeight - 8);
+        x = listButton.Right + 8;
+        sections.Add((null, new Rectangle(x, 0, 1, BarHeight)));
+        x += 8;
+        int start = x;
         string last = null;
         foreach (var it in items)
         {
+            if (it.Hidden) { it.Bounds = Rectangle.Empty; continue; }
             if (it.Section != last)
             {
                 if (last != null) x += SectionGap;
@@ -113,7 +143,7 @@ internal sealed class NavBar : Control
                     sections.Add((it.Section, new Rectangle(x, 0, w, BarHeight)));
                     x += w + 6;
                 }
-                else if (sections.Count > 0 || x > 10) sections.Add((null, new Rectangle(x - SectionGap / 2, 0, 1, BarHeight)));
+                else if (x > start) sections.Add((null, new Rectangle(x - SectionGap / 2, 0, 1, BarHeight)));
             }
             int width = icons ? IconSize + ItemPad * 2 - 6 : IconSize + 8 + TextRenderer.MeasureText(it.Text, ShellTheme.Nav).Width + ItemPad * 2 - 4;
             it.Bounds = new Rectangle(x, 4, width, BarHeight - 8);
@@ -140,9 +170,19 @@ internal sealed class NavBar : Control
                 g.DrawString(s.Title, ShellTheme.Section, muted, new RectangleF(s.Bounds.X, 0, s.Bounds.Width + 8, BarHeight), sf);
             }
 
+        // 목록 단추 (햄버거): 열려 있으면 눌린 모양
+        if (listAvailable)
+        {
+            if (listOpen || listHover)
+                using (var b = new SolidBrush(listOpen ? ShellTheme.SideSelected : ShellTheme.SideHover)) g.FillRectangle(b, listButton);
+            var img = GlyphImages.Get(Glyphs.ListPanel, 20, listOpen ? Color.White : ShellTheme.SideText);
+            g.DrawImage(img, listButton.X + (listButton.Width - 20) / 2, listButton.Y + (listButton.Height - 20) / 2);
+        }
+
         // 메뉴
         foreach (var it in items)
         {
+            if (it.Hidden) continue;
             var r = it.Bounds;
             bool sel = it.Page == selected;
             if (sel || it == hover)
@@ -167,7 +207,7 @@ internal sealed class NavBar : Control
     private NavItem HitTest(Point p)
     {
         foreach (var it in items)
-            if (it.Bounds.Contains(p)) return it;
+            if (!it.Hidden && it.Bounds.Contains(p)) return it;
         return null;
     }
 
@@ -175,24 +215,28 @@ internal sealed class NavBar : Control
     {
         base.OnMouseMove(e);
         var h = HitTest(e.Location);
-        if (h == hover) return;
+        bool lh = listAvailable && listButton.Contains(e.Location);
+        if (h == hover && lh == listHover) return;
         hover = h;
-        Cursor = h != null ? Cursors.Hand : Cursors.Default;
-        tip.SetToolTip(this, h != null ? (iconsOnly ? h.Text + " — " : "") + h.Hint : null);
+        listHover = lh;
+        Cursor = h != null || lh ? Cursors.Hand : Cursors.Default;
+        tip.SetToolTip(this, lh ? "목록 (Files · hoot) — 왼쪽에서 열기 / 닫기 (F11)" : h != null ? (iconsOnly ? h.Text + " — " : "") + h.Hint : null);
         Invalidate();
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        if (hover == null) return;
+        if (hover == null && !listHover) return;
         hover = null;
+        listHover = false;
         Invalidate();
     }
 
     protected override void OnMouseClick(MouseEventArgs e)
     {
         base.OnMouseClick(e);
+        if (e.Button == MouseButtons.Left && listAvailable && listButton.Contains(e.Location)) { if (ListToggled != null) ListToggled(); return; }
         var h = HitTest(e.Location);
         if (h == null || e.Button != MouseButtons.Left) return;
         if (PageSelected != null) PageSelected(h.Page);

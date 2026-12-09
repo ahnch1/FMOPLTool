@@ -37,7 +37,6 @@ internal sealed partial class MainForm : Form
     // 셸 (현대식 틀)
     private readonly NavBar navBar = new NavBar();
     private readonly FileBrowser browser;
-    private readonly Splitter browserSplitter = new Splitter();
     /// <summary>
     /// 페이지 안 도구 막대 (머리글 아래): Composer = 새 곡 · 저장 · 뱅크 브라우저 · 재생 · 현재 위치부터 재생 · 정지,
     /// Note · Orgel Note · Transcribe = 재생 버튼만. 다른 페이지에서는 숨김. 메뉴 아래(예전 툴바 자리)는 Jukebox 막대.
@@ -124,7 +123,7 @@ internal sealed partial class MainForm : Form
         hootJukebox.PreferencesRequested += ShowPreferences;
         hootBrowser.PreferencesRequested += ShowPreferences;
         hootBrowser.SongActivated += p => { if (page == AppPage.Hoot) hootJukebox.Play(p); };
-        hootBrowser.ZipRequested += z => { ShowPage(AppPage.Jukebox); browser.OpenZip(z); };   // 아직 재생 못 하는 기종: zip 안의 KSS · NSF · SPC … 는 Jukebox가
+        hootBrowser.ZipRequested += z => { ShowPage(AppPage.Jukebox); browser.OpenZip(z); OpenList(); };   // 아직 재생 못 하는 기종: zip 안의 KSS · NSF · SPC … 는 Jukebox가
         note = new NoteView(ws, TryOpenAudio, delegate { return SongFolder(); }) { Dock = DockStyle.Fill, Visible = false };
         trackerView = new TrackerView(ws, delegate { return settings; }, TryOpenAudio) { Dock = DockStyle.Fill, Visible = false };
         organizer = new OrganizerView(delegate { return settings; }) { Dock = DockStyle.Fill, Visible = false };
@@ -154,7 +153,7 @@ internal sealed partial class MainForm : Form
         timer.Tick += OnTimer;
         timer.Start();
 
-        Shown += delegate { browser.RestoreLastFolder(); TryOpenAudio(); jukebox.OnShown(); };   // 첫 페이지 = Jukebox
+        Shown += delegate { CreateListHandles(); browser.RestoreLastFolder(); TryOpenAudio(); jukebox.OnShown(); };   // 첫 페이지 = Jukebox
         EnableDrop(this);
         FormClosing += OnClosing;
         FormClosed += delegate { timer.Stop(); ws.Dispose(); };
@@ -181,19 +180,12 @@ internal sealed partial class MainForm : Form
         navBar.Selected = page;
         navBar.PageSelected += ShowPage;
 
-        leftHost.Dock = DockStyle.Left;
-        leftHost.Width = 300;
+        // 왼쪽 목록 = 떠 있는 패널 (v4.0.3: 평소 숨김, 페이지 메뉴 맨 왼쪽 단추 · F11로 밀어 연다 — MainForm.ListPanel.cs)
         leftHost.Controls.Add(browser);
         leftHost.Controls.Add(hootBrowser);
         listTabs.Dock = DockStyle.Top;   // 목록 위 (나중에 넣어 바깥 = 위)
         listTabs.TabSelected += i => ShowPage(i == 1 ? AppPage.Hoot : AppPage.Jukebox);
         leftHost.Controls.Add(listTabs);
-
-        browserSplitter.Dock = DockStyle.Left;
-        browserSplitter.Width = 4;
-        browserSplitter.BackColor = Color.FromArgb(225, 228, 232);
-        browserSplitter.MinSize = 180;
-        browserSplitter.MinExtra = 600;
 
         pageHost.Dock = DockStyle.Fill;
         pageHost.Controls.AddRange(new Control[] { composer, instrument, jukebox, pianoView, hootJukebox, note, orgel, trackerView, organizer, transcribe });
@@ -225,8 +217,8 @@ internal sealed partial class MainForm : Form
         content.Controls.Add(header);
 
         Controls.Add(content);
-        Controls.Add(browserSplitter);
-        Controls.Add(leftHost);
+        Controls.Add(leftHost);   // 도킹 없음: content 위에 덮인다
+        BuildListPanel(content);
         Controls.Add(status);
         Controls.Add(jukebox.ControlBar);   // 메뉴 아래 (예전 툴바 자리): Jukebox 재생 · 속도 · 키 · 볼륨 · 음색 · MIDI
         Controls.Add(hootJukebox.ControlBar);   // Hoot 페이지의 같은 막대
@@ -346,10 +338,11 @@ internal sealed partial class MainForm : Form
         hootBrowser.Visible = target == AppPage.Hoot;
         browser.Visible = target != AppPage.Hoot;
         if (target == AppPage.Hoot) hootBrowser.EnsureLoaded();
-        // 탭 (Files · hoot)은 Jukebox에서만. Piano는 왼쪽 목록 자리까지 건반 화면으로 덮는다
+        // 탭 (Files · hoot)은 Jukebox에서만. 목록은 평소 숨김 (단추로 밀어 연다), Piano에서는 목록 없음
         listTabs.Visible = target == AppPage.Jukebox || target == AppPage.Hoot;
         listTabs.Selected = target == AppPage.Hoot ? 1 : 0;
-        leftHost.Visible = browserSplitter.Visible = target != AppPage.Piano;
+        navBar.ListAvailable = target != AppPage.Piano;
+        if (target == AppPage.Piano) CloseList(true);
         note.Visible = target == AppPage.Note;
         orgel.Visible = target == AppPage.Orgel;
         trackerView.Visible = target == AppPage.Tracker;
@@ -557,7 +550,7 @@ internal sealed partial class MainForm : Form
         if (!IsDropZone(sender)) return;
         var items = DroppedItems(e.Data);
         string dir = items.FirstOrDefault(Directory.Exists);
-        if (dir != null) { browser.OpenFolder(dir); return; }
+        if (dir != null) { browser.OpenFolder(dir); OpenList(); return; }
         string zip = items.FirstOrDefault(f => File.Exists(f) && ZipFolder.IsArchive(f));
         if (zip != null) { BeginInvoke((Action)(() => OpenDroppedZip(zip))); return; }
         var files = items.Where(f => File.Exists(f) && FileBrowser.KindOf(f) != MusicFileKind.None).Select(Path.GetFullPath).ToList();
@@ -572,6 +565,7 @@ internal sealed partial class MainForm : Form
         Activate();
         AppLog.Info("파일", "끌어다 놓기: " + Path.GetFileName(zip));
         browser.OpenZip(zip);
+        OpenList();
         if (page == AppPage.Jukebox)
         {
             string first = browser.Paths.FirstOrDefault(JukeboxView.CanPlay);
@@ -1090,6 +1084,7 @@ internal sealed partial class MainForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        if (keyData == Keys.F11) { ToggleList(); return true; }   // 왼쪽 목록 열기 / 닫기
         bool inBrowser = browser.ContainsFocus;
         bool typing = FocusedControl() is TextBoxBase;   // 찾기 칸 등: 글자 · 공백 · 화살표는 칸이 쓴다
         bool text = typing || inBrowser;   // 왼쪽 파일 목록: 화살표 · Enter는 목록이 쓴다

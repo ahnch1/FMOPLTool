@@ -1,4 +1,4 @@
-# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-08, v2.5.50)
+# 전체 계획 — hoot 재생 + modizer 형식 (2026-12-09, v3.0.19 — P4까지 끝)
 
 > [`hoot-plan.md`](hoot-plan.md) (hoot zip 항목을 원래 드라이버로)와 [`modizer-plan.md`](modizer-plan.md) (단독 파일 형식)를 하나로 묶은 순서표. 단계별 자세한 기록 · 규칙은 두 파일에 그대로 두고, **무엇을 어떤 순서로 할지는 이 파일**을 본다.
 > 진행 기록 · 다음 할 일 · 이어서 하는 법은 [`total-todo.md`](total-todo.md) (세션이 끊기면 그 파일 0절부터).
@@ -9,7 +9,7 @@
 
 | 쪽 | 됨 | 안 됨 | 세는 법 |
 |---|---|---|---|
-| hoot_all 항목 | 8,545 / 8,918 | **373** (아케이드 263 · 메가드라이브 100 · 가정용 10) | `py -3 -I docs/hoot-unplayable.py` |
+| hoot_all 항목 | 8,653 / 8,918 | **265** (아케이드 155 · 메가드라이브 100 · 가정용 10: MSX 2 · PC-88 1 · PC-98 7) | `py -3 -I docs/hoot-unplayable.py` |
 | modizer 형식 | M1 · M2 · M3 · M4-1~3 끝 (GYM · NSFE · SAP · MGS · SGC · YM · VTX · QSF · AdPlug 형식 전부 · FMP · PMD (+PPZ8 · P86 · PPS) · EUP · MDX · AHX · PT3 · PT2 · STC · ASC · SQT · AY) | M4-4 모듈 로더 · M4-5 ORG · V2M · M5 · M6 | modizer-plan 4절 |
 
 **겹치는 것** — 하나를 만들면 두 쪽이 같이 열린다:
@@ -71,7 +71,7 @@
 
 P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610) — **끝 v2.5.50** (`HootTaitoZ`, 같은 판 spacegun까지 375 → 373): 사운드 CPU가 따로 없고 서브 68000 (CPU B)이 YM2610 (600000h)을 직접 몬다. 메인 CPU 대신 hoot.exe 타이토 Z 클래스 (spacegun과 같은 클래스, bshark = 형식 1)처럼 나눈 RAM의 명령 고리 버퍼를 채움. spacegun (형식 0)은 롬 패치 둘 + 프레임마다 [210DC0h] 명령 낱말.
 
-### P4. 새 CPU + 새 칩
+### P4. 새 CPU + 새 칩 — **끝 (v3.0.15~v3.0.19, hoot 373 → 265)**
 
 | 단계 | 항목 수 | 품 | 할 일 | 외부 코드 |
 |---|---:|---|---|---|
@@ -80,7 +80,21 @@ P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610) — **끝 
 | V30 / V35 + GA20 | 16 + WSR | L | x86 기계에 NEC 확장 명령, **M92 사운드 CPU는 암호화** (MAME irem_cpu 표), GA20 칩 S | MAME nec · irem_cpu.cpp · iremga20.cpp · m92.cpp, libwonderswan · ares (WSR) |
 | 타이토 ZN · G-Net (ZSG2) | 7 | XL | MN10200 + TMS57002 DSP + ZSG2 — 맨 뒤 | MAME taito_zm.cpp · zsg2.cpp |
 
-**P4 합계: 약 6~8단계, hoot → 약 240** (ZN 빼면 약 245) (p4-a1 System 11 · 22 · NB-1 뒤 334, p4-b System 12 · 23 · ND-1 뒤 299, p4-c 아이렘 M92 뒤 283, p4-d 타이토 ZOOM 뒤 276, p4-e 남코 NA-1 뒤 265)
+**P4 결과: 5단계, hoot 373 → 265** (예상 6~8단계 · 약 240). 단계마다 자세한 기록은 [`total-todo.md`](total-todo.md) 3절.
+
+| 단계 | 버전 | 만든 것 | 됨 | 뒤 안 됨 |
+|---|---|---|---:|---:|
+| p4-a1 | v3.0.15 | `Cpu/M37710` (M37702) + `Chips/C352` · 남코 System 11 · 22 · NB-1 (`HootNamcoC352`) | 39 | 334 |
+| p4-b | v3.0.16 | `Cpu/H8300H` (H8/3002) · 남코 System 12 · 23 · ND-1 (`HootNamcoH8`) | 35 | 299 |
+| p4-c | v3.0.17 | V35 암호 표 (irem_cpu) + `Chips/Ga20` · 아이렘 M92 · M107 (`HootIremM92`) | 16 | 283 |
+| p4-d | v3.0.18 | `Cpu/Mn10200` + `Chips/Zsg2` · 타이토 ZN · G-Net ZOOM (`HootTaitoZoom`) | 7 | 276 |
+| p4-e | v3.0.19 | C69 · C70 (M37702 재사용) + C219 · 남코 NA-1 · NA-2 (`HootNamcoNa1`, 롬 속 사운드 라이브러리 흉내) | 11 | 265 |
+
+P4에서 남긴 것 (항목 수에는 안 듦 — 재생은 되나 일부 곡 · 소리):
+- TMS57002 효과 DSP (ZOOM 리버브 · 코러스) 없음 — 바로 출력만 (선택).
+- raystorm 0x00 (타이틀): 드라이버가 곡 0을 멈춤으로 봄.
+- knckhead 100h 넘는 코드 4개 (요청 방법 모름), fghtatck 0x13 (데이터 롬만 있는 배치 짐작이 틀린 듯, MCU 멈춤).
+- WSR (원더스완, V30 재사용)은 hoot가 아니라 modizer M5-2로.
 
 ### P5. 메가드라이브 게임별 형식 100
 
@@ -116,11 +130,12 @@ PC-88 남은 13 · OPNA ADPCM RAM, PC-98 86 PCM 보드 소리 (P86Chip 참고), 
 | P1 | 약 16 | 약 450 | 쉬움 — 반복 일 |
 | P2 | 약 6 | 약 435 | 요청 자리 찾기 |
 | P3 | 약 8 | 약 345 | SCSP 큼 |
-| P4 | 약 7 | 약 240 | 새 CPU 둘 |
+| P4 | **5 (끝)** | **265** | 새 CPU 셋 (M37702 · H8/3002 · MN10200) |
 | P5 | 약 8 | 약 140 | 정보 없음 (hoot.exe 파기) |
 | P6 · P7 | 각각 따로 | — | — |
 
-hoot는 P1~P5 **약 45단계로 580 → 140 안팎**. 남는 140 = 메가드라이브 엔진 중 못 푼 것 · ZN · 메인 CPU 보드 일부.
+hoot는 P1~P5 **약 45단계로 580 → 140 안팎**. 남는 140 = 메가드라이브 엔진 중 못 푼 것 · 메인 CPU 보드 일부.
+**P4까지 끝 (v3.0.19): 265 남음** = 메가드라이브 100 (P5) · 아케이드 155 (hoot-plan 3절 남은 보드들) · 가정용 10. 다음은 P5.
 항목 수 대비 수확이 큰 차례: P1 (단계당 약 8항목) > P3 (SCSP 하나로 33 + SSF) > P4 (M37702 하나로 50) > P5 > P2.
 
 ## 3. 구해야 할 외부 코드 (이 PC의 `_incoming`에는 지금 Hootarchive만 있음)

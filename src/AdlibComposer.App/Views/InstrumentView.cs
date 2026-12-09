@@ -26,7 +26,11 @@ namespace AdlibComposer.App.Views;
 [System.ComponentModel.DesignerCategory("Code")]   // 코드로 만든 화면: 디자이너 대신 코드로 연다
 internal sealed class InstrumentView : UserControl
 {
-    private const int InfoHeight = 30;
+    /// <summary>v4.0: BANK 줄은 화면 안이 아니라 MainForm 툴바 줄에 (<see cref="InfoBar"/>) — 화면 안 높이 0.</summary>
+    private const int InfoHeight = 0;
+    private const int InfoBarHeight = 30;
+    /// <summary>툴바 바탕색 (MainForm 툴바와 같게).</summary>
+    private static readonly Color BarBack = Color.FromArgb(248, 249, 250);
     private const int OptionTop = InfoHeight;
     private const int OptionHeight = 36;
     private const int TopHeight = InfoHeight + OptionHeight;
@@ -60,6 +64,10 @@ internal sealed class InstrumentView : UserControl
     private readonly Label lblBankFile = new Label();
     private readonly Label lblBankPath = new Label();
     private readonly Label lblInfo = new Label();
+    /// <summary>BANK 옆: 뱅크 브라우저 (v4.0, 예전 Composer 툴바 단추).</summary>
+    private readonly Button btnBankBrowser = new Button();
+    /// <summary>뱅크 브라우저 단추 (MainForm이 연다: File → Instrument Bank File과 같다).</summary>
+    public event Action BankBrowserRequested;
     // 위: 옵션 버튼 (원본 F6 Option 메뉴)
     private readonly Label lblName = new Label();
     private readonly TextBox txtName = new TextBox();
@@ -247,13 +255,23 @@ internal sealed class InstrumentView : UserControl
 
     // ------------------------------------------------------------ 구성: 위쪽
 
+    /// <summary>BANK 줄 (BANK · Bank Browser · 파일 · 경로 · 악기 수 · Name): MainForm이 툴바 줄 왼쪽에 끼워 넣는다 (Composer · Instrument 단추와 한 줄).</summary>
+    public Panel InfoBar { get; } = new Panel { Height = InfoBarHeight, Width = 700, BackColor = BarBack };
+
     private void BuildInfoBar()
     {
         var bank = new Label { Text = "BANK", Font = Theme.SmallFont, ForeColor = Muted, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
-        bank.SetBounds(10, 0, 40, InfoHeight);
+        bank.SetBounds(10, 0, 40, InfoBarHeight);
         lblBankFile.Font = Theme.UiFont;
         lblBankFile.AutoSize = true;
-        lblBankFile.Location = new Point(50, 7);
+        btnBankBrowser.Text = "Bank Browser...";
+        btnBankBrowser.Font = Theme.SmallFont;
+        btnBankBrowser.FlatStyle = FlatStyle.System;
+        btnBankBrowser.SetBounds(50, 3, 108, InfoBarHeight - 6);
+        btnBankBrowser.TabStop = false;
+        btnBankBrowser.Click += delegate { BankBrowserRequested?.Invoke(); };
+        tips.SetToolTip(btnBankBrowser, "BNK 목록 · 악기 목록 · 불러오기 (Ctrl+B)");
+        lblBankFile.Location = new Point(btnBankBrowser.Right + 8, 7);
         lblBankPath.Font = new Font("Arial", 8.5f);
         lblBankPath.ForeColor = Muted;
         lblBankPath.AutoSize = false;
@@ -272,8 +290,9 @@ internal sealed class InstrumentView : UserControl
         txtName.Leave += delegate { CommitName(); };
         txtName.KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Enter) { CommitName(); e.SuppressKeyPress = true; } };
         tips.SetToolTip(txtName, "지금 악기 이름 (최대 8자, Enter로 적용)");
-        foreach (var l in new[] { bank, lblBankFile, lblBankPath, lblInfo, lblName }) l.BackColor = InfoBack;
-        Controls.AddRange(new Control[] { bank, lblBankFile, lblBankPath, lblInfo, lblName, txtName });
+        foreach (var l in new[] { bank, lblBankFile, lblBankPath, lblInfo, lblName }) l.BackColor = BarBack;
+        InfoBar.Controls.AddRange(new Control[] { bank, btnBankBrowser, lblBankFile, lblBankPath, lblInfo, lblName, txtName });
+        InfoBar.Resize += delegate { LayoutInfo(); };
     }
 
     private void BuildOptionBar()
@@ -795,7 +814,7 @@ internal sealed class InstrumentView : UserControl
         using (var b = new SolidBrush(InfoBack)) g.FillRectangle(b, 0, 0, Width, InfoHeight);
         using (var p = new Pen(Line))
         {
-            g.DrawLine(p, 0, InfoHeight - 1, Width, InfoHeight - 1);
+            if (InfoHeight > 0) g.DrawLine(p, 0, InfoHeight - 1, Width, InfoHeight - 1);
             g.DrawLine(p, 0, TopHeight - 1, Width, TopHeight - 1);
             g.DrawLine(p, ListWidth, TopHeight, ListWidth, Height - KeyboardHeight);
         }
@@ -803,10 +822,10 @@ internal sealed class InstrumentView : UserControl
 
     private void LayoutInfo()
     {
-        txtName.SetBounds(Width - 100, 4, 92, 22);
-        lblName.SetBounds(txtName.Left - 44, 0, 40, InfoHeight - 1);
+        txtName.SetBounds(InfoBar.Width - 100, 4, 92, 22);
+        lblName.SetBounds(txtName.Left - 44, 0, 40, InfoBarHeight - 1);
         int infoW = TextRenderer.MeasureText(lblInfo.Text, lblInfo.Font).Width + 24;
-        lblInfo.SetBounds(lblName.Left - infoW - 6, 0, infoW, InfoHeight - 1);
+        lblInfo.SetBounds(lblName.Left - infoW - 6, 0, infoW, InfoBarHeight - 1);
         int pathX = lblBankFile.Right + 12;
         lblBankPath.SetBounds(pathX, 8, Math.Max(20, lblInfo.Left - pathX - 8), 15);   // 한 줄 (넘치면 …)
     }

@@ -23,7 +23,7 @@ namespace AdlibComposer.App.Views;
 [System.ComponentModel.DesignerCategory("Code")]   // 코드로 만든 화면: 디자이너 대신 코드로 연다
 internal sealed class JukeboxView : UserControl, IShellPage
 {
-    private static readonly string[] SongExtensions = new[] { ".rol", ".ims", ".mus", ".sop", ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3", ".mid", ".midi", ".wrk", ".xmi", ".mdi" }.Concat(ChipSongs.Extensions).ToArray();
+    private static readonly string[] SongExtensions = AdlibComposer.Player.FileCapabilities.PlayableExtensions;
 
     private readonly Workspace ws;
     private readonly Func<AppSettings> settings;
@@ -457,24 +457,31 @@ internal sealed class JukeboxView : UserControl, IShellPage
         styleLabel.Margin = new Padding(14, 13, 0, 0);
         sound.Controls.Add(styleLabel);
         chipBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        chipBox.Items.Add("원래 소리");
-        chipBox.Items.Add("Windows 신디사이저");
-        chipBox.Items.Add("Roland MT-32");
-        foreach (var cs in ChipStyles) chipBox.Items.Add(ChipMidiSynth.Label(cs));
+        // v4.0: 칸 이름은 영어 (Sound 메뉴와 같다). 지금 곡에 쓸 수 없는 칸은 회색 (FileCapabilities 표)
+        for (int i = 0; i < SoundStyle.Count; i++) chipBox.Items.Add(SoundStyle.Name(i));
+        chipBox.DrawMode = DrawMode.OwnerDrawFixed;
+        chipBox.DrawItem += DrawStyleItem;
         chipBox.Font = ShellTheme.Ui;
-        chipBox.Width = 170;
+        chipBox.Width = 230;
         chipBox.Margin = new Padding(4, 10, 0, 0);
         sound.Controls.Add(chipBox);
         rawTone.Checked = settings().JukeboxRawTone;
         chipBox.SelectedIndex = StyleIndex();
-        tips.SetToolTip(chipBox, "소리 스타일: 곡을 어떤 소리로 낼지 하나만 고른다 (MIDI · ROL · IMS — 칩 기록 곡 · 모듈은 늘 원래 소리)\n"
-            + "원래 소리 = 곡이 만들어진 소리: ROL · IMS · SOP는 OPL, MIDI는 OPL FM (GM 뱅크) — MT-32용 MIDI (SysEx로 알아봄)는 MT-32 에뮬레이터 (ROM이 없으면 음색 번호를 GM에 맞춰 FM)\n"
-            + "Windows 신디사이저 = MIDI를 Windows MIDI 장치로 (MT-32 곡은 GM 번호로)\n"
+        tips.SetToolTip(chipBox, "소리 스타일: 곡을 어떤 소리로 낼지 하나만 고른다 (MIDI · ROL · IMS — 칩 기록 곡 · 모듈은 늘 Original Sound)\n지금 곡에 쓸 수 없는 칸은 회색 (Sound 메뉴와 같음)\n"
+            + "Original Sound = 곡이 만들어진 소리: ROL · IMS · SOP는 OPL, MIDI는 OPL FM (GM 뱅크) — MT-32용 MIDI (SysEx로 알아봄)는 MT-32 에뮬레이터 (ROM이 없으면 음색 번호를 GM에 맞춰 FM)\n"
+            + "Windows Synthesizer = MIDI를 Windows MIDI 장치로 (MT-32 곡은 GM 번호로)\n"
             + "Roland MT-32 = MIDI를 모두 MT-32 에뮬레이터로 (그 시절 MT-32에 꽂아 듣듯 — GM 곡은 악기가 달라짐, 설정의 MT-32 ROM 폴더)\n"
             + "아래는 GXSCC처럼 옛 게임기 칩 소리 (MT-32 곡은 음색 번호를 GM에 맞춤):\n8-bit PSG = PSG만: 사각파 6음 + PSG 드럼\n8-bit PSG + SCC = SCC+ 파형 15음 + PSG 드럼\nMSX FM-PAC = YM2413 내장 악기 15음 + 리듬 모드\nPC엔진 (HES) = HuC6280 파형 12음 + 톤 · 노이즈 드럼\nNES (패미컴) = 사각파 4 + 삼각파 2 (베이스) + 노이즈 드럼\n메가드라이브 = YM2612 FM 12음 + SN76489 드럼\n게임보이 = 사각파 4 + 파형 2 (베이스) + 노이즈 드럼\n슈퍼패미컴 = S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼\nROL · IMS는 BNK 악기 이름으로 GM 악기 갈래를 골라 엔벨로프 · 파형을 정한다 · 바꾸면 그 자리에서 새 소리로");
         chipBox.SelectedIndexChanged += delegate
         {
             if (syncingChip) return;
+            if (!SoundStyle.Supports(currentPath, chipBox.SelectedIndex))
+            {
+                // 회색 칸: 고르지 않고 설정 칸으로 되돌린다 (까닭은 로그 · 상태 줄)
+                AppLog.Info("Jukebox", SoundStyle.Name(chipBox.SelectedIndex) + ": " + AdlibComposer.Player.FileCapabilities.SoundNote(currentPath, SoundStyle.KindOf(chipBox.SelectedIndex)));
+                SyncSoundBoxes();
+                return;
+            }
             ApplyStyle(chipBox.SelectedIndex);
             SaveSettings();
             SyncSoundBoxes();
@@ -588,7 +595,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
     }
 
     /// <summary>곡 정보 상자의 단추로 표시 방식을 바꾸고 설정에 남긴다.</summary>
-    private void SetViewMode(JukeboxViewMode m)
+    public void SetViewMode(JukeboxViewMode m)
     {
         if (m == viewMode || hootLayout) return;
         ApplyViewMode(m);
@@ -1132,6 +1139,47 @@ internal sealed class JukeboxView : UserControl, IShellPage
         finally { syncingChip = false; }
     }
 
+    /// <summary>소리 상자 칸 그리기: 지금 곡에 쓸 수 없는 칸은 회색 (고르면 되돌린다).</summary>
+    private void DrawStyleItem(object sender, DrawItemEventArgs e)
+    {
+        e.DrawBackground();
+        if (e.Index < 0) return;
+        bool ok = SoundStyle.Supports(currentPath, e.Index);
+        bool selected = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
+        var color = !ok ? SystemColors.GrayText : selected ? SystemColors.HighlightText : chipBox.ForeColor;
+        TextRenderer.DrawText(e.Graphics, SoundStyle.Name(e.Index), e.Font, e.Bounds, color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+    }
+
+    /// <summary>소리 상자 칸을 지금 곡에 맞춰 다시 그린다 (곡이 바뀌면).</summary>
+    private string styleDrawnFor;
+
+    private void RefreshStyleBox()
+    {
+        if (string.Equals(styleDrawnFor, currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        styleDrawnFor = currentPath;
+        chipBox.Invalidate();
+    }
+
+    // ---------------------------------------------------------------- 메뉴 (MainForm: Sound · Playback · Display)
+
+    /// <summary>소리 스타일 칸 (<see cref="SoundStyle"/> 순서).</summary>
+    public int SoundStyleIndex { get { return StyleIndex(); } }
+
+    /// <summary>메뉴에서 소리 스타일 고르기 (소리 상자와 같다: 지금 곡에 쓸 수 없으면 무시).</summary>
+    public void SetSoundStyle(int i)
+    {
+        if (i < 0 || i >= chipBox.Items.Count) return;
+        chipBox.SelectedIndex = i;
+    }
+
+    public bool Mono { get { return channelBox.SelectedIndex == 1; } set { channelBox.SelectedIndex = value ? 1 : 0; } }
+    public bool RawTone { get { return rawTone.Checked; } set { rawTone.Checked = value; } }
+    public bool VintageSpeaker { get { return vintageSpeaker.Checked; } set { vintageSpeaker.Checked = value; } }
+    public bool Repeat { get { return repeat.Checked; } set { repeat.Checked = value; } }
+    public bool AutoNext { get { return autoNext.Checked; } set { autoNext.Checked = value; } }
+    public JukeboxViewMode ViewMode { get { return viewMode; } }
+    public bool IsPlaying { get { return state == PlayState.Playing; } }
+
     /// <summary>설정 → 소리 상자 칸. 옛 설정에 여럿이 켜져 있으면 8-bit → MT-32 → Windows 순으로 하나.</summary>
     private int StyleIndex() { return SoundStyle.Index(settings()); }
 
@@ -1440,7 +1488,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         if (state == PlayState.Playing) ws.Audio.Stop();
     }
 
-    private void TogglePlay()
+    public void TogglePlay()
     {
         switch (state)
         {
@@ -1465,7 +1513,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         Tick();
     }
 
-    private void StopPlay()
+    public void StopPlay()
     {
         if (!HasSong) return;
         StopEngine();
@@ -1500,7 +1548,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         SeekToTick(TickAt(Math.Max(0, now + delta)));
     }
 
-    private void PlayNeighbor(int dir)
+    public void PlayNeighbor(int dir)
     {
         var pl = playlist.Count > 0 ? playlist : CurrentListPaths();
         if (pl.Count == 0) return;
@@ -1580,6 +1628,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         playButton.Image = GlyphImages.Get(playing ? '' : '', 16, Color.White);
         display.State = state == PlayState.Playing ? "▶ 재생 중" : state == PlayState.Paused ? "❚❚ 일시정지" : state == PlayState.Stopped ? "■ 정지" : "";
         display.Invalidate();
+        RefreshStyleBox();   // 곡이 바뀌었으면 소리 상자 회색 칸도 다시
     }
 
     // ================================================================ 화면 갱신

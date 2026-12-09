@@ -7,7 +7,12 @@
     <AssemblyName>FMOPLTools</AssemblyName>
     <!-- 실행 파일 아이콘 (원본: _incoming/FMOPLTool.ico, 16~256 다중 크기로 변환) -->
     <ApplicationIcon>AdlibComposer.ico</ApplicationIcon>
+    <!-- Help 창의 제작일 (빌드한 날) -->
+    <BuildDate>$([System.DateTime]::Now.ToString("yyyy-MM-dd"))</BuildDate>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildDate" Value="$(BuildDate)" />
+  </ItemGroup>
   <ItemGroup>
     <!-- 창 아이콘 (dotnet 호스트로 실행해도 같은 아이콘이 보이도록 리소스로 포함) -->
     <EmbeddedResource Include="AdlibComposer.ico" LogicalName="AdlibComposer.App.AppIcon.ico" />

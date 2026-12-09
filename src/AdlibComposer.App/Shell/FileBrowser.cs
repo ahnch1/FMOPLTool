@@ -5,11 +5,15 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using AdlibComposer.Formats;
+using AdlibComposer.Player;
 
 namespace AdlibComposer.App.Shell;
 
 /// <summary>곡 파일 종류 (어느 페이지가 여는지 정할 때).</summary>
 internal enum MusicFileKind { None, Adlib, Tracker, Midi, Vgm, Audio }
+
+/// <summary>파일 목록 오른쪽 클릭 메뉴의 일.</summary>
+internal enum FileAction { Play, Composer, Note, Orgel, Tracker, Transcribe, OpenBank, ExtractDisk, ShowInExplorer }
 
 /// <summary>
 /// 왼쪽 공용 폴더 / 곡 목록 (모든 페이지가 같이 쓴다).
@@ -20,12 +24,6 @@ internal enum MusicFileKind { None, Adlib, Tracker, Midi, Vgm, Audio }
 [System.ComponentModel.DesignerCategory("Code")]
 internal sealed class FileBrowser : UserControl, ISongList
 {
-    private static readonly string[] AdlibExt = { ".rol", ".ims", ".sop", ".mus" };
-    private static readonly string[] TrackerExt = { ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3" };
-    private static readonly string[] MidiExt = MidiFiles.Extensions;   // .mid · .midi · .wrk · .xmi · .mdi
-    private static readonly string[] VgmExt = AdlibComposer.Audio.ChipSongs.Extensions.ToArray();
-    private static readonly string[] AudioExt = { ".mp3", ".wav", ".wma", ".m4a", ".aac", ".flac" };
-
     /// <summary>목록 한 줄: 위 폴더(..) · 폴더 · 곡 파일 · 파일 안 곡 (KSS · NSF · HES, Path = "파일::n").</summary>
     private sealed class Entry
     {
@@ -148,6 +146,7 @@ internal sealed class FileBrowser : UserControl, ISongList
             }
         };
         list.Resize += delegate { UpdatePager(); };
+        list.ContextMenuStrip = BuildContextMenu();
         tips.SetToolTip(list, "폴더 두 번 클릭: 들어가기 · 곡 두 번 클릭 / Enter: 지금 페이지에서 열기 (못 여는 형식이면 그 형식을 여는 페이지로)\n"
             + "곡이 여럿 든 파일(KSS · NSF · HES, ▸): 두 번 클릭 / → 로 곡 목록 펼치기, ← 로 접기 — 곡 줄을 두 번 클릭하면 그 곡 재생\n"
             + "ZIP: 두 번 클릭하면 폴더처럼 들어가 안의 곡(ROL · IMS · SOP · VGM …)과 가사 · 뱅크를 그대로 쓴다 (ROL · IMS · SOP · MIDI만 든 zip은 풀지 않고 바로 재생)\n"
@@ -195,6 +194,51 @@ internal sealed class FileBrowser : UserControl, ISongList
         ShowEmpty();
     }
 
+    // ---------------------------------------------------------------- 오른쪽 클릭 메뉴
+
+    /// <summary>오른쪽 클릭 메뉴에서 고른 일 (MainForm이 처리).</summary>
+    public event Action<string, FileAction> ActionRequested;
+
+    /// <summary>
+    /// 고른 파일로 할 수 있는 일 (영어 메뉴). 할 수 없는 일은 회색 + 까닭 툴팁 — 판정은 <see cref="FileCapabilities"/> 표 하나.
+    /// </summary>
+    private ContextMenuStrip BuildContextMenu()
+    {
+        var m = new ContextMenuStrip { ShowItemToolTips = true };
+        m.Opening += (s, e) =>
+        {
+            var entry = SelectedEntry;
+            if (entry == null || entry.IsUp || (entry.IsDir && !entry.IsZip)) { e.Cancel = true; return; }
+            m.Items.Clear();
+            string path = entry.Path;
+            var cat = FileCapabilities.CategoryOf(path);
+            m.Items.Add(Action(path, "Play in Jukebox", FileAction.Play, SongTarget.Jukebox));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Action(path, "Open in Composer", FileAction.Composer, SongTarget.Composer));
+            m.Items.Add(Action(path, "Open in Note", FileAction.Note, SongTarget.Note));
+            m.Items.Add(Action(path, "Open in Orgel Note", FileAction.Orgel, SongTarget.Orgel));
+            m.Items.Add(Action(path, "Open in Tracker", FileAction.Tracker, SongTarget.Tracker));
+            m.Items.Add(Action(path, "Open in Transcribe", FileAction.Transcribe, SongTarget.Transcribe));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Simple(path, "Open as Bank", FileAction.OpenBank, cat == FileCategory.Bank, "BNK · SND 뱅크 파일만 작업 뱅크로 엽니다."));
+            m.Items.Add(Simple(path, "Extract Disk Image", FileAction.ExtractDisk, cat == FileCategory.DiskImage, "D88 · FDI · HDM … 디스크 이미지만 꺼낼 수 있습니다."));
+            m.Items.Add(Simple(path, "Show in Explorer", FileAction.ShowInExplorer, true, null));
+        };
+        return m;
+    }
+
+    private ToolStripMenuItem Action(string path, string text, FileAction action, SongTarget target)
+    {
+        return Simple(path, text, action, FileCapabilities.CanSendTo(path, target), FileCapabilities.SendNote(path, target));
+    }
+
+    private ToolStripMenuItem Simple(string path, string text, FileAction action, bool enabled, string tip)
+    {
+        var it = new ToolStripMenuItem(text) { Enabled = enabled, ToolTipText = tip };
+        it.Click += delegate { ActionRequested?.Invoke(path, action); };
+        return it;
+    }
+
     private void SetupButton(Button b, string text, char glyph, int width, string tip)
     {
         b.Text = text;
@@ -216,12 +260,15 @@ internal sealed class FileBrowser : UserControl, ISongList
 
     public static MusicFileKind KindOf(string path)
     {
-        string ext = (Path.GetExtension(AdlibComposer.Audio.ChipSongs.FilePart(path)) ?? "").ToLowerInvariant();   // "파일::n" = 파일 안 곡
-        if (Array.IndexOf(AdlibExt, ext) >= 0) return MusicFileKind.Adlib;
-        if (Array.IndexOf(TrackerExt, ext) >= 0) return MusicFileKind.Tracker;
-        if (Array.IndexOf(MidiExt, ext) >= 0) return MusicFileKind.Midi;
-        if (Array.IndexOf(VgmExt, ext) >= 0) return MusicFileKind.Vgm;
-        if (Array.IndexOf(AudioExt, ext) >= 0) return MusicFileKind.Audio;
+        // 분류는 FileCapabilities 하나만 본다 ("파일::n" = 파일 안 곡)
+        switch (FileCapabilities.CategoryOf(path))
+        {
+            case FileCategory.EditableSong: return MusicFileKind.Adlib;
+            case FileCategory.TrackerModule: case FileCategory.ExtModule: return MusicFileKind.Tracker;
+            case FileCategory.Midi: return MusicFileKind.Midi;
+            case FileCategory.ChipSong: return MusicFileKind.Vgm;
+            case FileCategory.Audio: return MusicFileKind.Audio;
+        }
         return MusicFileKind.None;
     }
 
@@ -328,7 +375,7 @@ internal sealed class FileBrowser : UserControl, ISongList
 
     // ---------------------------------------------------------------- 폴더 오가기
 
-    private void BrowseFolder()
+    public void BrowseFolder()
     {
         using (var dlg = new FolderBrowserDialog { Description = "곡 폴더 (이 폴더와 아래 폴더를 왼쪽 목록에서 오간다)", UseDescriptionForTitle = true, ShowNewFolderButton = false })
         {

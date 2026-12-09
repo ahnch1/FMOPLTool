@@ -185,6 +185,9 @@ internal sealed class NoteView : UserControl, IShellPage, IPlaybackPage
         else canvas.Relayout();
     }
 
+    /// <summary>메뉴 Display (F8): 확대 · 축소 한 칸.</summary>
+    public void ZoomStep(int d) { SetZoom(zoomIndex + d); }
+
     private void SetZoom(int index)
     {
         zoomIndex = Math.Max(0, Math.Min(Zooms.Length - 1, index));
@@ -296,7 +299,7 @@ internal sealed class NoteView : UserControl, IShellPage, IPlaybackPage
         }
     }
 
-    private void ExportMusicXml()
+    public void ExportMusicXml()
     {
         if (score == null || score.Voices.Count == 0) { NothingToExport(); return; }
         string path = AskSave("MusicXML (*.musicxml)|*.musicxml|MusicXML (*.xml)|*.xml", "musicxml", "Export MusicXML");
@@ -309,7 +312,7 @@ internal sealed class NoteView : UserControl, IShellPage, IPlaybackPage
         catch (Exception ex) { Failed("MusicXML을 저장할 수 없습니다", ex); }
     }
 
-    private void ExportMidi()
+    public void ExportMidi()
     {
         if (score == null || score.Voices.Count == 0) { NothingToExport(); return; }
         string path = AskSave("Standard MIDI file (*.mid)|*.mid", "mid", "Export MIDI");
@@ -325,7 +328,7 @@ internal sealed class NoteView : UserControl, IShellPage, IPlaybackPage
         catch (Exception ex) { Failed("MIDI를 저장할 수 없습니다", ex); }
     }
 
-    private void ExportPng()
+    public void ExportPng()
     {
         if (canvas.Renderer == null || canvas.Renderer.IsEmpty) { NothingToExport(); return; }
         if (canvas.Height > 30000) { MessageBox.Show(FindForm(), "악보가 너무 길어 한 장의 그림으로 저장할 수 없습니다. 확대 비율을 줄이거나 인쇄(PDF 프린터)를 쓰세요.", "PNG"); return; }
@@ -354,7 +357,7 @@ internal sealed class NoteView : UserControl, IShellPage, IPlaybackPage
         catch (Exception ex) { Failed("PNG를 저장할 수 없습니다", ex); }
     }
 
-    private void PrintPreview()
+    public void PrintPreview()
     {
         if (score == null || score.Voices.Count == 0) { NothingToExport(); return; }
         var doc = new PrintDocument { DocumentName = score.Title ?? "score" };

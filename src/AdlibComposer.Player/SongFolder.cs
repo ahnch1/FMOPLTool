@@ -36,9 +36,8 @@ public sealed class FolderEntry
 /// </summary>
 public static class SongFolder
 {
-    /// <summary>Jukebox가 재생하는 확장자 (Windows Jukebox와 같다).</summary>
-    public static readonly string[] SongExtensions = new[] { ".rol", ".ims", ".mus", ".sop", ".s3m", ".stm", ".mod", ".nst", ".xm", ".it", ".mtm", ".669", ".ult", ".far", ".ptm", ".okt", ".amf", ".dbm", ".gdm", ".med", ".mmd0", ".mmd1", ".mmd2", ".mmd3", ".mid", ".midi", ".wrk", ".xmi", ".mdi" }
-        .Concat(ChipSongs.Extensions).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    /// <summary>Jukebox가 재생하는 확장자 (Windows Jukebox와 같다, <see cref="FileCapabilities.PlayableExtensions"/>).</summary>
+    public static readonly string[] SongExtensions = FileCapabilities.PlayableExtensions;
 
     public static bool IsSong(string path)
     {

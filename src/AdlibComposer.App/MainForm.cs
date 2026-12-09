@@ -19,7 +19,7 @@ namespace AdlibComposer.App;
 /// Composer와 Instrument Maker 페이지 안은 원본 화면 재현, 바깥 틀은 현대식.
 /// </summary>
 [System.ComponentModel.DesignerCategory("Code")]   // 코드로 만든 화면: 디자이너 대신 코드로 연다
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private readonly Workspace ws = new Workspace();
     private AppSettings settings = AppSettings.Load();
@@ -58,6 +58,8 @@ internal sealed class MainForm : Form
     private readonly PianoView pianoView;
     /// <summary>왼쪽 목록 자리: Jukebox · 나머지 페이지 = 공용 폴더 / 파일 목록, Hoot = hoot 목록.</summary>
     private readonly Panel leftHost = new Panel();
+    /// <summary>Jukebox 왼쪽 목록 위 탭 (v4.0): Files = 폴더 / 파일 목록 (AppPage.Jukebox), hoot (XML) = hoot 게임 목록 (AppPage.Hoot — 따로 페이지로 보이지 않는다).</summary>
+    private readonly ListTabs listTabs = new ListTabs(new[] { "Files", "hoot (XML)" }, new[] { "폴더 · 파일 목록에서 곡 고르기", "hoot 게임 목록 (제작사 → 장비 → 게임 → 곡)에서 고른 곡을 기계 흉내로 재생 — 목록 · 데이터 폴더 = Preferences → Hoot" });
     /// <summary>
     /// 마지막에 쓴 재생기 (Jukebox 또는 Hoot): Composer · Note · Orgel Note · Tracker가 이 재생기에 올린 곡을 불러온다.
     /// </summary>
@@ -112,6 +114,7 @@ internal sealed class MainForm : Form
         instrument = new InstrumentView(ws) { Dock = DockStyle.Fill, Visible = false };
         browser = new FileBrowser(ws, delegate { return settings; }) { Dock = DockStyle.Fill };
         browser.FileActivated += OpenFromBrowser;
+        browser.ActionRequested += OnFileAction;   // v4.0: 오른쪽 클릭 메뉴
         jukebox = new JukeboxView(ws, delegate { return settings; }, TryOpenAudio, browser) { Dock = DockStyle.Fill };
         jukebox.PreferencesRequested += ShowPreferences;
         player = jukebox;
@@ -144,6 +147,7 @@ internal sealed class MainForm : Form
         composer.HoverNoteChanged += delegate (int n) { statusMain.Text = n >= 0 ? "Note " + NoteHelper.Name(n) + " (" + n + ")" : ""; };
         composer.Roll.EditCursorChanged += UpdateStatus;
         instrument.InstrumentEdited += UpdateStatus;
+        instrument.BankBrowserRequested += OpenBankBrowser;   // v4.0: BANK 옆 단추
         instrument.ModeChanged += delegate { if (menu.Items.Count > 0) SyncMenus(); };
 
         timer.Interval = 30;
@@ -181,6 +185,9 @@ internal sealed class MainForm : Form
         leftHost.Width = 300;
         leftHost.Controls.Add(browser);
         leftHost.Controls.Add(hootBrowser);
+        listTabs.Dock = DockStyle.Top;   // 목록 위 (나중에 넣어 바깥 = 위)
+        listTabs.TabSelected += i => ShowPage(i == 1 ? AppPage.Hoot : AppPage.Jukebox);
+        leftHost.Controls.Add(listTabs);
 
         browserSplitter.Dock = DockStyle.Left;
         browserSplitter.Width = 4;
@@ -261,11 +268,36 @@ internal sealed class MainForm : Form
             ToolButton("새 곡", Glyphs.NewFile, "새 곡 (Ctrl+N)", delegate { NewSong(); ShowPage(AppPage.Composer); }),
             ToolButton("저장", Glyphs.Save, "곡 저장 (Ctrl+S)", delegate { SaveSong(false); }),
             new ToolStripSeparator(),
-            ToolButton("뱅크 브라우저", Glyphs.Library, "BNK 목록 · 악기 목록 · 불러오기 (Ctrl+B)", delegate { OpenBankBrowser(); }),
-            new ToolStripSeparator(),
         });
+        // v4.0: Instrument Maker = Composer 안의 화면. 설정 왼쪽 단추로 오가고, 그 옆에 지금 뱅크 · 악기 수
+        tbInstrument = ToolButton("Instrument", Glyphs.Instrument, "Instrument Maker로 전환 — FM 악기 편집 · 시음 (BNK / INS, Ctrl+3)", delegate { ShowPage(instrumentMode ? AppPage.Composer : AppPage.Instrument); });
+        tbInstrument.Alignment = ToolStripItemAlignment.Right;
+        tbBankInfo = new ToolStripLabel { Alignment = ToolStripItemAlignment.Right, ForeColor = ShellTheme.Muted, Font = new Font("Segoe UI", 8.5f), Margin = new Padding(8, 1, 2, 2), TextAlign = ContentAlignment.MiddleRight };
+        tbInstrument.Overflow = tbBankInfo.Overflow = ToolStripItemOverflow.Never;   // 창이 좁으면 재생 단추가 먼저 » 로
+        tbBankInfo.Click += delegate { OpenBankBrowser(); };
+        tbBankInfo.ToolTipText = "지금 뱅크 (누르면 뱅크 브라우저, Ctrl+B)";
         toolbar.Items.AddRange(composerTools.ToArray());
-        toolbar.Items.AddRange(new ToolStripItem[] { tbPlay, tbPlayCursor, tbStop, settingsButton });
+        // 오른쪽 정렬은 넣은 순서대로 오른쪽부터: 설정 · Instrument · 뱅크 정보
+        // Instrument Maker의 BANK 줄 (BANK · Bank Browser · 파일 · 악기 수 · Name)을 같은 줄 왼쪽에: 남은 폭을 채운다
+        instInfoHost = new ToolStripControlHost(instrument.InfoBar) { AutoSize = false, Margin = new Padding(0, 0, 8, 0), Overflow = ToolStripItemOverflow.Never };
+        toolbar.Items.Add(instInfoHost);
+        toolbar.Items.AddRange(new ToolStripItem[] { tbPlay, tbPlayCursor, tbStop, settingsButton, tbInstrument, tbBankInfo });
+        toolbar.SizeChanged += delegate { FitInstrumentBar(); };
+    }
+
+    private ToolStripButton tbInstrument;
+    private ToolStripLabel tbBankInfo;
+    private ToolStripControlHost instInfoHost;
+
+    /// <summary>Instrument Maker의 BANK 줄 폭 = 툴바 폭 − 오른쪽 단추들 (Composer · 설정).</summary>
+    private void FitInstrumentBar()
+    {
+        if (instInfoHost == null || !instInfoHost.Available) return;
+        int right = 0;
+        foreach (ToolStripItem it in toolbar.Items)
+            if (it.Available && it.Alignment == ToolStripItemAlignment.Right) right += it.Width + it.Margin.Horizontal;
+        int w = Math.Max(320, toolbar.DisplayRectangle.Width - right - instInfoHost.Margin.Horizontal - 12);
+        if (instInfoHost.Width != w || instInfoHost.Height != instrument.InfoBar.Height) instInfoHost.Size = new Size(w, instrument.InfoBar.Height);
     }
 
     /// <summary>
@@ -276,8 +308,18 @@ internal sealed class MainForm : Form
     {
         jukebox.ControlBar.Visible = page == AppPage.Jukebox;
         hootJukebox.ControlBar.Visible = page == AppPage.Hoot;
-        toolbar.Visible = composerMode || page == AppPage.Note || page == AppPage.Orgel || page == AppPage.Transcribe;
+        toolbar.Visible = composerMode || instrumentMode || page == AppPage.Note || page == AppPage.Orgel || page == AppPage.Transcribe;
         foreach (var it in composerTools) it.Available = composerMode;
+        // Composer · Instrument Maker: Instrument 전환 단추 + 뱅크 정보. Instrument Maker에서는 재생 단추를 숨기고 단추 = "Composer"로 돌아가기
+        tbInstrument.Available = composerMode || instrumentMode;
+        tbBankInfo.Available = composerMode;   // Instrument Maker는 BANK 줄이 같은 줄에 (뱅크 · 악기 수가 거기)
+        instInfoHost.Available = instrumentMode;
+        FitInstrumentBar();
+        tbInstrument.Checked = instrumentMode;
+        tbInstrument.Text = instrumentMode ? "Composer" : "Instrument";
+        tbInstrument.Image = GlyphImages.Get(instrumentMode ? Glyphs.Composer : Glyphs.Instrument, ToolIcon, Color.FromArgb(50, 54, 62));
+        tbInstrument.ToolTipText = instrumentMode ? "Composer로 돌아가기 (Ctrl+2)" : "Instrument Maker로 전환 — FM 악기 편집 · 시음 (BNK / INS, Ctrl+3)";
+        tbPlay.Available = tbPlayCursor.Available = tbStop.Available = !instrumentMode;
     }
 
     /// <summary>페이지 메뉴 / Ctrl+1~9: 페이지 바꾸기 (Ctrl+1 Jukebox, 2 Composer, 3 Instrument Maker, 4 Note … 9 Hoot).</summary>
@@ -291,7 +333,7 @@ internal sealed class MainForm : Form
         composer.ReleaseKeys();
 
         page = target;
-        navBar.Selected = target;
+        navBar.Selected = target == AppPage.Hoot ? AppPage.Jukebox : target == AppPage.Instrument ? AppPage.Composer : target;   // hoot 목록 = Jukebox의 탭, Instrument Maker = Composer 안 화면
         if (target == AppPage.Jukebox) player = jukebox;
         else if (target == AppPage.Hoot) player = hootJukebox;
         PullFromJukebox(target);
@@ -304,6 +346,10 @@ internal sealed class MainForm : Form
         hootBrowser.Visible = target == AppPage.Hoot;
         browser.Visible = target != AppPage.Hoot;
         if (target == AppPage.Hoot) hootBrowser.EnsureLoaded();
+        // 탭 (Files · hoot)은 Jukebox에서만. Piano는 왼쪽 목록 자리까지 건반 화면으로 덮는다
+        listTabs.Visible = target == AppPage.Jukebox || target == AppPage.Hoot;
+        listTabs.Selected = target == AppPage.Hoot ? 1 : 0;
+        leftHost.Visible = browserSplitter.Visible = target != AppPage.Piano;
         note.Visible = target == AppPage.Note;
         orgel.Visible = target == AppPage.Orgel;
         trackerView.Visible = target == AppPage.Tracker;
@@ -339,7 +385,9 @@ internal sealed class MainForm : Form
 
     private void UpdateHeader()
     {
+        if (page == AppPage.Hoot) { headerTitle.Text = "Jukebox  —  hoot (XML): 게임 목록 (제작사 → 장비 → 게임 → 곡)에서 고른 곡을 기계 흉내로 재생"; return; }
         string name = page == AppPage.Instrument ? "Instrument Maker" : page == AppPage.Orgel ? "Orgel Note" : page.ToString();
+        if (page == AppPage.Instrument) { headerTitle.Text = "Composer  ›  Instrument Maker  —  FM 악기 편집 · 시음 (BNK / INS)"; return; }
         headerTitle.Text = name + "  —  " + navBar.HintFor(page);
     }
 
@@ -557,12 +605,17 @@ internal sealed class MainForm : Form
     /// </summary>
     private void BuildMenu()
     {
-        // ---------------------------------------------------------------- F5 File
+        // ---------------------------------------------------------------- F5 File (v4.0: 곡 · 뱅크만 — 내보내기는 Export, 도구는 Tools)
         revertItem = Item("Revert", delegate { RevertSong(); });
+        recentMenu = new ToolStripMenuItem("Open Recent");
+        recentMenu.DropDownOpening += delegate { FillRecentMenu(); };
+        recentMenu.DropDownItems.Add(new ToolStripMenuItem("(empty)") { Enabled = false });
         fileMenu = new ToolStripMenuItem("File (F5)");
         fileMenu.DropDownItems.AddRange(new ToolStripItem[]
         {
             Item("New", delegate { NewSong(); }, Keys.Control | Keys.N),
+            Item("Open...", delegate { OpenFileDialogAny(); }, Keys.Control | Keys.O),
+            recentMenu,
             Item("Save", delegate { SaveSong(false); }, Keys.Control | Keys.S),
             Item("Save As...", delegate { SaveSong(true); }),
             revertItem,
@@ -574,10 +627,6 @@ internal sealed class MainForm : Form
             Item("Save Bank As...", delegate { SaveBank(true); }),
             Item("Import Instrument (.INS)...", delegate { ImportInstrument(); }),
             Item("Export Instrument (.INS)...", delegate { ExportInstrument(); }),
-            Item("Export Score (text)...", delegate { ExportScoreText(); }),
-            Item("Export VGM (chip log)...", delegate { ExportVgm(); }),
-            Item("Extract Disk Image (D88 / FDI / HDM)...", delegate { ExtractDiskImage(); }),
-            Item("Compare Hoot Game Lists...", delegate { new HootCompareForm(HootStartFolder()).Show(this); }),
             new ToolStripSeparator(),
             Item("Preferences...", delegate { ShowPreferences(); }, Keys.Control | Keys.Oemcomma),
             new ToolStripSeparator(),
@@ -734,22 +783,15 @@ internal sealed class MainForm : Form
         instOptionMenu.DropDownItems.Add(new ToolStripSeparator());
         instOptionMenu.DropDownItems.Add(Item("Master Volume...", delegate { PromptVolume(); }));
 
-        helpMenu = new ToolStripMenuItem("Help (F10)");
-        helpMenu.DropDownItems.Add(Item("About", delegate { About(); }));
+        // ---------------------------------------------------------------- v4.0: 페이지 F7 / F8 · Sound · Export · View · Tools · Help (MainForm.Menus.cs)
+        BuildPageMenus();
+        BuildSoundMenu();
+        BuildExportMenu();
+        BuildViewMenu();
+        BuildToolsMenu();
+        BuildHelpMenu();
 
-        helpMenu.DropDownItems.Insert(0, new ToolStripSeparator());
-        helpMenu.DropDownItems.Insert(0, Item("Transcribe", delegate { ShowPage(AppPage.Transcribe); }, Keys.None, "Ctrl+8"));
-        helpMenu.DropDownItems.Insert(0, Item("Organizer", delegate { ShowPage(AppPage.Organizer); }, Keys.None, "Ctrl+7"));
-        helpMenu.DropDownItems.Insert(0, Item("Tracker", delegate { ShowPage(AppPage.Tracker); }, Keys.None, "Ctrl+6"));
-        helpMenu.DropDownItems.Insert(0, Item("Orgel Note", delegate { ShowPage(AppPage.Orgel); }, Keys.None, "Ctrl+5"));
-        helpMenu.DropDownItems.Insert(0, Item("Note", delegate { ShowPage(AppPage.Note); }, Keys.None, "Ctrl+4"));
-        helpMenu.DropDownItems.Insert(0, Item("Instrument Maker", delegate { ShowPage(AppPage.Instrument); }, Keys.None, "Ctrl+3"));
-        helpMenu.DropDownItems.Insert(0, Item("Composer", delegate { ShowPage(AppPage.Composer); }, Keys.None, "Ctrl+2"));
-        helpMenu.DropDownItems.Insert(0, Item("Jukebox", delegate { ShowPage(AppPage.Jukebox); }, Keys.None, "Ctrl+1"));
-        helpMenu.DropDownItems.Insert(1, Item("Piano", delegate { ShowPage(AppPage.Piano); }, Keys.None, "Ctrl+0"));
-        helpMenu.DropDownItems.Insert(2, Item("Hoot", delegate { ShowPage(AppPage.Hoot); }, Keys.None, "Ctrl+9"));
-
-        menu.Items.AddRange(new ToolStripItem[] { fileMenu, editMenu, instOptionMenu, playMenu, displayMenu, optionsMenu, helpMenu });
+        menu.Items.AddRange(new ToolStripItem[] { fileMenu, editMenu, instOptionMenu, playMenu, displayMenu, optionsMenu, pagePlayMenu, pageDisplayMenu, soundMenu, exportMenu, viewMenu, toolsMenu, helpMenu });
         menu.MenuActivate += delegate { SyncMenus(); };
     }
 
@@ -887,6 +929,9 @@ internal sealed class MainForm : Form
         editMenu.Visible = playMenu.Visible = displayMenu.Visible = composerMode;
         optionsMenu.Visible = composerMode;
         instOptionMenu.Visible = instrumentMode;
+        // v4.0: Composer 밖 페이지의 F7 Playback · F8 Display (Jukebox · Hoot · Note · Orgel Note · Transcribe · Tracker)
+        pagePlayMenu.Visible = !composerMode && HasPagePlayMenu;
+        pageDisplayMenu.Visible = !composerMode && HasPageDisplayMenu;
         SyncPlayButtons();
         foreach (var it in previewItems) it.Checked = (int)it.Tag == instrument.PreviewVoice;
         additiveItem.Checked = instrument.Additive;
@@ -902,6 +947,7 @@ internal sealed class MainForm : Form
         string bankName = (string.IsNullOrEmpty(ws.Bank.FilePath) ? "(new bank)" : Path.GetFileName(ws.Bank.FilePath)) + (ws.BankDirty ? " *" : "");
         statusSong.Text = songName + "  " + s.BasicTempo + " BPM  " + (s.IsSop ? (s.IsMelodic ? "SOP 20" : "SOP rhythm 20") : s.IsMelodic ? "9 voices" : "rhythm 11");
         statusBank.Text = "Bank: " + bankName + " (" + ws.Bank.UsedCount + ")";
+        if (tbBankInfo != null) tbBankInfo.Text = bankName + "\n악기 " + ws.Bank.UsedCount + "개";   // 두 줄: 뱅크 파일 / 악기 수
         if (composerMode)
         {
             int c = composer.Roll.CursorTick;
@@ -915,7 +961,7 @@ internal sealed class MainForm : Form
         {
             Text = AppTitle + " - Instrument Maker - " + bankName + (instrument.Current != null ? " [" + instrument.Current.Name + "]" : "");
         }
-        else Text = AppTitle + " - " + (page == AppPage.Orgel ? "Orgel Note" : page.ToString());
+        else Text = AppTitle + " - " + (page == AppPage.Orgel ? "Orgel Note" : page == AppPage.Hoot ? "Jukebox (hoot)" : page.ToString());
         composer.RefreshLabels();
     }
 
@@ -939,17 +985,6 @@ internal sealed class MainForm : Form
         string v = Prompt.Show(this, "Master volume", "0 ~ 200 (%):", ((int)Math.Round(ws.Audio.MasterVolume * 100)).ToString());
         double d;
         if (v != null && double.TryParse(v, out d) && d >= 0 && d <= 200) ws.Audio.MasterVolume = d / 100.0;
-    }
-
-    private void About()
-    {
-        MessageBox.Show(this,
-            "AdLib Composer 0.1\n\n" +
-            "AdLib Visual Composer + Instrument Maker 재현 프로젝트.\n" +
-            "ROL / IMS / BNK / INS 읽기·쓰기, 내장 OPL2 에뮬레이터(근사)로 재생합니다.\n\n" +
-            "Space: 재생/정지   Home: 처음부터   Esc: 정지\n" +
-            "Instrument Maker: F1/F2 열 전환, Z S X D C V... 키로 시음, PageUp/PageDown 옥타브.",
-            "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     // ================================================================ 오디오 / 재생
@@ -1066,8 +1101,14 @@ internal sealed class MainForm : Form
             case Keys.F6:
                 if (composerMode) editMenu.ShowDropDown(); else if (instrumentMode) instOptionMenu.ShowDropDown();
                 return true;
-            case Keys.F7: if (composerMode) { playMenu.ShowDropDown(); return true; } break;
-            case Keys.F8: if (composerMode) { displayMenu.ShowDropDown(); return true; } break;
+            case Keys.F7:
+                if (composerMode) { playMenu.ShowDropDown(); return true; }
+                if (page != AppPage.Tracker && pagePlayMenu.Visible) { pagePlayMenu.ShowDropDown(); return true; }   // Tracker는 F5~F8이 원래 재생 키
+                break;
+            case Keys.F8:
+                if (composerMode) { displayMenu.ShowDropDown(); return true; }
+                if (page != AppPage.Tracker && pageDisplayMenu.Visible) { pageDisplayMenu.ShowDropDown(); return true; }
+                break;
             case Keys.F9: if (composerMode) { optionsMenu.ShowDropDown(); return true; } break;
             case Keys.F10: helpMenu.ShowDropDown(); return true;
             case Keys.F1: if (instrumentMode) { instrument.FocusColumn(true); return true; } break;
@@ -1082,7 +1123,7 @@ internal sealed class MainForm : Form
             case Keys.Control | Keys.D6: ShowPage(AppPage.Tracker); return true;
             case Keys.Control | Keys.D7: ShowPage(AppPage.Organizer); return true;
             case Keys.Control | Keys.D8: ShowPage(AppPage.Transcribe); return true;
-            case Keys.Control | Keys.D9: ShowPage(AppPage.Hoot); return true;
+            case Keys.Control | Keys.D9: ShowPage(AppPage.Hoot); return true;   // Jukebox의 hoot (XML) 탭
             case Keys.Control | Keys.D0: ShowPage(AppPage.Piano); return true;
             case Keys.Space: if (composerMode && !text) { TogglePlay(); return true; } break;
             case Keys.Shift | Keys.Space:
@@ -1177,6 +1218,7 @@ internal sealed class MainForm : Form
     {
         if (string.IsNullOrEmpty(path) || !ZipPath.FileExists(ChipSongs.FilePart(path))) return;   // "파일::n" = 파일 안 n번 곡
         var kind = FileBrowser.KindOf(path);
+        AddRecent(path);   // File → Open Recent
         if (kind == MusicFileKind.Audio)
         {
             ShowPage(AppPage.Transcribe);
@@ -1198,11 +1240,15 @@ internal sealed class MainForm : Form
         if (single) jukebox.PlayFiles(new List<string> { path }); else jukebox.Play(path);
     }
 
-    /// <summary>이 페이지가 Jukebox의 이 종류 곡을 불러오는가: ROL · IMS · SOP → Composer · Note · Orgel Note, 트래커 곡 → Tracker.</summary>
+    /// <summary>
+    /// 이 페이지가 Jukebox의 이 곡을 불러오는가: ROL · IMS · MUS · SOP · 칩 곡 → Composer · Note · Orgel Note, S3M · STM · MOD · NST → Tracker.
+    /// v4.0: 판정은 <see cref="AdlibComposer.Player.FileCapabilities.CanSendTo"/> 하나 (메뉴 · 오른쪽 클릭 메뉴와 같다 — hoot MIDI 항목 · XM · IT는 재생만).
+    /// </summary>
     private static bool PullsFromJukebox(AppPage target, MusicFileKind kind, string path)
     {
-        if (kind == MusicFileKind.Adlib || kind == MusicFileKind.Vgm) return target == AppPage.Composer || target == AppPage.Note || target == AppPage.Orgel;
-        return kind == MusicFileKind.Tracker && target == AppPage.Tracker && !ExtModule.IsExtModule(path);   // XM · IT는 재생만 (Tracker 편집기는 S3M 모델)
+        if (target == AppPage.Jukebox || target == AppPage.Transcribe) return false;
+        var t = TargetOf(target);
+        return t.HasValue && path != null && AdlibComposer.Player.FileCapabilities.CanSendTo(path, t.Value);
     }
 
     /// <summary>마지막으로 불러온 Jukebox 곡 (작업 곡 / 트래커 곡): 같은 곡을 페이지를 오갈 때마다 다시 읽지 않도록.</summary>
@@ -1384,31 +1430,37 @@ internal sealed class MainForm : Form
     /// PC-88 · PC-98 디스크 이미지의 파일을 이미지 옆 폴더 ("이름_files")에 꺼내고 왼쪽 목록에서 그 폴더를 연다.
     /// FAT12 (PC-98 MS-DOS) · N88-BASIC (PC-88 2D)을 읽는다.
     /// </summary>
-    private void ExtractDiskImage()
+    /// <param name="path">꺼낼 이미지 (null = 파일 대화상자로 고른다: Tools 메뉴).</param>
+    private void ExtractDiskImage(string path)
     {
-        string filter = "Disk image (" + string.Join(";", DiskImage.Extensions.Select(e => "*" + e)) + ")|" + string.Join(";", DiskImage.Extensions.Select(e => "*" + e)) + "|All files (*.*)|*.*";
-        using (var dlg = new OpenFileDialog { Filter = filter, Title = "Extract disk image", InitialDirectory = StartDir(null) })
+        if (path == null)
         {
-            if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            try
+            string filter = "Disk image (" + string.Join(";", DiskImage.Extensions.Select(e => "*" + e)) + ")|" + string.Join(";", DiskImage.Extensions.Select(e => "*" + e)) + "|All files (*.*)|*.*";
+            using (var dlg = new OpenFileDialog { Filter = filter, Title = "Extract disk image", InitialDirectory = StartDir(null) })
             {
-                Cursor = Cursors.WaitCursor;
-                var img = DiskImage.Load(dlg.FileName);
-                string folder = Path.Combine(Path.GetDirectoryName(dlg.FileName), Path.GetFileNameWithoutExtension(dlg.FileName) + "_files");
-                var files = img.ExtractAll(folder, out string fs);
-                if (fs.Length == 0)
-                {
-                    AppLog.Warn("디스크", "파일 시스템을 알 수 없습니다: " + Path.GetFileName(dlg.FileName),
-                        img.Format + " " + img.Media + ", " + img.Cylinders + "×" + img.Heads + "×" + img.SectorsPerTrack + " × " + img.SectorSize + "바이트 · 읽는 것: FAT12 (PC-98 MS-DOS), N88-BASIC (PC-88 2D)");
-                    return;
-                }
-                AppLog.Info("디스크", "꺼내기: " + Path.GetFileName(dlg.FileName) + " (" + img.Format + " " + img.Media + ", " + fs + ") → " + folder + " · 파일 " + files.Count + "개",
-                    string.Join(Environment.NewLine, files.Select(f => f.Substring(folder.Length + 1))));
-                browser.OpenFolder(folder);
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                path = dlg.FileName;
             }
-            catch (Exception ex) { Fail("디스크 이미지를 읽을 수 없습니다.", ex); }
-            finally { Cursor = Cursors.Default; }
         }
+        try
+        {
+            Cursor = Cursors.WaitCursor;
+            var img = DiskImage.Load(path);
+            string folder = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "_files");
+            var files = img.ExtractAll(folder, out string fs);
+            if (fs.Length == 0)
+            {
+                AppLog.Warn("디스크", "파일 시스템을 알 수 없습니다: " + Path.GetFileName(path),
+                    img.Format + " " + img.Media + ", " + img.Cylinders + "×" + img.Heads + "×" + img.SectorsPerTrack + " × " + img.SectorSize + "바이트 · 읽는 것: FAT12 (PC-98 MS-DOS), N88-BASIC (PC-88 2D)");
+                return;
+            }
+            AppLog.Info("디스크", "꺼내기: " + Path.GetFileName(path) + " (" + img.Format + " " + img.Media + ", " + fs + ") → " + folder + " · 파일 " + files.Count + "개",
+                string.Join(Environment.NewLine, files.Select(f => f.Substring(folder.Length + 1))));
+            if (page == AppPage.Hoot) ShowPage(AppPage.Jukebox);
+            browser.OpenFolder(folder);
+        }
+        catch (Exception ex) { Fail("디스크 이미지를 읽을 수 없습니다.", ex); }
+        finally { Cursor = Cursors.Default; }
     }
 
     /// <summary>작업 곡을 VGM으로: ROL · IMS = OPL2, SOP = OPL3 레지스터 기록 (다른 VGM 플레이어에서 재생).</summary>

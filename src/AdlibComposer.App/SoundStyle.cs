@@ -14,6 +14,29 @@ internal static class SoundStyle
     public const int Original = 0, Windows = 1, Mt32 = 2, Chip0 = 3;
     public static readonly ChipSound[] Chips = AdlibComposer.Player.JukeboxSession.ChipStyles;
 
+    /// <summary>칸 이름 (영어, v4.0: 소리 상자 · Sound 메뉴 공용).</summary>
+    public static string Name(int i)
+    {
+        if (i == Original) return "Original Sound";
+        if (i == Windows) return "Windows Synthesizer";
+        if (i == Mt32) return "Roland MT-32";
+        int c = i - Chip0;
+        return c >= 0 && c < Chips.Length ? ChipMidiSynth.EnglishLabel(Chips[c]) : "";
+    }
+
+    /// <summary>칸 개수 (원래 소리 · Windows · MT-32 + 8-bit).</summary>
+    public static int Count { get { return Chip0 + Chips.Length; } }
+
+    /// <summary>칸 → 소리 갈래 (<see cref="AdlibComposer.Player.FileCapabilities.SupportsSound"/>).</summary>
+    public static AdlibComposer.Player.SoundKind KindOf(int i)
+    {
+        return i == Windows ? AdlibComposer.Player.SoundKind.Windows : i == Mt32 ? AdlibComposer.Player.SoundKind.Mt32
+            : i >= Chip0 ? AdlibComposer.Player.SoundKind.Chip : AdlibComposer.Player.SoundKind.Original;
+    }
+
+    /// <summary>이 곡에 이 칸을 쓸 수 있는가 (곡이 없으면 모두).</summary>
+    public static bool Supports(string songPath, int i) { return AdlibComposer.Player.FileCapabilities.SupportsSound(songPath, KindOf(i)); }
+
     /// <summary>설정 → 칸. 옛 설정에 여럿 켜져 있으면 8-bit → MT-32 → Windows 순으로 하나.</summary>
     public static int Index(AppSettings s)
     {

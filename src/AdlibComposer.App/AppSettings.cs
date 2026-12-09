@@ -39,6 +39,8 @@ internal sealed class AppSettings
     public List<string> HootXmlFolders { get; set; } = new List<string>();
     /// <summary>hoot 데이터 폴더: 아카이브 zip을 이 폴더와 아래 폴더 모두에서 찾는다 (hoot.ini가 있는 hoot 폴더). 비면 목록 폴더의 위 폴더.</summary>
     public string HootDataFolder { get; set; } = "";
+    /// <summary>File → Open Recent: 최근에 연 곡 · 뱅크 (절대 경로, 맨 앞 = 가장 최근, | 로 나눠 저장).</summary>
+    public List<string> RecentFiles { get; set; } = new List<string>();
     /// <summary>Organizer 우선 폴더: 같은 곡이면 이 폴더(하위 폴더 포함)의 파일을 가장 먼저 남긴다. 저장 값(상대/절대), 비면 없음.</summary>
     public string OrganizerPreferredFolder { get; set; } = "";
     /// <summary>MIDI를 Windows 신디사이저로 (false = OPL FM).</summary>
@@ -146,6 +148,7 @@ internal sealed class AppSettings
                         case "hootfolder": s.HootFolder = value; break;
                         case "hootxmlfolders": s.HootXmlFolders = new List<string>(value.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); break;
                         case "hootdatafolder": s.HootDataFolder = value; break;
+                        case "recentfiles": s.RecentFiles = new List<string>(value.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); break;
                         case "organizerpreferredfolder": s.OrganizerPreferredFolder = value; break;
                         case "midisynth":
                             s.MidiWindowsSynth = value.Equals("windows", StringComparison.OrdinalIgnoreCase);
@@ -207,6 +210,8 @@ internal sealed class AppSettings
         sb.AppendLine("HootXmlFolders=" + string.Join("|", HootXmlFolders ?? new List<string>()));
         sb.AppendLine("HootFolder=" + HootFolder);
         sb.AppendLine("HootDataFolder=" + HootDataFolder);
+        sb.AppendLine("; RecentFiles = File > Open Recent (separated by |, newest first)");
+        sb.AppendLine("RecentFiles=" + string.Join("|", RecentFiles ?? new List<string>()));
         sb.AppendLine("BankFolder=" + BankFolder);
         sb.AppendLine("DefaultBank=" + DefaultBank);
         sb.AppendLine("LoadDefaultBank=" + (LoadDefaultBank ? "true" : "false"));
@@ -250,6 +255,7 @@ internal sealed class AppSettings
         var c = (AppSettings)MemberwiseClone();
         c.VoiceColors = (System.Drawing.Color[])(VoiceColors ?? Shell.VoiceColors.Defaults).Clone();
         c.HootXmlFolders = new List<string>(HootXmlFolders ?? new List<string>());
+        c.RecentFiles = new List<string>(RecentFiles ?? new List<string>());
         return c;
     }
 

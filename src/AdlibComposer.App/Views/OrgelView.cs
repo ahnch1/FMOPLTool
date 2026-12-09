@@ -237,6 +237,9 @@ internal sealed class OrgelView : UserControl, IShellPage, IPlaybackPage
         voicePanel.Extra.Checked = includeDrums;
     }
 
+    /// <summary>메뉴 Display (F8): 반음 올리기 · 내리기.</summary>
+    public void TransposeStep(int d) { SetTranspose(transpose + d); }
+
     private void SetTranspose(int t)
     {
         transpose = Math.Max(-48, Math.Min(48, t));
@@ -244,12 +247,15 @@ internal sealed class OrgelView : UserControl, IShellPage, IPlaybackPage
         Rebuild();
     }
 
-    private void AutoTranspose()
+    public void AutoTranspose()
     {
         transposeSet = false;
         Rebuild();
         AppLog.Info("오르골", "자동 조옮김: " + Signed(transpose) + " 반음");
     }
+
+    /// <summary>메뉴 Display (F8): 확대 · 축소 한 칸.</summary>
+    public void ZoomStep(int d) { SetZoom(zoomIndex + d); }
 
     private void SetZoom(int index)
     {
@@ -386,7 +392,7 @@ internal sealed class OrgelView : UserControl, IShellPage, IPlaybackPage
         }
     }
 
-    private void ExportPng()
+    public void ExportPng()
     {
         if (strip == null || strip.Punches.Count == 0) { Nothing(); return; }
         var r = new OrgelRenderer { RowPitch = 14f, GridWidth = 56f, GridTicks = GridTicks, LabelWidth = 64f };
@@ -415,7 +421,7 @@ internal sealed class OrgelView : UserControl, IShellPage, IPlaybackPage
     }
 
     /// <summary>실제 크기 인쇄: 줄 간격 2mm · 격자 8mm로, 가로(A4 등) 용지에 띠를 여러 줄로 잘라 싣는다. 이어 붙일 곳에 구간 번호.</summary>
-    private void PrintPreview()
+    public void PrintPreview()
     {
         if (strip == null || strip.Punches.Count == 0) { Nothing(); return; }
         var doc = BuildPrintDocument();

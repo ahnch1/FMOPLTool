@@ -49,9 +49,7 @@ internal sealed class NavBar : Control
         // 순서 = 흐름: 곡을 듣고(Jukebox) → 고치고(Composer) → 악보로(Note)
         Add("PLAY", AppPage.Jukebox, "Jukebox", "첫 페이지 · 왼쪽 목록에서 고르거나 끌어다 놓은 곡 재생 (ROL · IMS · SOP · S3M · STM · MOD · XM · IT · MID · WRK · VGM · KSS · NSF · HES …) · 가사 · 채널 믹서", Glyphs.Jukebox);
         Add("PLAY", AppPage.Piano, "Piano", "건반 연주: GM · MT-32 악기 또는 작업 BNK 악기, 드럼 (채널 10) — 컴퓨터 키 Z S X D C V G B H N J M · [ ] 옥타브, 가운데 = 친 음 악보", Glyphs.Piano);
-        Add("PLAY", AppPage.Hoot, "Hoot", "hoot 게임 목록 (제작사 → 장비 → 게임 → 곡)에서 고른 곡을 기계 흉내로 재생 — 화면 · 재생 막대는 Jukebox와 같다 (목록 · 데이터 폴더 = Preferences → Hoot)", Glyphs.Hoot);
         Add("CREATE", AppPage.Composer, "Composer", "건반 악보 작곡 · 재생 (ROL / IMS / SOP) — Jukebox의 곡을 불러옴", Glyphs.Composer);
-        Add("CREATE", AppPage.Instrument, "Instrument Maker", "FM 악기 편집 · 시음 (BNK / INS)", Glyphs.Instrument);
         Add("CREATE", AppPage.Tracker, "Tracker", "트래커 곡 만들기 (S3M / STM / MOD / NST) — Jukebox의 곡을 불러옴", Glyphs.Tracker);
         Add("SCORE", AppPage.Note, "Note", "오선 악보 보기 · MusicXML / MIDI / PNG · 인쇄 — Jukebox의 곡을 불러옴", Glyphs.Note);
         Add("SCORE", AppPage.Orgel, "Orgel Note", "30음 오르골 띠 구멍 위치 · 시험 연주 · 실제 크기 인쇄 — Jukebox의 곡을 불러옴", Glyphs.Orgel);

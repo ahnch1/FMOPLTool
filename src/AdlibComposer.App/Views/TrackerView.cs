@@ -218,6 +218,12 @@ internal sealed class TrackerView : UserControl, IShellPage
         return module.Kind == TrackerKind.Stm ? 2 : 1;
     }
 
+    /// <summary>메뉴 Export → Tracker Module: 다른 이름으로 저장 (S3M · STM · MOD · NST).</summary>
+    public bool SaveAs() { return Save(true); }
+
+    /// <summary>메뉴 Export → Sample WAV: 지금 악기 샘플을 WAV로.</summary>
+    public void ExportSampleWav() { ExportWav(); }
+
     private bool Save(bool saveAs)
     {
         CommitOrderEdits();
@@ -330,6 +336,10 @@ internal sealed class TrackerView : UserControl, IShellPage
 
     // ================================================================ 재생
 
+    /// <summary>메뉴 Playback (F7): 곡 처음부터 · 지금 패턴.</summary>
+    public void PlayFromStart() { PlaySong(0, 0); }
+    public void PlayCurrentPattern() { PlayPattern(); }
+
     private void PlaySong(int fromOrder, int fromRow)
     {
         CommitOrderEdits();
@@ -358,7 +368,7 @@ internal sealed class TrackerView : UserControl, IShellPage
 
     private void StartTimer() { playing = true; timer.Start(); }
 
-    private void StopPlay()
+    public void StopPlay()
     {
         if (playing || jamChannel >= 0) ws.Audio.Stop();
         playing = false;

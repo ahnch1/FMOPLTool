@@ -234,7 +234,7 @@ Show in Explorer
 1. ~~새 맨 위 메뉴 이름~~ → **결정 (2026-12-09): 영어.** 새 메뉴 · 하위 항목 · 오른쪽 클릭 메뉴 · Open 필터 이름을 모두 영어로 합니다 (원본 메뉴와 같은 방식). 툴팁 · 상태 줄 · 로그는 지금처럼 한국어로 둡니다.
 2. **Help의 페이지 항목**: View로 옮긴 뒤 Help에서 바로 지울지, 한 버전 동안 둘 다 둘지 정해야 합니다.
 3. **회색 대신 숨기기**: 문맥 메뉴(오른쪽 클릭)만 숨기기로 할지 정해야 합니다. 이 계획은 모두 회색으로 두는 쪽입니다.
-4. **MIDI → Composer/Note 가져오기**: 기능이 없어 회색으로 두었습니다. 기능을 새로 만들지는 이 메뉴 정리와 별도 작업으로 결정해야 합니다.
+4. ~~MIDI → Composer/Note 가져오기~~ → **v4.0.1에서 만듦** (`MidiToSong`, 6.3절).
 
 ---
 
@@ -247,7 +247,7 @@ Show in Explorer
 | 1. 메뉴 이름 | 영어. Jukebox 소리 상자의 "원래 소리" · "Windows 신디사이저"도 **Original Sound** · **Windows Synthesizer**로 바꿨습니다 |
 | 2. Help의 페이지 항목 | **View로 옮기고 Help에서 지웠습니다.** Help = Menu Guide · Supported File Types · About. 세 항목 모두 같은 창 (위: 아이콘 · 이름 · 버전 · 제작일, 아래: 스크롤 글) |
 | 3. 회색 / 숨기기 | 모두 **회색 + 까닭 툴팁** (오른쪽 클릭 메뉴 포함). Jukebox 소리 상자도 지금 곡에 쓸 수 없는 스타일을 회색으로 그리고, 골라도 적용하지 않고 되돌립니다 |
-| 4. MIDI → Composer/Note | 회색 그대로 (별도 작업) |
+| 4. MIDI → Composer/Note | v4.0.1: 노트로 바꿔 가져옴 (6.3절) |
 
 계획과 다른 점:
 
@@ -273,3 +273,12 @@ Show in Explorer
 - 뱅크 브라우저 단추는 Composer 툴바에서 빼고 Instrument Maker 위 **BANK** 옆으로 옮겼습니다 (File → Instrument Bank File · Ctrl+B는 그대로).
 - View 메뉴: Composer 아래 `└ Instrument Maker` (Ctrl+3).
 - Instrument Maker의 BANK 줄 (BANK · Bank Browser · 파일 · 경로 · 악기 수 · Name)은 화면 안이 아니라 **툴바 줄 왼쪽**에 놓여 Composer · 설정 단추와 한 줄입니다 (`InstrumentView.InfoBar`를 툴바에 끼움, 남은 폭을 채움). 이 줄에 뱅크 · 악기 수가 있으므로 Instrument Maker에서는 두 줄 뱅크 정보 칸을 숨깁니다.
+
+### 6.3 MIDI → Composer · Note · Orgel Note (v4.0.1)
+
+- `Formats/MidiToSong.cs`: MIDI (.mid · .wrk · .xmi · .mdi) → 작업 곡. 박당 48틱, 템포 지도 → 템포 이벤트 (기본 = 처음 템포).
+- 화음은 채널마다 줄(lane)로 나눠 보이스 하나씩 (같은 틱은 높은 음이 앞). 멜로디 줄 ≤ 9 → ROL 멜로딕, 넘으면 SOP 20. 드럼 채널이 있으면 리듬 모드 (ROL 멜로디 6 / SOP 15 + BD · SD · TOM · CY · HH). 그래도 넘치면 노트가 많은 줄부터 남김.
+- 악기 = `GmBank.FromBank(작업 뱅크)`의 GM 번호별 이름 (뱅크는 바꾸지 않음), 세기 × CC7 × CC11 → 보이스 볼륨, 피치 벤드 (RPN 0 범위) → 피치 이벤트 (넘으면 곡 벤드 범위를 넓힘), 서스테인 → 노트 길이, CC10 → SOP 팬.
+- 제목 = 파일 이름. 빠진 음은 로그 경고 · 상태 줄에.
+- 같이 고침: `MidiSong.Finish` 템포 지도가 느린 템포 × 긴 구간에서 int로 넘쳐 Jukebox 길이 · 위치가 틀리던 것 (예: 바흐 토카타 2:43 → 실제 7:30).
+- 자체 시험 `--test midi2song`.

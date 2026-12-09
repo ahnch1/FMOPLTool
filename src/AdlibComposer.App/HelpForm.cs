@@ -193,7 +193,7 @@ internal sealed class HelpForm : Form
         sb.AppendLine("------------------------------------------------------------------");
         sb.AppendLine("                 Sound            Composer/Note/Orgel   Tracker");
         sb.AppendLine("Editable Songs   Original, 8-bit  열기 (SOP = Original)  -");
-        sb.AppendLine("MIDI             모두             -                      -");
+        sb.AppendLine("MIDI             모두             노트로 바꿔 가져옴       -");
         sb.AppendLine("Tracker Modules  Original         -                      S3M STM MOD NST");
         sb.AppendLine("Chip / OPL /     Original         노트로 바꿔 가져옴       -");
         sb.AppendLine("Drivers / hoot                    (hoot MIDI 항목 제외)");

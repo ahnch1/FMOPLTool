@@ -219,7 +219,7 @@ public static class FileCapabilities
             case SongTarget.Composer:
             case SongTarget.Note:
             case SongTarget.Orgel:
-                return c == FileCategory.EditableSong || (c == FileCategory.ChipSong && !IsHootMidi(path));
+                return c == FileCategory.EditableSong || c == FileCategory.Midi || (c == FileCategory.ChipSong && !IsHootMidi(path));   // MIDI: 노트로 바꿔 가져옴 (v4.0.1)
             case SongTarget.Tracker:
                 return c == FileCategory.TrackerModule;
             case SongTarget.Transcribe:
@@ -233,8 +233,14 @@ public static class FileCapabilities
     {
         var c = CategoryOf(path);
         if (CanSendTo(path, target))
-            return c == FileCategory.ChipSong && target != SongTarget.Jukebox ? "칩 곡을 노트로 바꿔 가져옵니다 (120 BPM 고정, 음색 · 세기는 옮기지 않음)." : null;
-        if (c == FileCategory.Midi || PlaysAsMidi(path)) return "MIDI 곡은 아직 " + target + "로 가져올 수 없습니다 (재생만).";
+        {
+            if (target == SongTarget.Jukebox) return null;
+            if (c == FileCategory.ChipSong) return "칩 곡을 노트로 바꿔 가져옵니다 (120 BPM 고정, 음색 · 세기는 옮기지 않음).";
+            if (c == FileCategory.Midi) return "MIDI를 노트로 바꿔 가져옵니다 (화음은 보이스로 나눔, 9보이스 넘으면 SOP 20, 드럼 = 리듬 5종, 넘치는 음 · 효과 · SysEx는 버림).";
+            return null;
+        }
+        if (c == FileCategory.Midi) return "MIDI는 " + target + "로 보낼 수 없습니다 (Composer · Note · Orgel Note로 가져올 수 있음).";
+        if (PlaysAsMidi(path)) return "MIDI로 재생하는 hoot 항목은 " + target + "로 가져올 수 없습니다 (재생만).";
         if (c == FileCategory.ExtModule) return "XM · IT 등은 재생만 됩니다 (Tracker 편집기는 S3M · STM · MOD · NST).";
         if (c == FileCategory.None) return "지원하지 않는 파일입니다.";
         return CategoryName(c) + "는 " + target + "로 보낼 수 없습니다.";

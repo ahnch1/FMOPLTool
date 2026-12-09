@@ -121,7 +121,7 @@ public sealed class MidiSong
         tempoValues = values.ToArray();
         tempoSeconds = new double[tempoTicks.Length];
         for (int k = 1; k < tempoTicks.Length; k++)
-            tempoSeconds[k] = tempoSeconds[k - 1] + (tempoTicks[k] - tempoTicks[k - 1]) * tempoValues[k - 1] / 1e6 / Division;
+            tempoSeconds[k] = tempoSeconds[k - 1] + (double)(tempoTicks[k] - tempoTicks[k - 1]) * tempoValues[k - 1] / 1e6 / Division;   // double: 느린 템포 × 긴 구간이면 int가 넘친다
     }
 
     private static int Order(MidiEvent e) { return e.IsNoteOff ? 0 : e.IsNoteOn ? 2 : 1; }

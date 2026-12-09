@@ -1274,6 +1274,7 @@ internal sealed partial class MainForm : Form
         if (SamePath(path, pulledSong)) return;
         pulledSong = path;
         if (kind == MusicFileKind.Vgm) { PullChipSong(path); return; }
+        if (kind == MusicFileKind.Midi) { PullMidiSong(path); return; }   // v4.0.1: MIDI → 노트
         if (SamePath(path, ws.Song.FilePath)) return;
         OpenSongPath(path);
     }
@@ -1321,6 +1322,44 @@ internal sealed partial class MainForm : Form
             + " · " + r.Seconds.ToString("0") + "초까지 · 120 BPM 고정 · 음색 · 세기는 옮기지 않음 · " + sw.ElapsedMilliseconds + "ms";
         AppLog.Info("곡", "Jukebox 칩 곡 → 노트: " + Path.GetFileName(path) + " — " + (r.Song.IsSop ? "SOP " : "멜로딕 ") + r.Used.Count + "보이스, 노트 " + r.Notes + "개", detail);
         statusMain.Text = "칩 곡을 노트로 바꿨습니다 (" + r.Used.Count + "보이스, 노트 " + r.Notes + "개) — 저장하면 ROL / SOP";
+    }
+
+    /// <summary>
+    /// Jukebox의 MIDI 곡 (.mid · .wrk · .xmi · .mdi)을 노트로 바꿔 새 작업 곡으로 (v4.0.1, 저장 안 한 새 곡, 저장 = ROL / SOP).
+    /// 화음은 보이스로 나누고 (9보이스 넘으면 SOP 20), 드럼 채널은 리듬 모드 BD · SD · TOM · CY · HH, 악기 = 작업 뱅크에서 GM 이름이 비슷한 것.
+    /// </summary>
+    private void PullMidiSong(string path)
+    {
+        if (!ConfirmDiscardSong()) return;
+        MidiToSong.Result r;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            var m = MidiFiles.Load(path);
+            var gm = GmBank.FromBank(ws.Bank);   // GM 번호 → 작업 뱅크 악기 이름 (곡을 열어도 뱅크는 바꾸지 않는다)
+            r = MidiToSong.Convert(m, Workspace.CreateEmptySong, p => gm.Melodic[p & 127]?.Name, Workspace.DefaultInstrumentFor);
+        }
+        catch (Exception ex) { Fail("MIDI 곡을 노트로 바꿀 수 없습니다.", ex); return; }
+        // 제목 = 파일 이름 (MIDI 안 제목은 첫 트랙 이름인 경우가 많다: "Bass" 등), XMI 둘째 곡부터 " #n"
+        string title = Path.GetFileNameWithoutExtension(MidiFiles.FilePart(path, out int seq)) + (seq > 0 ? " #" + (seq + 1) : "");
+        foreach (char c in Path.GetInvalidFileNameChars()) title = title.Replace(c, '_');   // 저장할 때 파일 이름 기본값
+        r.Song.Title = title.Trim();
+        r.Song.FilePath = null;
+        StopPlayback();
+        ws.ReplaceSong(r.Song);
+        ws.SongDirty = false;   // 고치기 전에는 다른 곡으로 바꿀 때 묻지 않는다 (Jukebox 곡에서 언제든 다시 바꿀 수 있음)
+        UpdateStatus();
+        int voices = r.Used.Count + (r.HasDrums ? 5 : 0);
+        string mode = (r.Song.IsSop ? "SOP " : "ROL ") + (r.Song.IsMelodic ? "멜로딕" : "리듬");
+        var lost = new List<string>();
+        if (r.DroppedNotes > 0) lost.Add("보이스가 모자라 버린 음 " + r.DroppedNotes + "개 (줄 " + r.Lanes + "개 중 " + r.Used.Count + "개)");
+        if (r.DroppedDrums > 0) lost.Add("리듬 5종에 없는 드럼 " + r.DroppedDrums + "개");
+        string detail = string.Join(" / ", r.Used) + (r.HasDrums ? " / 드럼 → BD SD TOM CY HH" : "")
+            + " · " + r.Song.BasicTempo.ToString("0.#") + " BPM" + (r.Song.TempoEvents.Count > 0 ? " (템포 바뀜 " + (r.Song.TempoEvents.Count - 1) + "번)" : "")
+            + (lost.Count > 0 ? " · " + string.Join(", ", lost) : "") + " · " + sw.ElapsedMilliseconds + "ms";
+        AppLog.Info("곡", "Jukebox MIDI → 노트: " + Path.GetFileName(MidiFiles.FilePart(path, out _)) + " — " + mode + " " + voices + "보이스, 노트 " + r.Notes + "개", detail);
+        if (lost.Count > 0) AppLog.Warn("곡", "MIDI → 노트에서 빠진 것: " + string.Join(", ", lost));
+        statusMain.Text = "MIDI를 노트로 바꿨습니다 (" + mode + " " + voices + "보이스, 노트 " + r.Notes + "개" + (r.DroppedNotes + r.DroppedDrums > 0 ? ", 빠진 음 " + (r.DroppedNotes + r.DroppedDrums) + "개" : "") + ") — 저장하면 ROL / SOP";
     }
 
     private static bool SamePath(string a, string b) { return a != null && b != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }

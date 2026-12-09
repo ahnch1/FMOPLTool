@@ -30,7 +30,7 @@ public static class FileCapabilityTests
         // 보내기: ROL → Composer · Note · Orgel, VGM → 노트 변환, MIDI · XM → 재생만, S3M → Tracker, MP3 → Transcribe
         check("filecap: rol targets", FileCapabilities.CanSendTo("x.rol", SongTarget.Composer) && FileCapabilities.CanSendTo("x.rol", SongTarget.Orgel) && !FileCapabilities.CanSendTo("x.rol", SongTarget.Tracker), "");
         check("filecap: vgm → note (convert)", FileCapabilities.CanSendTo("x.vgm", SongTarget.Note) && FileCapabilities.SendNote("x.vgm", SongTarget.Note) != null, "");
-        check("filecap: midi play only", FileCapabilities.CanSendTo("x.mid", SongTarget.Jukebox) && !FileCapabilities.CanSendTo("x.mid", SongTarget.Composer), "");
+        check("filecap: midi → composer (convert)", FileCapabilities.CanSendTo("x.mid", SongTarget.Composer) && FileCapabilities.SendNote("x.mid", SongTarget.Note) != null && !FileCapabilities.CanSendTo("x.mid", SongTarget.Tracker), "");
         check("filecap: xm play only", FileCapabilities.CanSendTo("x.xm", SongTarget.Jukebox) && !FileCapabilities.CanSendTo("x.xm", SongTarget.Tracker), "");
         check("filecap: s3m → tracker", FileCapabilities.CanSendTo("x.s3m", SongTarget.Tracker) && !FileCapabilities.CanSendTo("x.s3m", SongTarget.Composer), "");
         check("filecap: mp3 → transcribe", FileCapabilities.CanSendTo("x.mp3", SongTarget.Transcribe) && !FileCapabilities.CanSendTo("x.mp3", SongTarget.Jukebox), "");

@@ -13,7 +13,9 @@ namespace AdlibComposer.Droid;
 /// 표시 묶음 (가로 · 세로 데크 공용): [표시 방식 단추 Implay · Ocplay · 노래방 · 노래방(Cyberfunk)] / [가사 상자] / [표시 화면].
 /// Implay = 가사 + 채널 믹서, Ocplay = 가사 + 작은 악보 · 세로 음량 막대, 노래방 = 그림 + 가사, Cyberfunk = 별 · 도형 + 가사.
 /// 채널 상태(음 · 음량 막대)도 여기서 계산하고, 건반에 칠할 음은 <see cref="Lit"/>로 내준다.
-/// <para>가로 데크(wide)는 표시 방식 단추 없이 채널 믹서(위) · 작은 악보(아래)를 함께 보이고, 가사 상자는 <see cref="LyricsBox"/>로 내줘 데크가 건반 바로 위에 놓는다.</para>
+/// <para>가로 데크(wide, v4.0.5 = Windows v4.0.2 배치)는 표시 방식 단추 없이 칸들을 내준다: 가사 <see cref="LyricsBox"/> · 믹서 <see cref="MixerBox"/> ·
+/// 작은 악보 <see cref="ScoreBox"/> · 노래방 <see cref="KaraokeBox"/> · <see cref="CyberBox"/> — 놓는 자리는 WideDeck이 정한다 (이 묶음 자체는 화면에 붙지 않음).
+/// 노래방 화면 (Windows v4.0.4)에서 어느 쪽을 보일지는 <see cref="WideKaraoke"/>.</para>
 /// </summary>
 internal sealed class JukeboxStage : LinearLayout
 {
@@ -31,6 +33,19 @@ internal sealed class JukeboxStage : LinearLayout
 
     /// <summary>가사 상자 (wide면 이 묶음에 들어 있지 않음 — 데크가 붙인다).</summary>
     public View LyricsBox { get { return lyricsView; } }
+    /// <summary>wide: 채널 믹서 · 작은 악보 + 음량 · 노래방 그림 · 노래방 (Cyberpunk) (데크가 붙인다).</summary>
+    public View MixerBox { get { return mixer; } }
+    public View ScoreBox { get { return ocView; } }
+    public View KaraokeBox { get { return karaoke; } }
+    public View CyberBox { get { return cyber; } }
+
+    private int wideKaraoke = -1;
+    /// <summary>wide 노래방 화면: -1 = 데크 (믹서 · 악보), 0 = 노래방, 1 = 노래방 (Cyberpunk).</summary>
+    public int WideKaraoke
+    {
+        get { return wideKaraoke; }
+        set { if (wideKaraoke == value) return; wideKaraoke = value; shownMode = -1; ApplyViewMode(); }
+    }
 
     // 채널 상태
     private readonly VoiceState[] states = new VoiceState[PlaybackOptions.Voices];
@@ -73,14 +88,7 @@ internal sealed class JukeboxStage : LinearLayout
         ocView = new OcplayView(c);
         karaoke = new KaraokeView(c);
         cyber = new CyberView(c);
-        if (wide)
-        {
-            // Windows Jukebox처럼 믹서 (채널 줄) 왼쪽 · 피아노롤 + 음량 막대 오른쪽. 노래방 · Cyberfunk는 가로 데크에서 쓰지 않는다
-            Orientation = Orientation.Horizontal;
-            AddView(mixer, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1) { RightMargin = Dp(6) });
-            AddView(ocView, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
-        }
-        else
+        if (!wide)
         {
             var screen = new FrameLayout(c);
             foreach (var v in new View[] { mixer, ocView, karaoke, cyber }) screen.AddView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
@@ -99,10 +107,14 @@ internal sealed class JukeboxStage : LinearLayout
         bool lyricKind = s.Kind == SongKind.Adlib || s.Kind == SongKind.Sop || !s.HasSong;
         if (wide)
         {
-            lyricsView.Visibility = lyricKind ? ViewStates.Visible : ViewStates.Gone;
-            mixer.Visibility = ocView.Visibility = ViewStates.Visible;
-            karaoke.Visibility = cyber.Visibility = ViewStates.Gone;
-            shownMode = m;
+            bool deckShown = wideKaraoke < 0;
+            // 데크: Windows v4.0.2 가사 칸처럼 늘 (가사가 없으면 '가사 파일(.ISS)이 없습니다'), 노래방: 화면 안에 가사
+            lyricsView.Visibility = deckShown ? ViewStates.Visible : ViewStates.Gone;
+            mixer.Visibility = ocView.Visibility = deckShown ? ViewStates.Visible : ViewStates.Gone;
+            karaoke.Visibility = wideKaraoke == 0 ? ViewStates.Visible : ViewStates.Gone;
+            cyber.Visibility = wideKaraoke == 1 ? ViewStates.Visible : ViewStates.Gone;
+            if (wideKaraoke == 0 && shownMode != 100) karaoke.Reload(s.Path);
+            shownMode = wideKaraoke == 0 ? 100 : m;
             return;
         }
         lyricsView.Visibility = (m == JukeboxPrefs.Implay || m == JukeboxPrefs.Ocplay) && lyricKind ? ViewStates.Visible : ViewStates.Gone;

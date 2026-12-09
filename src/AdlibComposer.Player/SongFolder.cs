@@ -100,12 +100,15 @@ public static class SongFolder
 
     /// <summary>
     /// 파일 이름 검색: <paramref name="dir"/>와 그 아래 모든 폴더(숨은 폴더 · 읽을 수 없는 폴더는 뺌)에서
-    /// 이름에 검색어 낱말이 모두 든 폴더 · zip · 곡 (대소문자 무시, 낱말은 빈칸으로 나눔). zip 안은 찾지 않는다.
-    /// 줄 이름 = <paramref name="dir"/>에서의 상대 경로 (폴더 구분 '/'), 차례 = 얕은 폴더부터 (폴더 안은 <see cref="List"/>와 같은 차례).
+    /// 이름에 검색어 낱말이 모두 든 폴더 · zip · 곡 (대소문자 무시, 낱말은 빈칸으로 나눔).
+    /// zip 안은 <paramref name="intoArchives"/>일 때만 (zip을 열고 찾을 때): 안의 zip · lzh도 캐시 폴더에 풀어
+    /// <see cref="MaxNestedArchives"/>겹까지 함께 찾는다 (Windows 파일 목록 v3.0.14와 같음, 못 푸는 것은 건너뜀).
+    /// 줄 이름 = <paramref name="dir"/>에서의 상대 경로 (폴더 구분 '/', zip 안 zip이면 그 zip 이름부터 이음),
+    /// 차례 = 얕은 폴더부터 (폴더 안은 <see cref="List"/>와 같은 차례, zip 안 zip은 그 깊이의 폴더를 다 본 뒤).
     /// </summary>
     /// <param name="max">이만큼 찾으면 멈춘다 (<paramref name="truncated"/> = true).</param>
     /// <param name="cancelled">폴더마다 확인 — true면 그때까지 찾은 것.</param>
-    public static List<FolderEntry> Search(string dir, string query, int max, Func<bool> cancelled, out bool truncated)
+    public static List<FolderEntry> Search(string dir, string query, int max, Func<bool> cancelled, out bool truncated, bool intoArchives = false)
     {
         truncated = false;
         var l = new List<FolderEntry>();
@@ -113,15 +116,25 @@ public static class SongFolder
         if (words.Length == 0 || !Directory.Exists(dir)) return l;
         bool Match(string name) { return words.All(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0); }
         string root = dir.TrimEnd('/', '\\');
-        string Rel(string p) { return p.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/'); }
 
         var cmp = StringComparer.OrdinalIgnoreCase;
-        var queue = new Queue<string>();
-        queue.Enqueue(root);
-        while (queue.Count > 0)
+        // (폴더, 그 폴더의 보이는 상대 경로, zip 안 zip 깊이)
+        var queue = new Queue<(string Dir, string Shown, int Depth)>();
+        queue.Enqueue((root, "", 0));
+        var archives = new List<(string Dir, string Shown, int Depth)>();
+        while (queue.Count > 0 || archives.Count > 0)
         {
             if (cancelled != null && cancelled()) return l;
-            string cur = queue.Dequeue();
+            if (queue.Count == 0)
+            {
+                // 폴더를 다 본 뒤 zip 안 zip으로: 차례가 오면 캐시 폴더에 풀고 그 폴더를 찾는다
+                var zip = archives[0];
+                archives.RemoveAt(0);
+                try { queue.Enqueue((ZipFolder.Extract(zip.Dir), zip.Shown, zip.Depth)); } catch (Exception) { }
+                continue;
+            }
+            var (cur, curShown, depth) = queue.Dequeue();
+            string Rel(string p) { string n = System.IO.Path.GetFileName(p); return curShown.Length == 0 ? n : curShown + "/" + n; }
             string[] dirs, files;
             try
             {
@@ -137,12 +150,16 @@ public static class SongFolder
             {
                 string name = System.IO.Path.GetFileName(d);
                 if (name.StartsWith(".")) continue;
-                queue.Enqueue(d);
+                queue.Enqueue((d, Rel(d), depth));
                 if (Match(name)) found.Add(new FolderEntry { Kind = EntryKind.Folder, Path = d, Name = Rel(d) });
             }
             foreach (var z in files)
-                if (ZipFolder.IsArchive(z) && Match(System.IO.Path.GetFileName(z)))
+            {
+                if (!ZipFolder.IsArchive(z)) continue;
+                if (Match(System.IO.Path.GetFileName(z)))
                     found.Add(new FolderEntry { Kind = EntryKind.Zip, Path = z, Name = Rel(z), Detail = ZipFolder.IsZip(z) ? "ZIP" : "LZH" });
+                if (intoArchives && depth < MaxNestedArchives) archives.Add((z, Rel(z), depth + 1));   // 푸는 것은 차례가 올 때
+            }
             foreach (var f in files)
             {
                 if (!IsSong(f) || !Match(System.IO.Path.GetFileName(f))) continue;
@@ -164,6 +181,9 @@ public static class SongFolder
         }
         return l;
     }
+
+    /// <summary>zip 안 zip을 풀어 찾는 깊이 (열린 zip에서 몇 겹까지).</summary>
+    public const int MaxNestedArchives = 4;
 
     /// <summary>목록 안에서만 거르기 (곡 여럿 든 파일의 곡 목록 등): 이름에 검색어 낱말이 모두 든 줄.</summary>
     public static List<FolderEntry> Filter(IEnumerable<FolderEntry> entries, string query)

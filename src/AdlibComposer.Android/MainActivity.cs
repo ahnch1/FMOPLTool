@@ -23,7 +23,7 @@ namespace AdlibComposer.Droid;
 /// </summary>
 [Activity(Label = "@string/app_name", MainLauncher = true, Theme = "@android:style/Theme.Material.Light.NoActionBar", LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.ScreenLayout | ConfigChanges.KeyboardHidden)]
-public class MainActivity : Activity
+public partial class MainActivity : Activity
 {
     private const int StoragePermissionRequest = 1, PickHootFileRequest = 7;
     /// <summary>설정 창의 hoot 목록 줄 다시 그리기 (파일 고르기에서 돌아올 때, 글 = 알림 · null).</summary>
@@ -115,10 +115,14 @@ public class MainActivity : Activity
         var bar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         bar.SetGravity(GravityFlags.CenterVertical);
         bar.SetPadding(Dp(8), Dp(4), Dp(8), Dp(4));
-        bar.AddView(Win.NavButton(this, "▲ 위로", delegate { GoUp(); }));
-        bar.AddView(Win.NavButton(this, "저장소", delegate { if (HasStorageAccess()) OpenRoot(StorageRoot, "저장소"); else RequestStorageAccess(); }));
-        bar.AddView(Win.NavButton(this, "데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); }));
-        bar.AddView(Win.NavButton(this, "hoot", delegate { OpenHoot(); }));
+        // 가로 화면: 맨 왼쪽 [☰ 목록] = 숨긴 목록을 왼쪽에서 밀어 열기 (Windows v4.0.3), 목록을 옮기는 단추는 목록도 연다
+        listButton = Win.NavButton(this, "☰ 목록", delegate { ToggleList(); });
+        listButtonFace = listButton.Background;
+        bar.AddView(listButton);
+        bar.AddView(Win.NavButton(this, "▲ 위로", delegate { GoUp(); OpenList(); }));
+        bar.AddView(Win.NavButton(this, "저장소", delegate { if (HasStorageAccess()) { OpenRoot(StorageRoot, "저장소"); OpenList(); } else RequestStorageAccess(); }));
+        bar.AddView(Win.NavButton(this, "데모", delegate { OpenRoot(AppEnv.DemoDir, "데모 곡"); OpenList(); }));
+        bar.AddView(Win.NavButton(this, "hoot", delegate { OpenHoot(); OpenList(); }));
         bar.AddView(Win.NavButton(this, "⚙ 설정", delegate { ShowSettings(); }));
         pathText = new TextView(this) { TextSize = 14 };
         pathText.SetTextColor(Win.NavMuted);
@@ -153,6 +157,7 @@ public class MainActivity : Activity
         listPane.AddView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
         listPane.AddView(listBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
         body.AddView(listPane, new LinearLayout.LayoutParams(0, 0, 1) { Weight = 1 });
+        BuildDrawer();
 
         // 데크
         deck = new LinearLayout(this) { Orientation = Orientation.Vertical };
@@ -317,14 +322,17 @@ public class MainActivity : Activity
     /// <remarks>세로 화면: 목록 (곡 5줄 높이) / 표시 묶음 (남는 칸 전부) / 데크 (재생 · 속도 · 키 · 소리).</remarks>
     private void ApplyOrientation()
     {
-        bool landscape = Resources.Configuration.Orientation == Android.Content.Res.Orientation.Landscape;
+        landscape = Resources.Configuration.Orientation == Android.Content.Res.Orientation.Landscape;
         body.RemoveAllViews();
+        UnplaceDrawer();
         body.Orientation = landscape ? Orientation.Horizontal : Orientation.Vertical;
+        listButton.Visibility = landscape ? ViewStates.Visible : ViewStates.Gone;
         if (landscape)
         {
+            // 데크가 화면 전체, 목록은 [☰ 목록]으로 왼쪽에서 밀어 덮는다 (MainActivity.ListDrawer.cs)
             searchRow.Visibility = ViewStates.Visible;
-            body.AddView(listPane, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 34));
-            body.AddView(wide, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 66));
+            body.AddView(landHost, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+            PlaceDrawer();
         }
         else
         {
@@ -663,7 +671,10 @@ public class MainActivity : Activity
 #pragma warning disable CS0618, CS0672   // OnBackPressed: 안드로이드 13+에서 '사용 중단'이지만 enableOnBackInvokedCallback을 켜지 않으면 그대로 불린다
     public override void OnBackPressed()
     {
+        // 가로 화면: 목록이 닫혀 있으면 노래방 → 데크, 아니면 앱을 뒤로. 열려 있으면 위로, 더 갈 곳이 없으면 목록을 닫는다
+        if (landscape && !listOpen) { if (wide.KaraokeOn) wide.SetKaraoke(false); else MoveTaskToBack(true); return; }
         if (searchQuery.Length > 0 || CanGoUp()) GoUp();
+        else if (landscape) CloseList();
         else MoveTaskToBack(true);
     }
 #pragma warning restore CS0618, CS0672
@@ -788,7 +799,7 @@ public class MainActivity : Activity
         Task.Run(() =>
         {
             List<FolderEntry> l; bool cut = false;
-            try { l = SongFolder.Search(p.Path, q, SearchMax, () => gen != searchGen, out cut); }
+            try { l = SongFolder.Search(p.Path, q, SearchMax, () => gen != searchGen, out cut, ZipCache(p.Path)); }   // zip 안이면 그 안의 zip · lzh도 풀어서 (Windows v3.0.14)
             catch (Exception) { l = new List<FolderEntry>(); }
             RunOnUiThread(() =>
             {
@@ -1081,7 +1092,7 @@ public class MainActivity : Activity
             }
         }
         bool nowPlaying = s.State == PlayState.Playing;
-        if (wide.Parent != null)
+        if (landscape)
         {
             wide.Update(LoadText(nowPlaying));
             if (nowPlaying != servicePlaying) { servicePlaying = nowPlaying; PlaybackService.Update(this, nowPlaying, s.Title); }

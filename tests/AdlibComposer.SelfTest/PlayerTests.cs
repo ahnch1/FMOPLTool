@@ -67,6 +67,24 @@ public static class PlayerTests
             check("Player search: cancelled / empty query → nothing", found.Count == 0 && SongFolder.Search(root, "  ", 100, null, out cut).Count == 0);
             found = SongFolder.Search(root, "pack", 100, null, out cut);
             check("Player search: zip by name", found.Count == 1 && found[0].Kind == EntryKind.Zip, string.Join(", ", found));
+            // zip 안 zip (v4.0.5, Windows v3.0.14와 같이): 열린 zip(캐시 폴더)에서 찾을 때만 안의 zip을 풀어 함께
+            {
+                string nested = Path.Combine(root, "nested");
+                Directory.CreateDirectory(nested);
+                string innerZip = Path.Combine(nested, "inner.zip");
+                using (var z = ZipFile.Open(innerZip, ZipArchiveMode.Create)) z.CreateEntryFromFile(Path.Combine(samples, "demo.rol"), "deep/Boss Fight.rol");
+                string outer = Path.Combine(root, "outer_" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".zip");
+                using (var z = ZipFile.Open(outer, ZipArchiveMode.Create)) z.CreateEntryFromFile(innerZip, "disk/inner.zip");
+                Directory.Delete(nested, true);
+                string opened = SongFolder.OpenZip(outer);
+                found = SongFolder.Search(opened, "boss", 100, null, out cut);
+                check("Player search: nested zip skipped by default", found.Count == 0, string.Join(", ", found));
+                found = SongFolder.Search(opened, "boss", 100, null, out cut, true);
+                check("Player search: into nested zip · shown path from outer zip",
+                    found.Count == 1 && found[0].Kind == EntryKind.Song && found[0].Name == "disk/inner.zip/deep/Boss Fight.rol" && File.Exists(found[0].Path),
+                    string.Join(", ", found.Select(e => e.Name)));
+                File.Delete(outer);
+            }
             var filtered = SongFolder.Filter(list, "DEMO");
             check("Player filter: in-list names, no up row", filtered.Count == 1 && filtered[0].Name == "demo.rol", string.Join(", ", filtered));
             File.Delete(Path.Combine(root, "battle.txt"));

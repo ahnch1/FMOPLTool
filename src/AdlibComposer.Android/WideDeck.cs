@@ -12,15 +12,19 @@ using Android.Widget;
 namespace AdlibComposer.Droid;
 
 /// <summary>
-/// 가로 화면 재생 데크 = Windows Jukebox 배치 · 모양 (밝은 바탕 · 흰 상자 · 테두리 버튼, 안드로이드 기본 뷰 + 직접 그리기, 외부 라이브러리 없음):
+/// 가로 화면 재생 데크 = Windows Jukebox 배치 · 모양 (밝은 바탕 · 흰 상자 · 테두리 버튼, 안드로이드 기본 뷰 + 직접 그리기, 외부 라이브러리 없음).
+/// v4.0.5: Windows v4.0.2 데크 배치를 따른다:
 /// <code>
-///   [소리 막대 · 🎹 Piano · ⚙ 설정]
-///   [곡 정보: 상태 줄 · 제목 · 형식 · 게임 정보 | 조작: ⏮ ◁5초 ▶ ■ 5초▷ ⏭ · 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화 / 진행 막대]
-///   [채널 믹서 (채널마다 한 줄)                | 피아노롤 · 세로 음량 막대 (Ocplay)]
-///   [가사]
-///   [건반 C0 ~ B8: 채널마다 울리는 음을 채널 색으로]
+///   [소리 막대 · 🎤 노래방 · 🎹 Piano · ⚙ 설정]
+///   [1. 곡 정보: 제목 · 형식 · 게임 정보 | 상태 · 가사 파일 · 알림]
+///   [2. 피아노롤 · 세로 음량 막대 / 4. 재생 상자 (⏮ ◁5초 ▶ ■ 5초▷ ⏭ · 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화) | 3. 채널 믹서]
+///   [5. 지금 시간 · 진행 막대 · 곡 전체 | 6. 템포 · 속도 · 키 · 볼륨]
+///   [7. 가사]
+///   [8. 건반 C0 ~ B8: 채널마다 울리는 음을 채널 색으로]
 /// </code>
-/// 표시 방식 단추 (Implay · Ocplay · 노래방 · Cyberfunk)는 세로 화면에만 있다.
+/// [🎤 노래방] (Windows v4.0.4 노래방 페이지): 곡 정보 · 가운데 · 가사 · 건반 대신 탭 [노래방 | 노래방 (Cyberpunk)] + 그림 · 네온 화면,
+/// 그 아래 진행 막대 · 재생 상자 (같은 재생기라 오가도 곡이 이어진다).
+/// 표시 방식 단추 (Implay · Ocplay · 노래방 · 노래방 (Cyberpunk))는 세로 화면에만 있다.
 /// 세로 화면은 MainActivity의 기존 데크를 그대로 쓴다.
 /// </summary>
 internal sealed class WideDeck : LinearLayout
@@ -52,7 +56,12 @@ internal sealed class WideDeck : LinearLayout
     public event Action PrevSong, NextSong, PlayPause, StopPressed;
 
     public readonly CheckBox AutoNext, Repeat;
-    private readonly TextView statusLine, statusRow, titleText, infoText, detailText, posText, lenText, speedValue, keyValue, volValue, noteText;
+    private readonly TextView statusLine, statusRow, titleText, infoText, detailText, posText, lenText, speedValue, keyValue, volValue, noteText, readoutText;
+    private readonly LinearLayout info, middle, leftCol, ctl, karaokeArea;
+    private readonly FrameLayout karaokeCtlSlot;
+    private readonly Button karaokeButton;
+    private readonly Button[] karaokeTabs = new Button[2];
+    private int karaokeTab;
     private readonly Button playButton;
     private readonly SeekBar seek;
     private readonly KeyboardView keys;
@@ -65,18 +74,19 @@ internal sealed class WideDeck : LinearLayout
         SetBackgroundColor(Back);
         SetPadding(Dp(8), Dp(4), Dp(8), Dp(6));
 
-        // ---------------------------------------------------------------- 맨 위 막대: 모노 · 음색 · 스피커 | 소리 | Piano · 설정 (Windows ControlBar)
+        // ---------------------------------------------------------------- 맨 위 막대: 모노 · 음색 · 스피커 | 소리 | 노래방 · Piano · 설정 (Windows ControlBar)
         var bar = new FlowRow(c, Dp(12), Dp(0));
         syncSound = SoundControls.Add(c, bar);
+        karaokeButton = Win.Button(c, "🎤 노래방", delegate { SetKaraoke(!KaraokeOn); });   // Windows 페이지 메뉴의 노래방 (Jukebox와 같은 재생기)
+        bar.AddView(karaokeButton);
         bar.AddView(Win.Button(c, "🎹 Piano", delegate { PianoRequested?.Invoke(); }));   // 터치 건반 (PianoActivity)
         bar.AddView(Win.Button(c, "⚙ 설정", delegate { SettingsRequested?.Invoke(); }));
         AddView(bar, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(4) });
 
-        // ---------------------------------------------------------------- 위: 곡 정보 (왼쪽) | 조작 (오른쪽) — Windows Jukebox 윗줄
-        var upper = new LinearLayout(c) { Orientation = Orientation.Horizontal };
-        AddView(upper, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
-
-        var info = Win.Box(c);
+        // ---------------------------------------------------------------- 1. 곡 정보 (가로 전체): 제목 · 형식 · 게임 정보 | 상태 · 가사 파일 · 알림
+        info = Win.Box(c, Orientation.Horizontal);
+        var infoL = new LinearLayout(c) { Orientation = Orientation.Vertical };
+        var infoR = new LinearLayout(c) { Orientation = Orientation.Vertical };
         statusRow = Mono(c, 12, Text);
         statusRow.SetSingleLine(true);
         statusRow.Ellipsize = Android.Text.TextUtils.TruncateAt.End;
@@ -93,16 +103,24 @@ internal sealed class WideDeck : LinearLayout
         noteText = Label(c, 11, Muted, false);
         noteText.Text = "믹서: 왼쪽 칸 = 켜기/끄기 · 길게 = 그 채널만 · − + = 채널 음높이";
         lyricsFileText = Label(c, 12, Muted, false);
-        AddRow(info, Win.Field(statusRow));
-        AddRow(info, Win.Field(titleText));
-        AddRow(info, Win.Field(infoText));
-        AddRow(info, Win.Field(detailText));
-        AddRow(info, lyricsFileText);
-        AddRow(info, statusLine);
-        AddRow(info, noteText);
-        upper.AddView(info, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1) { RightMargin = Dp(6) });
+        AddRow(infoL, Win.Field(titleText));
+        AddRow(infoL, Win.Field(infoText));
+        AddRow(infoL, Win.Field(detailText));
+        AddRow(infoR, Win.Field(statusRow));
+        AddRow(infoR, lyricsFileText);
+        AddRow(infoR, statusLine);
+        AddRow(infoR, noteText);
+        info.AddView(infoL, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1.6f) { RightMargin = Dp(8) });
+        info.AddView(infoR, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
+        AddView(info, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
 
-        var ctl = Win.Box(c);
+        // ---------------------------------------------------------------- 2 · 4. 악보 + 음량 / 재생 상자 (왼쪽) | 3. 채널 믹서 (오른쪽)
+        stage = new JukeboxStage(c, busy, 0, true);
+        middle = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        leftCol = new LinearLayout(c) { Orientation = Orientation.Vertical };
+        leftCol.AddView(stage.ScoreBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
+
+        ctl = Win.Box(c);
         // 재생 버튼 + 다음 곡 자동 · 반복
         var transport = new FlowRow(c, Dp(4), Dp(4));
         transport.AddView(Win.Button(c, "⏮", delegate { PrevSong?.Invoke(); }));
@@ -129,14 +147,35 @@ internal sealed class WideDeck : LinearLayout
         adjust.AddView(Stepper(c, "볼륨", "−", "+", out volValue, d => { if (!busy()) S.SetGain(Math.Round(S.Options.Gain * 10 + d) / 10.0); }));
         adjust.AddView(Win.Button(c, "⟳ 초기화", delegate { if (!busy()) S.ResetAdjustments(); }));
         ctl.AddView(adjust);
+        leftCol.AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        // 진행 막대 + 시간 (Windows처럼 맨 아래)
-        var seekRow = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        middle.AddView(leftCol, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 46) { RightMargin = Dp(6) });
+        middle.AddView(stage.MixerBox, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 54));
+        AddView(middle, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
+
+        // ---------------------------------------------------------------- 노래방 화면 (Windows v4.0.4): 탭 [노래방 | 노래방 (Cyberpunk)] + 그림 · 네온 화면 (곡 정보 · 가운데 대신)
+        karaokeArea = new LinearLayout(c) { Orientation = Orientation.Vertical, Visibility = ViewStates.Gone };
+        var tabs = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        for (int i = 0; i < karaokeTabs.Length; i++)
+        {
+            int t = i;
+            karaokeTabs[i] = Win.Button(c, JukeboxPrefs.ViewModeNames[JukeboxPrefs.Karaoke + i], delegate { SetKaraokeTab(t); }, false, 15);
+            tabs.AddView(karaokeTabs[i], new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { RightMargin = i == 0 ? Dp(4) : 0 });
+        }
+        karaokeArea.AddView(tabs, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
+        var screen = new FrameLayout(c);
+        screen.AddView(stage.KaraokeBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        screen.AddView(stage.CyberBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+        karaokeArea.AddView(screen, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1));
+        AddView(karaokeArea, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
+
+        // ---------------------------------------------------------------- 5 · 6. 지금 시간 · 진행 막대 · 곡 전체 | 템포 · 속도 · 키 · 볼륨
+        var seekRow = Win.Box(c, Orientation.Horizontal);
         seekRow.SetGravity(GravityFlags.CenterVertical);
-        seekRow.SetPadding(0, Dp(8), 0, 0);
         posText = Mono(c, 13, Lcd);
         lenText = Mono(c, 13, Lcd);
         posText.Text = lenText.Text = "00:00";
+        readoutText = Mono(c, 13, Lcd);
         seek = new SeekBar(c) { Max = 1000 };
         seek.StartTrackingTouch += delegate { SeekDragging = true; };
         seek.StopTrackingTouch += delegate
@@ -148,14 +187,13 @@ internal sealed class WideDeck : LinearLayout
         seekRow.AddView(Win.Field(posText));
         seekRow.AddView(seek, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         seekRow.AddView(Win.Field(lenText));
-        ctl.AddView(seekRow);
-        upper.AddView(ctl, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 1));
+        seekRow.AddView(Win.Field(readoutText), new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(10) });
+        AddView(seekRow, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
+        // 노래방 화면에서는 재생 상자를 진행 막대 아래로 옮긴다
+        karaokeCtlSlot = new FrameLayout(c) { Visibility = ViewStates.Gone };
+        AddView(karaokeCtlSlot, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        // ---------------------------------------------------------------- 가운데: 채널 믹서 (왼쪽) | 피아노롤 · 음량 막대 (오른쪽)
-        stage = new JukeboxStage(c, busy, 0, true);
-        AddView(stage, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
-
-        // ---------------------------------------------------------------- 아래: 가사 (건반 바로 위) · 건반
+        // ---------------------------------------------------------------- 7. 가사 · 8. 건반
         AddView(stage.LyricsBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(68)) { BottomMargin = Dp(6) });
         keys = new KeyboardView(c);
         AddView(keys, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
@@ -178,6 +216,31 @@ internal sealed class WideDeck : LinearLayout
     /// <summary>노래방 그림 폴더 설정이 바뀐 뒤.</summary>
     public void ReloadKaraoke() { stage.ReloadKaraoke(); }
 
+    /// <summary>노래방 화면인가 (false = 데크).</summary>
+    public bool KaraokeOn { get { return stage.WideKaraoke >= 0; } }
+
+    /// <summary>데크 ↔ 노래방: 재생 상자를 그 화면으로 옮기고 나머지 칸을 바꿔 보인다 (재생은 그대로).</summary>
+    public void SetKaraoke(bool on)
+    {
+        if (on == KaraokeOn) return;
+        if (on) { leftCol.RemoveView(ctl); karaokeCtlSlot.AddView(ctl); }
+        else { karaokeCtlSlot.RemoveView(ctl); leftCol.AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); }
+        var deckRows = on ? ViewStates.Gone : ViewStates.Visible;
+        info.Visibility = middle.Visibility = keys.Visibility = deckRows;
+        karaokeArea.Visibility = karaokeCtlSlot.Visibility = on ? ViewStates.Visible : ViewStates.Gone;
+        stage.WideKaraoke = on ? karaokeTab : -1;   // 가사 칸도 여기서 (노래방은 화면 안에 가사)
+        Win.SetAccent(karaokeButton, on);
+        for (int i = 0; i < karaokeTabs.Length; i++) Win.SetAccent(karaokeTabs[i], i == karaokeTab);
+    }
+
+    /// <summary>노래방 화면 탭: 0 = 노래방 (그림 + 가사), 1 = 노래방 (Cyberpunk).</summary>
+    private void SetKaraokeTab(int t)
+    {
+        karaokeTab = t;
+        for (int i = 0; i < karaokeTabs.Length; i++) Win.SetAccent(karaokeTabs[i], i == t);
+        if (KaraokeOn) stage.WideKaraoke = t;
+    }
+
     // ================================================================ 갱신 (MainActivity.Refresh가 부른다)
 
     /// <summary>상태 글 (여는 중 · zip 푸는 중 · 오류). 빈 글이면 숨김.</summary>
@@ -195,7 +258,7 @@ internal sealed class WideDeck : LinearLayout
 
         titleText.Text = s.HasSong ? s.Title : "곡을 고르세요";
         string sound = s.SoundText;
-        infoText.Text = s.HasSong ? s.Info + (sound.Length > 0 && (s.ChipSynth || s.Kind == SongKind.Midi) ? " → " + sound : "") : "왼쪽 목록에서 곡을 누르면 재생합니다";
+        infoText.Text = s.HasSong ? s.Info + (sound.Length > 0 && (s.ChipSynth || s.Kind == SongKind.Midi) ? " → " + sound : "") : "☰ 목록에서 곡을 누르면 재생합니다";
         detailText.Text = s.Detail;
         detailText.Visibility = s.Detail.Length > 0 ? ViewStates.Visible : ViewStates.Gone;
         bool lyricKind = s.Kind == SongKind.Adlib || s.Kind == SongKind.Sop;
@@ -205,9 +268,8 @@ internal sealed class WideDeck : LinearLayout
         double len = s.LengthSeconds, pos = s.PositionSeconds;
         string state = playing ? "▶ 재생 중" : s.State == PlayState.Paused ? "❚❚ 일시정지" : s.State == PlayState.Stopped ? "■ 정지" : "";
         double bpm = s.Bpm;
-        statusRow.Text = Clock(pos) + " / " + Clock(len) + "    " + (bpm > 0 ? "♩=" + Math.Round(bpm) + "  " : "")
-            + "속도 " + Percent(s.Options.Speed) + "  키 " + KeyText(s.Options.Transpose) + "  볼륨 " + Percent(s.Options.Gain) + "    " + state
-            + (string.IsNullOrEmpty(load) ? "" : "    " + load);
+        statusRow.Text = (state.Length > 0 ? state + "    " : "") + Clock(pos) + " / " + Clock(len) + (string.IsNullOrEmpty(load) ? "" : "    " + load);
+        readoutText.Text = (bpm > 0 ? "♩=" + Math.Round(bpm) : "♩=—") + "  속도 " + Percent(s.Options.Speed) + "  키 " + KeyText(s.Options.Transpose) + "  볼륨 " + Percent(s.Options.Gain);
         lenText.Text = Clock(len);
         if (!SeekDragging)
         {
@@ -610,7 +672,10 @@ internal static class SoundControls
         var channels = NewSpinner(c, new List<string> { "스테레오", "모노" });
         var raw = new CheckBox(c) { Text = "거친 음색" };
         var vintage = new CheckBox(c) { Text = "그 시절 스피커" };
-        var style = NewSpinner(c, JukeboxPrefs.StyleNames.ToList());
+        var style = new Spinner(c);
+        var styleItems = new StyleAdapter(c, JukeboxPrefs.StyleNames.ToList());
+        styleItems.SetDropDownViewResource(Android.Resource.Layout.SimpleSpinnerDropDownItem);
+        style.Adapter = styleItems;
 
         var gs = Group(c);
         gs.AddView(Caption(c, "소리", d));
@@ -637,6 +702,34 @@ internal static class SoundControls
         vintage.CheckedChange += (s, e) => { if (e.IsChecked != JukeboxPrefs.VintageSpeaker) JukeboxPrefs.SetVintageSpeaker(e.IsChecked); };
         style.ItemSelected += (s, e) => { if (e.Position != JukeboxPrefs.Style) JukeboxPrefs.SetStyle(e.Position); };
         return sync;
+    }
+
+    /// <summary>소리 상자 칸 → 소리 갈래 (FileCapabilities 표): 0 원래 소리 · 1 MT-32 · 2~ 8-bit.</summary>
+    internal static SoundKind KindOf(int style)
+    {
+        return style == JukeboxPrefs.StyleMt32 ? SoundKind.Mt32 : style >= JukeboxPrefs.StyleChip0 ? SoundKind.Chip : SoundKind.Original;
+    }
+
+    /// <summary>
+    /// 소리 상자 목록 (Windows v4.0 소리 상자 · Sound 메뉴와 같이): 지금 곡에 쓸 수 없는 칸은 회색이고 고를 수 없다
+    /// (칩 기록 곡 · 모듈은 원래 소리만 등, <see cref="FileCapabilities.SupportsSound"/>). 곡이 없으면 모두 고를 수 있다.
+    /// </summary>
+    private sealed class StyleAdapter : ArrayAdapter<string>
+    {
+        public StyleAdapter(Context c, List<string> items) : base(c, Android.Resource.Layout.SimpleSpinnerItem, items) { }
+
+        private static bool Usable(int position) { return FileCapabilities.SupportsSound(AppEnv.Session.Path, KindOf(position)); }
+
+        public override bool AreAllItemsEnabled() { return false; }
+
+        public override bool IsEnabled(int position) { return Usable(position); }
+
+        public override View GetDropDownView(int position, View convertView, ViewGroup parent)
+        {
+            var v = base.GetDropDownView(position, convertView, parent);
+            if (v is TextView t) t.SetTextColor(Usable(position) ? WideDeck.Text : Color.ParseColor("#B0B0B0"));
+            return v;
+        }
     }
 
     private static LinearLayout Group(Context c)

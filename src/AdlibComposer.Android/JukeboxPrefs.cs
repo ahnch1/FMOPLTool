@@ -14,7 +14,7 @@ namespace AdlibComposer.Droid;
 internal static class JukeboxPrefs
 {
     /// <summary>표시 방식 (Windows와 같은 순서): Implay = 가사 + 믹서, Ocplay = 가사 + 작은 악보, 노래방 = 그림 + 가사, Cyberfunk = 별 · 도형 + 가사.</summary>
-    public static readonly string[] ViewModeNames = { "Implay", "Ocplay", "노래방", "노래방(Cyberfunk)" };
+    public static readonly string[] ViewModeNames = { "Implay", "Ocplay", "노래방", "노래방 (Cyberpunk)" };
     public const int Implay = 0, Ocplay = 1, Karaoke = 2, Cyber = 3;
 
     /// <summary>resource 폴더에서 쓰는 파일 (없는 파일은 APK에 든 것).</summary>

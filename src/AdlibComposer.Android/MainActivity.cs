@@ -189,30 +189,29 @@ public partial class MainActivity : Activity
         times.AddView(lenText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         deck.AddView(times);
 
-        // v4.0.6: 재생 버튼 = 아이콘만 두 줄 (가로 데크와 같은 아이콘, 이름 = 길게 누르면 풍선 도움말)
+        // v4.0.6: 재생 버튼 = Windows 재생 상자와 같은 두 줄, 버튼은 아이콘만 ( 이름 = 길게 누르면 풍선 도움말)
         // 1줄: 이전 곡 · 뒤로 5초 · 재생/일시정지 · 정지 · 앞으로 5초 · 다음 곡 | 다음 곡 자동 · 반복
         playButton = Win.IconButton(this, "▶", "재생 / 일시정지", delegate { TogglePlay(); }, true);
         autoNext = Win.IconToggle(this, "→", "다음 곡 자동", prefs.GetBoolean(PrefAutoNext, true));
         repeat = Win.IconToggle(this, "🔁", "한 곡 반복", prefs.GetBoolean(PrefRepeat, false));
         autoNext.CheckedChange += (s, e) => prefs.Edit().PutBoolean(PrefAutoNext, e.IsChecked).Apply();
         repeat.CheckedChange += (s, e) => prefs.Edit().PutBoolean(PrefRepeat, e.IsChecked).Apply();
-        var row1 = Win.IconRow(this,
+        var row1 = Win.IconRow(this, true,
             Win.IconButton(this, "⏮", "이전 곡", delegate { PlayNeighbor(-1); }),
             Win.IconButton(this, "⏪", "뒤로 5초", delegate { if (!busy) AppEnv.Session.SeekBy(-5); }),
             playButton,
             Win.IconButton(this, "■", "정지", delegate { if (!busy) { AppEnv.Session.Stop(); Refresh(); } }),
             Win.IconButton(this, "⏩", "앞으로 5초", delegate { if (!busy) AppEnv.Session.SeekBy(5); }),
             Win.IconButton(this, "⏭", "다음 곡", delegate { PlayNeighbor(1); }),
-            WideDeck.Gap(this), autoNext, repeat);
+            Win.Separator(this), autoNext, repeat);
         deck.AddView(row1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(10) });
 
         // 2줄: 속도 · 키 ([−] 값 [+]) · 초기화 (세로 화면은 볼륨 없음: 폰 넓이에 맞춤)
         var row2 = new List<View>();
-        row2.AddRange(WideDeck.IconStepper(this, "⏱", "속도 (느리게 − / + 빠르게)", out speedValue, d => { if (!busy) { AppEnv.Session.SetSpeed(Math.Round(AppEnv.Session.Options.Speed * 100 + d * 5) / 100.0); Refresh(); } }));
-        row2.AddRange(WideDeck.IconStepper(this, "♯", "키 (− 낮게 / + 높게, 반음)", out keyValue, d => { if (!busy) { AppEnv.Session.SetKey(AppEnv.Session.Options.Transpose + d); Refresh(); } }));
-        row2.Add(WideDeck.Gap(this));
+        row2.AddRange(WideDeck.Stepper(this, "속도", "−", "+", "재생 속도 50% ~ 200%", out speedValue, d => { if (!busy) { AppEnv.Session.SetSpeed(Math.Round(AppEnv.Session.Options.Speed * 100 + d * 5) / 100.0); Refresh(); } }));
+        row2.AddRange(WideDeck.Stepper(this, "키", "♭", "♯", "키: ♭ 낮게 (남성) / ♯ 높게 (여성), 반음 단위", out keyValue, d => { if (!busy) { AppEnv.Session.SetKey(AppEnv.Session.Options.Transpose + d); Refresh(); } }));
         row2.Add(Win.IconButton(this, "↺", "속도 · 키 · 볼륨 초기화", delegate { if (!busy) { AppEnv.Session.ResetAdjustments(); Refresh(); } }));
-        deck.AddView(Win.IconRow(this, row2.ToArray()), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(6), BottomMargin = Dp(4) });
+        deck.AddView(Win.IconRow(this, true, row2.ToArray()), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { TopMargin = Dp(6), BottomMargin = Dp(4) });
 
         // 터치 건반 (재생 버튼 아님) · 소리 · 모노 · 거친 음색 · 그 시절 스피커 (세로 화면)
         var opts = new LinearLayout(this);

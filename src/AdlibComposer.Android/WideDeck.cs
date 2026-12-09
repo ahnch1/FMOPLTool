@@ -17,9 +17,11 @@ namespace AdlibComposer.Droid;
 /// <code>
 ///   [소리 막대 · 🎤 노래방 · 🎹 Piano · ⚙ 설정]
 ///   [1. 곡 정보: 제목 · 형식 · 게임 정보 | 상태 · 가사 파일 · 알림]
-///   [2. 피아노롤 · 세로 음량 막대 | 3. 채널 믹서]
+///   [2. 피아노롤 · 세로 음량 막대 / 4. 재생 상자 | 3. 채널 믹서]
+///      4. 재생 상자 = Windows와 같은 두 줄 (v4.0.6, 버튼은 아이콘만 크게):
+///         ⏮ ⏪ ▶ ■ ⏩ ⏭ | → 다음 곡 자동 · 🔁 반복
+///         속도 − 값 + · 키 ♭ 값 ♯ · 볼륨 − 값 + · ↺ 초기화
 ///   [5. 지금 시간 · 진행 막대 · 곡 전체 | 6. 템포 · 속도 · 키 · 볼륨]
-///   [4. 재생 상자, 아이콘 두 줄 (v4.0.6): ⏮ ⏪ ▶ ■ ⏩ ⏭ · → 다음 곡 자동 · 🔁 반복 / ⏱ 속도 · ♯ 키 · 🔊 볼륨 (− 값 +) · ↺ 초기화]
 ///   [7. 가사]
 ///   [8. 건반 C0 ~ B8: 채널마다 울리는 음을 채널 색으로]
 /// </code>
@@ -58,7 +60,8 @@ internal sealed class WideDeck : LinearLayout
 
     public readonly ToggleButton AutoNext, Repeat;
     private readonly TextView statusLine, statusRow, titleText, infoText, detailText, posText, lenText, speedValue, keyValue, volValue, noteText, readoutText;
-    private readonly LinearLayout info, middle, ctl, karaokeArea;
+    private readonly LinearLayout info, middle, leftCol, ctl, karaokeArea;
+    private readonly FrameLayout karaokeCtlSlot;
     private readonly Button karaokeButton;
     private readonly Button[] karaokeTabs = new Button[2];
     private int karaokeTab;
@@ -114,37 +117,38 @@ internal sealed class WideDeck : LinearLayout
         info.AddView(infoR, new LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1));
         AddView(info, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
 
-        // ---------------------------------------------------------------- 2. 악보 + 음량 (왼쪽) | 3. 채널 믹서 (오른쪽) — 4. 재생 상자는 진행 막대 아래 가로 전체 (아이콘 두 줄이 폰에서도 들어가게)
+        // ---------------------------------------------------------------- 2 · 4. 악보 + 음량 / 재생 상자 (왼쪽) | 3. 채널 믹서 (오른쪽)
         stage = new JukeboxStage(c, busy, 0, true);
         middle = new LinearLayout(c) { Orientation = Orientation.Horizontal };
+        leftCol = new LinearLayout(c) { Orientation = Orientation.Vertical };
+        leftCol.AddView(stage.ScoreBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
 
+        // 4. 재생 상자 = Windows 재생 상자와 같은 두 줄 (v4.0.6: 버튼은 글자 없이 아이콘만 크게, 이름 = 길게 누르면 풍선 도움말)
         ctl = Win.Box(c);
-        // v4.0.6: 아이콘만 두 줄 (이름 = 길게 누르면 풍선 도움말)
         // 1줄: 이전 곡 · 뒤로 5초 · 재생/일시정지 · 정지 · 앞으로 5초 · 다음 곡 | 다음 곡 자동 · 반복
         playButton = Win.IconButton(c, "▶", "재생 / 일시정지", delegate { PlayPause?.Invoke(); }, true);
         AutoNext = Win.IconToggle(c, "→", "다음 곡 자동", false);
         Repeat = Win.IconToggle(c, "🔁", "반복 재생", false);
-        ctl.AddView(Win.IconRow(c,
+        ctl.AddView(Win.IconRow(c, true,
             Win.IconButton(c, "⏮", "이전 곡", delegate { PrevSong?.Invoke(); }),
             Win.IconButton(c, "⏪", "뒤로 5초", delegate { if (!busy()) S.SeekBy(-5); }),
             playButton,
             Win.IconButton(c, "■", "정지", delegate { StopPressed?.Invoke(); }),
             Win.IconButton(c, "⏩", "앞으로 5초", delegate { if (!busy()) S.SeekBy(5); }),
             Win.IconButton(c, "⏭", "다음 곡", delegate { NextSong?.Invoke(); }),
-            Gap(c), AutoNext, Repeat));
-
-        // 2줄: 속도 · 키 · 볼륨 ([−] 값 [+]) · 초기화
+            Win.Separator(c), AutoNext, Repeat));
+        // 2줄: 속도 · 키 · 볼륨 · 초기화
         var row2 = new List<View>();
-        row2.AddRange(IconStepper(c, "⏱", "속도 (느리게 − / + 빠르게)", out speedValue, d => { if (!busy()) S.SetSpeed(Math.Round(S.Options.Speed * 100 + d * 5) / 100.0); }));
-        row2.AddRange(IconStepper(c, "♯", "키 (− 낮게 / + 높게, 반음)", out keyValue, d => { if (!busy()) S.SetKey(S.Options.Transpose + d); }));
-        row2.AddRange(IconStepper(c, "🔊", "볼륨", out volValue, d => { if (!busy()) S.SetGain(Math.Round(S.Options.Gain * 10 + d) / 10.0); }));
-        row2.Add(Gap(c));
-        row2.Add(Win.IconButton(c, "↺", "속도 · 키 · 볼륨 초기화", delegate { if (!busy()) S.ResetAdjustments(); }));
-        var adjust = Win.IconRow(c, row2.ToArray());
-        adjust.SetPadding(0, Dp(6), 0, 0);
+        row2.AddRange(Stepper(c, "속도", "−", "+", "재생 속도 50% ~ 200%", out speedValue, d => { if (!busy()) S.SetSpeed(Math.Round(S.Options.Speed * 100 + d * 5) / 100.0); }));
+        row2.AddRange(Stepper(c, "키", "♭", "♯", "키: ♭ 낮게 (남성) / ♯ 높게 (여성), 반음 단위", out keyValue, d => { if (!busy()) S.SetKey(S.Options.Transpose + d); }));
+        row2.AddRange(Stepper(c, "볼륨", "−", "+", "볼륨", out volValue, d => { if (!busy()) S.SetGain(Math.Round(S.Options.Gain * 10 + d) / 10.0); }));
+        row2.Add(Win.IconButton(c, "↺", "초기화: 속도 · 키 · 볼륨", delegate { if (!busy()) S.ResetAdjustments(); }));
+        var adjust = Win.IconRow(c, true, row2.ToArray());
+        adjust.SetPadding(0, Dp(4), 0, 0);
         ctl.AddView(adjust);
+        leftCol.AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
-        middle.AddView(stage.ScoreBox, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 46) { RightMargin = Dp(6) });
+        middle.AddView(leftCol, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 46) { RightMargin = Dp(6) });
         middle.AddView(stage.MixerBox, new LayoutParams(0, ViewGroup.LayoutParams.MatchParent, 54));
         AddView(middle, new LayoutParams(ViewGroup.LayoutParams.MatchParent, 0, 1) { BottomMargin = Dp(6) });
 
@@ -184,8 +188,9 @@ internal sealed class WideDeck : LinearLayout
         seekRow.AddView(Win.Field(lenText));
         seekRow.AddView(Win.Field(readoutText), new LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = Dp(10) });
         AddView(seekRow, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
-        // 4. 재생 상자 (데크 · 노래방 같은 자리)
-        AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent) { BottomMargin = Dp(6) });
+        // 노래방 화면에서는 재생 상자를 진행 막대 아래로 옮긴다
+        karaokeCtlSlot = new FrameLayout(c) { Visibility = ViewStates.Gone };
+        AddView(karaokeCtlSlot, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
 
         // ---------------------------------------------------------------- 7. 가사 · 8. 건반
         AddView(stage.LyricsBox, new LayoutParams(ViewGroup.LayoutParams.MatchParent, Dp(68)) { BottomMargin = Dp(6) });
@@ -213,13 +218,15 @@ internal sealed class WideDeck : LinearLayout
     /// <summary>노래방 화면인가 (false = 데크).</summary>
     public bool KaraokeOn { get { return stage.WideKaraoke >= 0; } }
 
-    /// <summary>데크 ↔ 노래방: 곡 정보 · 가운데 · 가사 · 건반 대신 노래방 화면 (진행 막대 · 재생 상자는 그대로, 재생도 그대로).</summary>
+    /// <summary>데크 ↔ 노래방: 재생 상자를 그 화면으로 옮기고 나머지 칸을 바꿔 보인다 (재생은 그대로).</summary>
     public void SetKaraoke(bool on)
     {
         if (on == KaraokeOn) return;
         var deckRows = on ? ViewStates.Gone : ViewStates.Visible;
         info.Visibility = middle.Visibility = keys.Visibility = deckRows;
-        karaokeArea.Visibility = on ? ViewStates.Visible : ViewStates.Gone;
+        if (on) { leftCol.RemoveView(ctl); karaokeCtlSlot.AddView(ctl); }
+        else { karaokeCtlSlot.RemoveView(ctl); leftCol.AddView(ctl, new LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)); }
+        karaokeArea.Visibility = karaokeCtlSlot.Visibility = on ? ViewStates.Visible : ViewStates.Gone;
         stage.WideKaraoke = on ? karaokeTab : -1;   // 가사 칸도 여기서 (노래방은 화면 안에 가사)
         Win.SetAccent(karaokeButton, on);
         for (int i = 0; i < karaokeTabs.Length; i++) Win.SetAccent(karaokeTabs[i], i == karaokeTab);
@@ -311,24 +318,18 @@ internal sealed class WideDeck : LinearLayout
         return t;
     }
 
-    /// <summary>아이콘 [−] 값 [+] (속도 · 키 · 볼륨): 한 줄에 펼쳐 넣을 칸들 (<see cref="Win.IconRow"/>). 세로 데크도 쓴다.</summary>
-    internal static View[] IconStepper(Context c, string icon, string tip, out TextView value, Action<int> step)
+    /// <summary>이름 [−] 값 [+] (Windows 재생 상자의 속도 · 키 · 볼륨): 한 줄에 펼쳐 넣을 칸들 (<see cref="Win.IconRow"/>). 세로 데크도 쓴다.</summary>
+    internal static View[] Stepper(Context c, string caption, string minus, string plus, string tip, out TextView value, Action<int> step)
     {
         value = Win.ValueField(c);
         if (OperatingSystem.IsAndroidVersionAtLeast(26)) value.TooltipText = tip;
         return new View[]
         {
-            Win.IconLabel(c, icon, tip),
-            Win.IconButton(c, "−", tip, delegate { step(-1); }),
+            Win.Caption(c, caption),
+            Win.IconButton(c, minus, tip, delegate { step(-1); }),
             value,
-            Win.IconButton(c, "+", tip, delegate { step(1); }),
+            Win.IconButton(c, plus, tip, delegate { step(1); }),
         };
-    }
-
-    /// <summary>줄 안 묶음 사이 틈.</summary>
-    internal static View Gap(Context c)
-    {
-        return new View(c) { LayoutParameters = new LayoutParams((int)(8 * c.Resources.DisplayMetrics.Density), 1) };
     }
 }
 

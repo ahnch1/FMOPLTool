@@ -117,8 +117,8 @@ internal static class Win
     internal const int IconMinDp = 50;
 
     /// <summary>
-    /// 아이콘만 있는 재생 버튼 (v4.0.6): 글자 없이 크게, 이름은 길게 누르면 보이는 풍선 도움말 (안드로이드 8+).
-    /// 줄 안에서 넓이를 나눠 갖도록 넓이 0 + 무게 1로 놓는다 (<see cref="IconRow"/>).
+    /// 아이콘만 있는 재생 버튼 (v4.0.6, Windows 재생 상자의 아이콘 버튼): 글자 없이 크게, 이름은 길게 누르면 보이는 풍선 도움말 (안드로이드 8+).
+    /// 줄에 놓는 것은 <see cref="IconRow"/>.
     /// </summary>
     internal static Button IconButton(Context c, string icon, string tip, EventHandler click, bool accent = false)
     {
@@ -144,7 +144,7 @@ internal static class Win
     private static void ShapeIcon(Context c, Button b, string tip)
     {
         b.SetMinWidth(0);
-        b.SetMinimumWidth(Dp(c, 44));
+        b.SetMinimumWidth(Dp(c, 36));   // 줄 넓이를 나눠 가지므로 좁은 칸에서도 두 줄에 든다
         b.SetMinHeight(0);
         b.SetMinimumHeight(Dp(c, IconMinDp));
         b.SetPadding(Dp(c, 2), 0, Dp(c, 2), 0);
@@ -154,31 +154,41 @@ internal static class Win
         if (OperatingSystem.IsAndroidVersionAtLeast(26)) b.TooltipText = tip;
     }
 
-    /// <summary>한 줄 (가로): 아이콘 버튼은 넓이를 고루 나눠 갖고, 값 칸 · 틈은 제 넓이.</summary>
-    internal static LinearLayout IconRow(Context c, params View[] items)
+    /// <summary>
+    /// 한 줄 (가로). stretch = 아이콘 버튼이 줄 넓이를 고루 나눠 갖는다 (세로 화면, 폰 넓이에 맞춤),
+    /// 아니면 Windows 재생 상자처럼 버튼마다 제 넓이로 왼쪽부터 (가로 데크). 값 칸 · 글자 · 틈은 늘 제 넓이.
+    /// </summary>
+    internal static LinearLayout IconRow(Context c, bool stretch, params View[] items)
     {
         var row = new LinearLayout(c) { Orientation = Orientation.Horizontal };
         row.SetGravity(GravityFlags.CenterVertical);
         foreach (var v in items)
         {
-            bool share = v is Button;
-            int w = share ? 0 : v.LayoutParameters != null && !(v is TextView) ? v.LayoutParameters.Width : ViewGroup.LayoutParams.WrapContent;   // 틈 = 정한 넓이
+            bool share = stretch && v is Button;
+            int w = share ? 0 : v.LayoutParameters != null && !(v is TextView) ? v.LayoutParameters.Width : ViewGroup.LayoutParams.WrapContent;   // 틈 · 구분선 = 정한 넓이
             var lp = new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.WrapContent, share ? 1 : 0)
             { LeftMargin = Dp(c, 2), RightMargin = Dp(c, 2) };
+            if (!(v is Button) && !(v is TextView) && v.LayoutParameters != null) lp.Height = v.LayoutParameters.Height;
             row.AddView(v, lp);
         }
         return row;
     }
 
-    /// <summary>작은 아이콘 글자 (속도 · 키 · 볼륨 앞, 버튼 아님).</summary>
-    internal static TextView IconLabel(Context c, string icon, string tip)
+    /// <summary>재생 상자 글자 (속도 · 키 · 볼륨, 버튼 아님 — Windows 재생 상자와 같은 글).</summary>
+    internal static TextView Caption(Context c, string text)
     {
-        var t = new TextView(c) { Text = icon, TextSize = 18, Gravity = GravityFlags.Center };
-        t.SetTextColor(WideDeck.Muted);
-        t.SetPadding(Dp(c, 4), 0, Dp(c, 1), 0);
-        t.ContentDescription = tip;
-        if (OperatingSystem.IsAndroidVersionAtLeast(26)) t.TooltipText = tip;
+        var t = new TextView(c) { Text = text, TextSize = 15, Gravity = GravityFlags.Center };
+        t.SetTextColor(WideDeck.Text);
+        t.SetPadding(Dp(c, 6), 0, Dp(c, 2), 0);
         return t;
+    }
+
+    /// <summary>재생 버튼 · 다음 곡 자동 사이의 세로 구분선 (Windows 재생 상자처럼).</summary>
+    internal static View Separator(Context c)
+    {
+        var v = new View(c) { LayoutParameters = new ViewGroup.LayoutParams(Dp(c, 2), Dp(c, 34)) };
+        v.SetBackgroundColor(Color.ParseColor("#A0A0A0"));
+        return v;
     }
 
     /// <summary>값 칸 (100% · ±0): 고정폭 청록 글자, 테두리 칸.</summary>

@@ -54,7 +54,8 @@ public static class HootSongs
         if (HootNamcoC352.Handles(e.Driver, e.Type)) return HootNamcoC352.Load(path);   // 남코 System 11 · 22 · NB-1 M37702 + C352 (스스로 도는 칩, v3.0.15~)
         if (HootNamcoH8.Handles(e.Driver, e.Type)) return HootNamcoH8.Load(path);   // 남코 System 12 · ND-1 H8/3002 + C352 (v3.0.16~)
         if (HootIremM92.Handles(e.Driver, e.Type)) return HootIremM92.Load(path);
-        if (HootTaitoZoom.Handles(e.Driver, e.Type)) return HootTaitoZoom.Load(path);   // 타이토 ZN · G-Net ZOOM MN10200 + ZSG-2 (v3.0.18~)   // 아이렘 M92 암호 V35 + YM2151 + GA20 (v3.0.17~)
+        if (HootTaitoZoom.Handles(e.Driver, e.Type)) return HootTaitoZoom.Load(path);
+        if (HootNamcoNa1.Handles(e.Driver, e.Type)) return HootNamcoNa1.Load(path);   // 남코 NA-1 C69 + C219 (v3.0.19~)   // 타이토 ZN · G-Net ZOOM MN10200 + ZSG-2 (v3.0.18~)   // 아이렘 M92 암호 V35 + YM2151 + GA20 (v3.0.17~)
         if (HootFuuki.Handles(e.Driver, e.Type)) return HootFuuki.Load(path);   // 풍기 FG-3 Z80 + YMF278B (스스로 도는 칩, v2.5.48~)
         if (HootKonamiGx400.Handles(e.Driver, e.Type)) return HootKonamiGx400.Load(path);   // 코나미 GX400 · Nemesis AY × 2 + K005289 (스스로 도는 칩, v2.5.47~)
         if (HootKonamiVlm.Handles(e.Driver, e.Type)) return HootKonamiVlm.Load(path);   // 코나미 6809 + VLM5030 음성 (스스로 도는 칩, v2.5.46~)   // 세타 계열 X1-010 (메인 68000 + hoot 패치, 스스로 도는 칩, v2.5.44~)

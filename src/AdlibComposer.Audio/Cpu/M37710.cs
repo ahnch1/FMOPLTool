@@ -57,6 +57,8 @@ public sealed class M37710
     private long adNext = -1;                                 // A-D 변환 끝 (사이클, −1 = 없음)
     /// <summary>A-D 입력 (줄 0~7, 0~3FFh). 없으면 0.</summary>
     public Func<int, int> Analog;
+    /// <summary>포트 출력 래치에 쓸 때 (p, 값) — 보드가 출력 핀을 보려면 (NA-1 포트 4 · 5).</summary>
+    public Action<int, byte> PortOut;
     private readonly ushort[] adResult = new ushort[8];
     private readonly double[] timerNext = new double[8];
     /// <summary>타이머가 울린 수 (진단).</summary>
@@ -170,7 +172,7 @@ public sealed class M37710
         {
             int off = a - 2, p = (off & ~3) / 2 + (off & 1);
             if (p > 10) return;
-            if ((off & 2) != 0) portDir[p] = v; else portReg[p] = v;
+            if ((off & 2) != 0) portDir[p] = v; else { portReg[p] = v; PortOut?.Invoke(p, v); }
             return;
         }
         switch (a)

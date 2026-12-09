@@ -19,7 +19,7 @@ public static class HootArchive
 {
     public const string Extension = ".hoot";
     /// <summary>항목을 써 둔 표시 (재생할 수 있는 드라이버가 늘면 이름을 바꿔 이미 푼 zip에도 다시 쓴다: 2 = SPC · KSS · NSF · GBS 더함, 3 = PC/AT DOS, 4 = MIDI 판, 5 = pc98vx · pc98).</summary>
-    private const string Mark = ".fmopl_hoot93";
+    private const string Mark = ".fmopl_hoot94";
 
     /// <summary>
     /// 재생할 수 있는 hoot 드라이버 · 형식: pc98dos opn · opna · 86 · beep · pcatdos adlib · soundblaster16 · beep (기계 흉내), 그리고 이미 읽는 파일을 곡 코드로 고르는 것 —
@@ -116,7 +116,8 @@ public static class HootArchive
                 || t == "system2"                                                                          // 6809 + YM2151 + C140 (HootNamcoSys2)
                 || t == "system86" || t == "wsg63701"                                                      // HD63701 MCU + (YM2151) + CUS30 (HootNamcoSys86)
                 || t == "system11" || t == "system22" || t == "nb1"                                        // M37702 + C352, S22 BIOS (HootNamcoC352, v3.0.15~)
-                || t == "system12" || t == "nd1";                                                          // H8/3002 + C352 (HootNamcoH8, v3.0.16~)
+                || t == "system12" || t == "nd1"                                                           // H8/3002 + C352 (HootNamcoH8, v3.0.16~)
+                || t == "na1";                                                                             // C69 (M37702 NSA-BIOS) + C219 (HootNamcoNa1, v3.0.19~)
             case "banpresto": return t == "dbz" || t == "ultraman"                                         // Z80 + YM2151 + OKIM6295 (HootOpmBoard 배치)
                 || t == "agallet" || t == "metmqstr" || t == "mazinger" || t == "macross2"                                                       // 케이브 Z80 + YM2151 + OKIM6295 × 2 (HootOpmBoard)
                 || t == "godzilla" || t == "sdgndmps"                                                      // 세이부 사운드 + YM2151 (HootSeibu raiden2)

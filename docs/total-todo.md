@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v3.0.18** (`Directory.Build.props`).
+- 마지막 버전: **v3.0.19** (`Directory.Build.props`).
 - hoot 재생 안 됨: **276** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
 - 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
-- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) · p4-c 아이렘 M92 (v3.0.17) · p4-d 타이토 ZOOM (v3.0.18) 끝. 남은 것: NA-1 (C219, 68000 자료), TMS57002 효과 (리버브 · 코러스, 선택), WSR (원더스완 형식, M5-2 — hoot 아님).
+- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) · p4-c 아이렘 M92 (v3.0.17) · p4-d 타이토 ZOOM (v3.0.18) · p4-e 남코 NA-1 (v3.0.19) 끝. 남은 것: TMS57002 효과 (리버브 · 코러스, 선택), WSR (원더스완 형식, M5-2 — hoot 아님).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,15 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p4-e — 남코 NA-1 · NA-2 (C69 · C70 + C219) (v3.0.19) 끝
+- 기판 `HootNamcoNa1.cs` (MAME namcona1.cpp): MCU 0800h 우편함 (68000 칸 4 쓰기 → IRQ0), 1000h C219 (LE), 2000h · 200000h 작업 RAM (바이트 주소 그대로 — MAME swapendian_int16은 낱말 → LE 변환일 뿐), 3000h RAM, C000h BIOS. 포트 4 bit 3 = 68000 리셋 풀기, 포트 5 bit 0 = bit 1. IRQ1 = 60Hz, 그때 F60h = 0 (MAME simulate_mcu). `Cpu/M37710.cs`에 `PortOut` 훅.
+- hoot pcm = 68000 롬 공간 일부 (게임에 따라 프로그램 롬 ep0 또는 ep1, 200000h~ 데이터 마스크 롬) — hoot는 68000을 돌리지 않는 것으로 보임 (tinklpit · bkrtmaq는 게임 코드 롬이 빠짐). 그래서 라이브러리 흉내:
+  ① 초기화 무늬 `33FC 001F 00EF FF1C 4238 0FBF` → 68000으로 세 번째 `move.b #3,$F72 · move.w #0,$3F8008` 뒤 bra까지 실행 (MCU 코드 조각 업로드, F60h 기다림). ② 적재: `move.b #n,$8F0` 앞 100h 안의 `lea/movea src,a0 · dst,a1 · move #n,d7` 블록 — 바퀴 수 (…FF면 n+1) × 고리 몸의 `22D8` 수 × 4 (긴 펼친 고리 = 4). 묶음은 롬 주소 차례, 겹치지 않는 블록만 보탬. 8F0h · 8F2h 값도 거기서. ③ 수직 귀선마다 FBFh 지움 · F72h bit 7 · 우편함 칸 4 (68000 vblank 처리). ④ 곡 = 요청 표 `move.w #(코드 << 8 | 40h),$08ss.w`에서 찾은 칸 (없으면 820h).
+  - 순서 자료 뭉치: 머리 `xx00 xxxx xxxx 0000`, 12h부터 곡 코드마다 LE 포인터 (빈 곡 = 같은 포인터). knckhead는 장면마다 다른 뭉치를 실으니 곡이 든 묶음을 요청 때 골라 다시 실음. 프로그램 롬 없는 4항목은 `1200 … 0000` 머리 (1000h 경계)를 찾아 [Q − 50000h, Q + 10000h) → 20000h~ (다른 게임들의 배치와 같음), 초기화 업로드는 없이도 남.
+  - xday2: hoot 목록은 dat2를 짝 · 홀 둘 다에 놓음 → dat3가 있으면 짝에 (MAME대로).
+- 진단 (68000 전체 실행 시도 중 쓴 것): 68000 버스 (`Main68k`: 커스텀 키 · EEPROM · vreg · 레벨 4 인터럽트)는 그대로 둠. SelfTest `hootna1` (swcourt · knckhead · bkrtmaq; HOOT_SONGS · HOOT_PEEK · HOOT_WPEEK · HOOT_DIS 주소,개수,mx · HOOT_WATCH from,to[,pc] · HOOT_WR · HOOT_MAIL · HOOT_PC).
+- 결과: 11항목 222곡 중 무음 knckhead 100h 넘는 코드 4개 (요청 방법 모름), fghtatck 0x13 (MCU 멈춤 — 데이터 롬만 있는 배치 짐작이 이 곡엔 틀린 듯), 거의 무음 fghtatck 0x15 · 0x1B · xday2 0x1C · 0x12 (짧은 효과 · 정비 모드로 보임). 넘침 몇 표본 → 레벨 0.8. 276 → 265. `HootArchive.Mark` → `94`.
 
 ### p4-d — MN10200 + ZSG-2 · 타이토 ZN · G-Net ZOOM 보드 (v3.0.18) 끝
 - CPU `Cpu/Mn10200.cs` (MAME mn10200.cpp: 레지스터 · 더하기/빼기 플래그 · 인터럽트 그룹 1~10 ICRL/ICRH · 바깥 IRQ0~3 엣지/레벨 · 8비트 타이머 10 + 분주기 2 · 포트 · 내부 입출력 00FC00h~). 명령 몸통 `Cpu/Mn10200.Ops.cs`는 `docs/genmn102.py`가 MAME execute_run을 그대로 옮긴 것 (형변환 → S8/S16/U16, 정수 조건 → B()). 사이클 = 25MHz ÷ 4. 바깥 IRQ 핀은 높음에서 시작 (0이면 첫 IRQ0 떨어짐 엣지가 안 먹힘).

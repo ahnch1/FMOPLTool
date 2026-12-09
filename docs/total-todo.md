@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v3.0.16** (`Directory.Build.props`).
-- hoot 재생 안 됨: **299** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 마지막 버전: **v3.0.17** (`Directory.Build.props`).
+- hoot 재생 안 됨: **283** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
 - 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
-- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-c V30/V35 + GA20, p4-d ZSG2.
+- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) · p4-c 아이렘 M92 (v3.0.17) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-d ZSG2, WSR (원더스완 형식, M5-2 — hoot 아님).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,15 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p4-c — 암호 V35 + YM2151 + GA20 · 아이렘 M92 · M107 (v3.0.17) 끝
+- CPU: 새 코어 대신 있는 `Cpu/X86.cs` (286 리얼 모드)에 NEC 모드 `Cpu/X86.Nec.cs`: 명령 바이트 (접두어 포함, 피연산자 · 0F 둘째 바이트는 아님)를 표로 풂 (`OpcodeTable`), 0F 10h~1Fh TEST1 · CLR1 · SET1 · NOT1, ROL4 · ROR4, FINT (`Fint`), BTCLR (`SfrRead` · `SfrWrite`), BRKN · BRKS, AAM · AAD 즉치 무시. 명령 읽기는 `CodeRead` (V25는 명령을 늘 프로그램 공간에서 — FFFF0h 리셋 벡터가 SFR 창과 겹침). 레지스터 뱅크 명령 · 인터럽트는 세기만 (M92 15항목 모두 0). `Fetch16`은 이제 `Fetch8` 둘.
+- 풀기 표 `Cpu/IremCpu.cs` (MAME irem_cpu.cpp, 모르는 칸 90h): hoot subtype 0 rtypeleo (firebarr도) · 1 inthunt · 2 gunforce · 3 bomberman · 4 lethalth · 5 dynablaster · 6 mysticri · 7 majtitl2 · 8 hook · 9 leagueman · 0Ah psoldier · 0Bh lethalth (gunforc2, MAME와 같게) · 0Ch dsoccr94.
+- 새 칩 `Chips/IremGA20.cs` (MAME iremga20.cpp: 4채널 8비트, 00h = 끝, 표본율 = 클럭 ÷ 4).
+- 기판 `HootIremM92.cs` (MAME m92.cpp sound_map): ROM 00000h~1FFFFh (code offset 0 = 짝, 1 = 홀), RAM A0000h~, GA20 A8000h (짝 주소), YM2151 A8040h · A8042h, 래치 A8044h (읽기 · 받음 쓰기), 답 A8046h, FFFF0h = ROM 1FFF0h. V35 = 바깥 14.318MHz ÷ PCK (PRC), 내부 RAM · SFR 창은 IDB (게임은 9Fh로 옮김), EXIC · TMIC · ISPR · FINT 우선도, 타이머 0 · 1 · 시간 기준. YM2151 타이머 플래그 → INTP0 (올라갈 때), 래치 → INTP1.
+- 곡 요청 (gunforce 10ECh INTP1 처리 · 11DEh 큐 읽기를 `docs/necdis.py`로 역어셈블해 찾음): 래치 바이트는 A0280h 16칸 큐로; 드라이버는 00h를 받은 뒤부터 ([0319h] = FFh) 0 아닌 바이트를 명령으로 봄 → 00h 다음 곡 번호 (CPU가 받은 뒤 다음 바이트).
+- 섞기: hoot 기본 opm_mix 120h · pcm_mix 2D0h = MAME 비 (0.4 : 1.0)라 기본값을 1로 보고 `OpmLevel` 0.75 · `PcmLevel` 1.2 (15항목 첫 곡 넘침 없음, 꼭대기 0.2~0.65).
+- SelfTest `hootm92` (GA20 · NEC 자체 검사 + gunforce · rtypeleo, HOOT_SONGS · HOOT_PC · HOOT_PEEK · HOOT_WAV). 15항목 (16) 첫 곡 모두 소리, gunforce 11곡 모두 소리. 299 → 283. `HootArchive.Mark` → `92`.
 
 ### p4-b — H8/3002 + C352 · 남코 System 12 · System 23 · Super 23 · Gorgon · ND-1 (v3.0.16) 끝
 - 새 CPU `Cpu/H8300H.cs` (손으로: 레지스터 · 깃발 산술 · 해독 (첫 낱말 표 + 둘째 · 셋째 낱말 맞춤) · H8/3002 내부 RAM FFFD10h~FFFF0Fh · 인터럽트 제어기 (h8h_intc: ISCR · IER · ISR · ICR 우선도, IRQ0~5 = 벡터 12~17) · 16비트 타이머 ITU 5채널 (GRA · GRB · 넘침 인터럽트, 맞으면 지움) · 포트 · SCI는 늘 보낼 수 있음 (SSR 84h)) + `Cpu/H8300H.Ops.cs` (MAME h8.lst에서 `docs/genh8.py`로 만든 명령 몸통 264개 — 손으로 고치지 말고 다시 만들 것). 역어셈블 `docs/h8dis.py` (h8make.py d h 표 + 바이트 뒤바꾼 롬).

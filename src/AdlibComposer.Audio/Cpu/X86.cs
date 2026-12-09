@@ -92,8 +92,8 @@ public sealed partial class X86
     public void Write8(int seg, int off, int v) { bus.Write(Linear(seg, off), (byte)v); }
     public void Write16(int seg, int off, int v) { bus.Write(Linear(seg, off), (byte)v); bus.Write(Linear(seg, off + 1), (byte)(v >> 8)); }
 
-    private int Fetch8() { int v = Read8(CS, IP); IP = (IP + 1) & 0xFFFF; return v; }
-    private int Fetch16() { int v = Read16(CS, IP); IP = (IP + 2) & 0xFFFF; return v; }
+    private int Fetch8() { int v = CodeRead != null ? CodeRead(Linear(CS, IP)) : Read8(CS, IP); IP = (IP + 1) & 0xFFFF; return v; }
+    private int Fetch16() { int lo = Fetch8(); return lo | (Fetch8() << 8); }
 
     public void Push(int v) { SP = (SP - 2) & 0xFFFF; Write16(SS, SP, v); }
     public int Pop() { int v = Read16(SS, SP); SP = (SP + 2) & 0xFFFF; return v; }
@@ -334,7 +334,7 @@ public sealed partial class X86
         opStartIp = IP; opStartCs = CS;
         if (CS != lastCs || IP <= lastIp || IP > lastIp + 15) { History[historyPos & 63] = ((long)((lastCs << 16) | lastIp) << 32) | (uint)((CS << 16) | IP); historyPos++; }
         lastCs = CS; lastIp = IP;
-        int op = Fetch8();
+        int op = FetchOp();
         for (int n = 0; n < 14; n++)   // 접두어 (세그먼트 · REP · LOCK, 386: FS · GS · 크기)
         {
             if (op == 0x26 || op == 0x2E || op == 0x36 || op == 0x3E) segOverride = (op >> 3) & 3;
@@ -344,7 +344,7 @@ public sealed partial class X86
             else if (op == 0xF2) rep = 1;
             else if (op == 0xF3) rep = 2;
             else if (op != 0xF0) break;
-            op = Fetch8();
+            op = FetchOp();
         }
         Cycles += 2;
         Execute(op);
@@ -353,6 +353,7 @@ public sealed partial class X86
     private void Execute(int op)
     {
         if ((op32 || addr32) && Execute386(op)) return;
+        if (Nec && ExecuteNec(op)) return;
         bool word = (op & 1) != 0;
         if (op < 0x40 && (op & 7) < 6)
         {

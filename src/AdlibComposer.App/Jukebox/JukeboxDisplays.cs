@@ -9,8 +9,8 @@ using AdlibComposer.Formats;
 
 namespace AdlibComposer.App.Jukebox;
 
-// v4.0.2: 표시 방식 (Implay · Ocplay)은 새 데크 배치 하나로 합침 (JukeboxView). 노래방 (KaraokeView) · 노래방(Cyberfunk) (CyberView)는
-// 배치를 정할 때까지 코드만 남겨 둔다 (지금은 화면에 붙이지 않음).
+// v4.0.2: 표시 방식 (Implay · Ocplay)은 새 데크 배치 하나로 합침 (JukeboxView).
+// v4.0.4: 노래방 (KaraokeView) · 노래방 (Cyberpunk) (CyberView)는 페이지 메뉴 "노래방" 화면의 두 탭 (JukeboxView.Karaoke.cs).
 
 /// <summary>
 /// 데크 왼쪽 악보 · 음량: 검은 상자 위쪽 = Composer 악보처럼 채널 색 막대가 흐르는 작은 피아노롤 (오른쪽 끝 = 지금, 최근 몇 초),
@@ -162,9 +162,7 @@ internal sealed class KaraokeView : DeckControl
 
     public string Title = "";
     /// <summary>곡 폴더에 그림이 없을 때 쓸 폴더 (설정 KaraokeFolder, null = 없음).</summary>
-#pragma warning disable CS0649   // 노래방은 배치를 정할 때까지 화면에 붙이지 않는다 (v4.0.2): 붙일 때 Jukebox가 채운다
     public Func<string> FallbackFolder;
-#pragma warning restore CS0649
     /// <summary>그림이 없을 때 칸을 두 번 클릭: 그림 폴더를 고르게 한다 (Jukebox가 설정에 남기고 다시 부른다).</summary>
     public event Action ChooseFolderRequested;
     /// <summary>지금 그림을 가져온 폴더 (곡 폴더 또는 설정 폴더, 없으면 null).</summary>

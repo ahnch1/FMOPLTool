@@ -6,7 +6,7 @@ using System.Windows.Forms;
 namespace AdlibComposer.App.Shell;
 
 /// <summary>프로그램의 페이지 (메뉴 하나 = 페이지 하나).</summary>
-internal enum AppPage { Composer, Instrument, Jukebox, Piano, Hoot, Note, Orgel, Tracker, Organizer, Transcribe }
+internal enum AppPage { Composer, Instrument, Jukebox, Piano, Hoot, Note, Orgel, Tracker, Organizer, Transcribe, Karaoke }
 
 /// <summary>
 /// 메뉴 줄(File …)과 툴바(새 곡 …) 사이의 가로 페이지 메뉴: 구역 머리글(PLAY / CREATE / SCORE / TOOLS) + 둥근 아이콘 메뉴.
@@ -54,6 +54,7 @@ internal sealed class NavBar : Control
 
         // 순서 = 흐름: 곡을 듣고(Jukebox) → 고치고(Composer) → 악보로(Note)
         Add("PLAY", AppPage.Jukebox, "Jukebox", "첫 페이지 · 왼쪽 목록에서 고르거나 끌어다 놓은 곡 재생 (ROL · IMS · SOP · S3M · STM · MOD · XM · IT · MID · WRK · VGM · KSS · NSF · HES …) · 가사 · 채널 믹서", Glyphs.Jukebox);
+        Add("PLAY", AppPage.Karaoke, "노래방", "Jukebox 곡을 노래방 화면으로: 노래방 (곡 폴더 그림 + 가사) · 노래방 (Cyberpunk) (네온 픽셀 화면 + 가사) — Jukebox와 같은 재생기라 오가도 곡이 이어진다", Glyphs.Karaoke);
         Add("PLAY", AppPage.Piano, "Piano", "건반 연주: GM · MT-32 악기 또는 작업 BNK 악기, 드럼 (채널 10) — 컴퓨터 키 Z S X D C V G B H N J M · [ ] 옥타브, 가운데 = 친 음 악보", Glyphs.Piano);
         Add("CREATE", AppPage.Composer, "Composer", "건반 악보 작곡 · 재생 (ROL / IMS / SOP) — Jukebox의 곡을 불러옴", Glyphs.Composer);
         Add("CREATE", AppPage.Tracker, "Tracker", "트래커 곡 만들기 (S3M / STM / MOD / NST) — Jukebox의 곡을 불러옴", Glyphs.Tracker);

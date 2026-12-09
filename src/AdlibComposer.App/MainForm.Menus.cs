@@ -52,7 +52,7 @@ internal sealed partial class MainForm
 
     private static string PageName(AppPage p)
     {
-        return p == AppPage.Instrument ? "Instrument Maker" : p == AppPage.Orgel ? "Orgel Note" : p.ToString();
+        return p == AppPage.Instrument ? "Instrument Maker" : p == AppPage.Orgel ? "Orgel Note" : p == AppPage.Karaoke ? "Karaoke (노래방)" : p.ToString();
     }
 
     // ================================================================ 페이지 F7 Playback · F8 Display (Composer 밖)
@@ -111,7 +111,7 @@ internal sealed partial class MainForm
     {
         var d = pageDisplayMenu.DropDownItems;
         d.Clear();
-        // Jukebox · Hoot: v4.0.2부터 데크 배치 하나 (표시 방식 Implay · Ocplay 뺌, 노래방 · Cyberfunk는 배치를 정할 때까지 메뉴 없음)
+        // Jukebox · Hoot: v4.0.2부터 데크 배치 하나 (표시 방식 Implay · Ocplay 뺌, 노래방은 페이지 메뉴의 "노래방")
         if (page == AppPage.Orgel)
         {
             d.Add(Item("Transpose Up", delegate { orgel.TransposeStep(1); }));
@@ -274,7 +274,7 @@ internal sealed partial class MainForm
         // NavBar와 같은 묶음 · 순서 (단축키 Ctrl+0~9는 그대로: ProcessCmdKey)
         var groups = new[]
         {
-            ("PLAY", new[] { (AppPage.Jukebox, "Ctrl+1"), (AppPage.Piano, "Ctrl+0") }),
+            ("PLAY", new[] { (AppPage.Jukebox, "Ctrl+1"), (AppPage.Karaoke, (string)null), (AppPage.Piano, "Ctrl+0") }),
             ("CREATE", new[] { (AppPage.Composer, "Ctrl+2"), (AppPage.Instrument, "Ctrl+3"), (AppPage.Tracker, "Ctrl+6") }),
             ("SCORE", new[] { (AppPage.Note, "Ctrl+4"), (AppPage.Orgel, "Ctrl+5"), (AppPage.Transcribe, "Ctrl+8") }),
         };
@@ -285,8 +285,9 @@ internal sealed partial class MainForm
             {
                 var target = p;
                 // Instrument Maker = Composer의 하위 화면 (위 페이지 줄에는 없음)
-                var it = Item(p == AppPage.Instrument ? "    └  Instrument Maker" : PageName(p), delegate { ShowPage(target); }, Keys.None, key);
-                it.Checked = page == p || (p == AppPage.Jukebox && page == AppPage.Hoot);   // hoot 탭도 Jukebox
+                var it = Item(p == AppPage.Instrument ? "    └  Instrument Maker" : PageName(p), delegate { GoPage(target); }, Keys.None, key);
+                it.Checked = p == AppPage.Karaoke ? page == AppPage.Jukebox && jukebox.KaraokeMode
+                    : page == p && !(p == AppPage.Jukebox && jukebox.KaraokeMode) || (p == AppPage.Jukebox && page == AppPage.Hoot);   // hoot 탭도 Jukebox, 노래방 = Jukebox의 다른 화면
                 d.Add(it);
             }
         }

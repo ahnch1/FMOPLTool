@@ -178,7 +178,7 @@ internal sealed partial class MainForm : Form
     {
         navBar.Dock = DockStyle.Top;
         navBar.Selected = page;
-        navBar.PageSelected += ShowPage;
+        navBar.PageSelected += GoPage;
 
         // 왼쪽 목록 = 떠 있는 패널 (v4.0.3: 평소 숨김, 페이지 메뉴 맨 왼쪽 단추 · F11로 밀어 연다 — MainForm.ListPanel.cs)
         leftHost.Controls.Add(browser);
@@ -317,6 +317,14 @@ internal sealed partial class MainForm : Form
     /// <summary>페이지 메뉴 / Ctrl+1~9: 페이지 바꾸기 (Ctrl+1 Jukebox, 2 Composer, 3 Instrument Maker, 4 Note … 9 Hoot).</summary>
     private void ShowPage(AppPage target)
     {
+        // 노래방 = Jukebox 페이지의 다른 화면 (같은 재생기: 오가도 곡이 멈추지 않는다)
+        bool karaokeWanted = target == AppPage.Karaoke;
+        if (karaokeWanted) target = AppPage.Jukebox;
+        if (page == AppPage.Jukebox && target == AppPage.Jukebox)
+        {
+            if (karaokeWanted && !jukebox.KaraokeMode) SetKaraoke(true);
+            return;   // ShowPage(Jukebox)는 노래방 화면을 그대로 둔다 (목록에서 곡을 고를 때 등) — 데크로는 GoPage
+        }
         if (page == target) return;
         var old = PageControl(page) as IShellPage;
         if (old != null) old.OnHidden();   // 먼저: Jukebox가 멈춘 위치를 기억하도록
@@ -325,7 +333,8 @@ internal sealed partial class MainForm : Form
         composer.ReleaseKeys();
 
         page = target;
-        navBar.Selected = target == AppPage.Hoot ? AppPage.Jukebox : target == AppPage.Instrument ? AppPage.Composer : target;   // hoot 목록 = Jukebox의 탭, Instrument Maker = Composer 안 화면
+        if (target == AppPage.Jukebox) jukebox.KaraokeMode = karaokeWanted;
+        navBar.Selected = target == AppPage.Jukebox && karaokeWanted ? AppPage.Karaoke : target == AppPage.Hoot ? AppPage.Jukebox : target == AppPage.Instrument ? AppPage.Composer : target;   // hoot 목록 = Jukebox의 탭, Instrument Maker = Composer 안 화면
         if (target == AppPage.Jukebox) player = jukebox;
         else if (target == AppPage.Hoot) player = hootJukebox;
         PullFromJukebox(target);
@@ -339,7 +348,7 @@ internal sealed partial class MainForm : Form
         browser.Visible = target != AppPage.Hoot;
         if (target == AppPage.Hoot) hootBrowser.EnsureLoaded();
         // 탭 (Files · hoot)은 Jukebox에서만. 목록은 평소 숨김 (단추로 밀어 연다), Piano에서는 목록 없음
-        listTabs.Visible = target == AppPage.Jukebox || target == AppPage.Hoot;
+        listTabs.Visible = (target == AppPage.Jukebox && !karaokeWanted) || target == AppPage.Hoot;   // 노래방은 Files 목록만
         listTabs.Selected = target == AppPage.Hoot ? 1 : 0;
         navBar.ListAvailable = target != AppPage.Piano;
         if (target == AppPage.Piano) CloseList(true);
@@ -357,6 +366,24 @@ internal sealed partial class MainForm : Form
         SyncMenus();
         UpdateStatus();
         PageControl(target).Focus();
+    }
+
+    /// <summary>페이지 메뉴 · Ctrl+1 · View 메뉴: 노래방 화면에서 Jukebox를 누르면 데크로 돌아간다.</summary>
+    private void GoPage(AppPage target)
+    {
+        if (target == AppPage.Jukebox && page == AppPage.Jukebox && jukebox.KaraokeMode) { SetKaraoke(false); return; }
+        ShowPage(target);
+    }
+
+    /// <summary>Jukebox 페이지 안에서 데크 ↔ 노래방 (재생은 그대로).</summary>
+    private void SetKaraoke(bool on)
+    {
+        jukebox.KaraokeMode = on;
+        navBar.Selected = on ? AppPage.Karaoke : AppPage.Jukebox;
+        listTabs.Visible = !on;
+        listTabs.Selected = 0;
+        UpdateHeader();
+        SyncMenus();
     }
 
     private Control PageControl(AppPage p)
@@ -378,6 +405,7 @@ internal sealed partial class MainForm : Form
 
     private void UpdateHeader()
     {
+        if (page == AppPage.Jukebox && jukebox.KaraokeMode) { headerTitle.Text = "노래방  —  " + navBar.HintFor(AppPage.Karaoke); return; }
         if (page == AppPage.Hoot) { headerTitle.Text = "Jukebox  —  hoot (XML): 게임 목록 (제작사 → 장비 → 게임 → 곡)에서 고른 곡을 기계 흉내로 재생"; return; }
         string name = page == AppPage.Instrument ? "Instrument Maker" : page == AppPage.Orgel ? "Orgel Note" : page.ToString();
         if (page == AppPage.Instrument) { headerTitle.Text = "Composer  ›  Instrument Maker  —  FM 악기 편집 · 시음 (BNK / INS)"; return; }
@@ -1110,7 +1138,7 @@ internal sealed partial class MainForm : Form
             case Keys.F2: if (instrumentMode) { instrument.FocusColumn(false); return true; } break;
             case Keys.F3: if (instrumentMode) { instrument.ShowPair(false); return true; } break;   // 4-op: 오퍼레이터 1·2
             case Keys.F4: if (instrumentMode) { instrument.ShowPair(true); return true; } break;    // 4-op: 오퍼레이터 3·4
-            case Keys.Control | Keys.D1: ShowPage(AppPage.Jukebox); return true;
+            case Keys.Control | Keys.D1: GoPage(AppPage.Jukebox); return true;
             case Keys.Control | Keys.D2: ShowPage(AppPage.Composer); return true;
             case Keys.Control | Keys.D3: ShowPage(AppPage.Instrument); return true;
             case Keys.Control | Keys.D4: ShowPage(AppPage.Note); return true;

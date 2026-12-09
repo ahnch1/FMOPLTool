@@ -21,7 +21,7 @@ namespace AdlibComposer.App.Views;
 /// 재생은 공유 오디오 엔진(Workspace.Audio)을 쓰고 Composer의 곡/뱅크는 건드리지 않는다.
 /// </summary>
 [System.ComponentModel.DesignerCategory("Code")]   // 코드로 만든 화면: 디자이너 대신 코드로 연다
-internal sealed class JukeboxView : UserControl, IShellPage
+internal sealed partial class JukeboxView : UserControl, IShellPage
 {
     private static readonly string[] SongExtensions = AdlibComposer.Player.FileCapabilities.PlayableExtensions;
 
@@ -119,6 +119,8 @@ internal sealed class JukeboxView : UserControl, IShellPage
         var deck = new Panel { Dock = DockStyle.Fill, BackColor = DeckTheme.Back };
         Controls.Add(deck);
         BuildDeck(deck);
+        deckPanel = deck;
+        BuildStage();   // 노래방 화면 (JukeboxView.Karaoke.cs)
 
         timer.Tick += delegate { Tick(); };
         VoiceColors.Changed += delegate
@@ -273,6 +275,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
     private void BuildDeck(Control host)
     {
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(12, 10, 12, 0), BackColor = DeckTheme.Back, Margin = new Padding(0) };
+        deckRoot = root;
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, PlayerDisplay.PreferredHeightPx + 8));   // 곡 정보
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));                                     // 악보 · 재생 | 믹서
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, TimeRowHeight + 8));                      // 진행 막대 + 상태
@@ -294,6 +297,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         stage.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.Controls.Add(stage, 0, 1);
         var leftCol = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 4, 0), BackColor = DeckTheme.Back };
+        deckLeftCol = leftCol;
         stage.Controls.Add(leftCol, 0, 0);
         mixer.Dock = DockStyle.Fill;
         mixer.Margin = new Padding(4, 0, 0, 0);
@@ -312,6 +316,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
 
         // ---------------------------------------------------------------- 5 · 6. 진행 막대 + 지금 상태
         var timeRow = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(9, 7, 9, 7), BackColor = DeckTheme.Panel };
+        timeRowPanel = timeRow;
         timeRow.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, timeRow.Width, timeRow.Height), true, DeckTheme.Panel, 2); };
         foreach (var l in new[] { posLabel, lenLabel })
         {
@@ -563,6 +568,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
         if (w <= 0) return;
         int h = transport.GetPreferredSize(new Size(w, 0)).Height;
         if (transport.Height != h) transport.Height = h;
+        if (karaokeMode) FitStageBottom();
     }
 
     /// <summary>돋움 버튼 (누르면 오목, 선 모양은 옛 DOS 버튼). primary(재생) = 청록 바탕 흰 글자.</summary>
@@ -1551,6 +1557,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
 
     private void Tick()
     {
+        SyncStage();
         if (!HasSong) return;
         if (state == PlayState.Playing && !ws.Audio.IsPlaying)
         {
@@ -1593,6 +1600,8 @@ internal sealed class JukeboxView : UserControl, IShellPage
             if (lyrics.State == null || st.Line != lyrics.State.Line || st.NextLine != lyrics.State.NextLine || !SameLit(st.Lit, lyrics.State.Lit))
             {
                 lyrics.State = st;
+                karaoke.State = st;
+                cyber.State = st;
                 lyrics.Invalidate();
             }
         }

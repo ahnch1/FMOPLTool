@@ -79,7 +79,8 @@ internal static class Glyphs
     public const char Organizer = '\uE8C8';   // Copy (같은 곡 정리)
     public const char Transcribe = '\uE720';  // Microphone (채보)
     public const char Piano = '\uE765';       // KeyboardClassic (Piano \uD398\uC774\uC9C0)
-    public const char ListPanel = '\uE700';   // GlobalNavigationButton (\uC67C\uCABD \uBAA9\uB85D \uC5F4\uAE30)
+    public const char Karaoke = '';     // MusicNote (노래방)
+    public const char ListPanel ='\uE700';   // GlobalNavigationButton (\uC67C\uCABD \uBAA9\uB85D \uC5F4\uAE30)
     public const char Hoot = '\uE7FC';       // Game (게임기: hoot 게임 목록)
     public const char Folder = '';
 }

@@ -80,7 +80,7 @@ P2에서 넘어온 bshark (타이토 Z 시스템, 68000 둘 + YM2610) — **끝 
 | V30 / V35 + GA20 | 16 + WSR | L | x86 기계에 NEC 확장 명령, **M92 사운드 CPU는 암호화** (MAME irem_cpu 표), GA20 칩 S | MAME nec · irem_cpu.cpp · iremga20.cpp · m92.cpp, libwonderswan · ares (WSR) |
 | 타이토 ZN · G-Net (ZSG2) | 7 | XL | MN10200 + TMS57002 DSP + ZSG2 — 맨 뒤 | MAME taito_zm.cpp · zsg2.cpp |
 
-**P4 합계: 약 6~8단계, hoot → 약 240** (ZN 빼면 약 245)
+**P4 합계: 약 6~8단계, hoot → 약 240** (ZN 빼면 약 245) (p4-a1 System 11 · 22 · NB-1 뒤 334)
 
 ### P5. 메가드라이브 게임별 형식 100
 

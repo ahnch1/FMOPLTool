@@ -19,7 +19,7 @@
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **263 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨, v2.5.50: 타이토 Z bshark 1 됨) |
+| roms (아케이드) | **263 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨, v2.5.50: 타이토 Z bshark 1 됨, v3.0.15: 남코 System 11 · 22 · NB-1 C352 39 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |

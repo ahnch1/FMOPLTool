@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v2.5.50** (`Directory.Build.props`).
-- hoot 재생 안 됨: **373** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 마지막 버전: **v3.0.15** (`Directory.Build.props`).
+- hoot 재생 안 됨: **334** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
 - 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
-- **다음 할 일: P4** — 새 CPU + 새 칩 (total-plan 2절 P4: M37702 + C352 · H8/3002 · V30/V35 + GA20 · ZSG2). P3 (SCSP · RF5C400 · MultiPCM · YMZ280B · X1-010 · YM2608 아케이드 · VLM5030 · K005289 · YMF278B, ES5505는 남은 항목 없음, p3-f VGM 칩) 끝.
+- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-b H8/3002 + C352 (System 12 · ND-1, C352 재사용), p4-c V30/V35 + GA20, p4-d ZSG2.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,15 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p4-a1 — M37702 + C352 · 남코 System 11 · System 22 · NB-1 (v3.0.15) 끝
+- 새 CPU `Cpu/M37710.cs` (MAME m37710 그대로: M · X 깃발을 실행 중에 보는 한 분기표, B 누산기 42h 앞붙이, 89h 곱셈 · 나눗셈 · LDT · RLA, 블록 옮김, 내부 레지스터 포트 · 타이머 A/B (타이머 모드) · A-D · 인터럽트 우선도, 내부 RAM 80h~27Fh) + `Cpu/M37710Dis.cs` (진단 역어셈블러, MAME m37710op.h 표에서 뽑음). 새 칩 `Chips/C352.cs` (MAME c352.cpp v2.0), `Chips/C219.cs` (MAME c219_device — NA-1용으로 미리 만듦, 아직 안 씀).
+- 기판 `HootNamcoC352.cs` (MAME namcos22 mcu_s22_program · namcos11 c76_map · namconb1): C352 2000h, 공유 RAM 4000h~BFFFh, BIOS C000h~ = bios 롬 C000h (pr1data.8k "S22-BIOS ver1.41" — 모든 게임 같음), 사운드 롬 200000h (System 11은 080000h · 280000h 거울), 포트 4 = 10h, IRQ0 · IRQ2 60Hz (반 프레임 어긋남). C352 클럭: S11 25.4016MHz, S22 24.576MHz, NB-1 24.192MHz, ÷288.
+- 곡 요청 (BIOS D6F0h 순회 · D788h 처리를 역어셈블해 찾음): 공유 4000h + 2 × 칸 낱말에 4000h | 번호 (11비트), BIOS가 8000h | 번호로 바꾸고 210000h + [210000h] + 3 × 번호의 24비트 포인터로 시작. 칸 0만 씀.
+- 사운드 롬 200000h = 5500h이면 BIOS가 200004h를 JSL (패치) — System 22 옛 게임 (ridgerac · gslugrsj 등)의 패치는 C74 내장 BIOS용이라 BE00h~BF78h에 코드를 베껴 ver1.41의 공유 RAM 점프표 (BEE2h~)를 덮고 C110h JMP (BF54h)에서 엉뚱한 곳으로 → 패치 표시를 숨김 (`HidePatch`).
+- SelfTest `hootc352` (진단 HOOT_PC · HOOT_RAM · HOOT_PEEK 주소,길이 · HOOT_DIS 주소,개수 · HOOT_TRACE (엉뚱한 곳으로 뛸 때까지 한 명령씩) · HOOT_SONGS · HOOT_WAV). 첫 곡이 "Stop the Music"이면 건넘.
+- 39항목 (S11 12 · S22 17 · NB-1 10) 첫 곡 모두 소리, tekken 52 · ridgerac 37 · gslugrsj 69곡 모두 소리. 373 → 334. `HootArchive.Mark` → `90`.
+- 남김 **NA-1 11 (C69 / C70 "NSA-BIOS ver1.21" + C219)**: 사운드 자료가 68000 프로그램에 있고 68000이 작업 RAM에 옮겨 우편함 (800h~, 68000 쓰기 offset 4 → IRQ0)으로 명령; hoot는 게임마다 `subtype` (0~0Ah)으로 따로 다룸 → 68000까지 돌리거나 게임마다 HLE가 필요.
 
 ### bshark · spacegun — 타이토 Z 시스템 Battle Shark · Space Gun (v2.5.50) 끝 (P2 → P3 넘어온 것)
 - 사운드 맵 (MAME taito/taito_z.cpp bshark_cpub_map): 사운드 Z80 없음 — 서브 68000 (CPU B, 12MHz)이 YM2610 (8MHz, 600000h~600007h 낱말 아래 바이트: 주소 0 · 데이터 0 · 주소 1 · 데이터 1)을 직접. ROM 000000h~07FFFFh (hoot code0 = 짝 바이트 c34_74 · 75, code1 = 홀 바이트 c34_72 · 73), RAM 108000h~10BFFFh, 메인과 나눈 RAM 110000h~113FFFh, 팬 400000h, 도로 칩 800000h, 수직 귀선 IRQ4 (HOLD). 40000Ah 읽기 (MAME도 모름)는 FFh.

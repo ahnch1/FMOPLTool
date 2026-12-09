@@ -13,7 +13,7 @@ using AdlibComposer.Formats;
 namespace AdlibComposer.App.Views;
 
 /// <summary>
-/// Jukebox 페이지: 플레이어 데크. 곡은 창 왼쪽의 공용 폴더 / 파일 목록(<see cref="FileBrowser"/>)에서 고른다.
+/// Jukebox · Hoot 페이지: 플레이어 데크. 곡은 창 왼쪽의 공용 폴더 / 파일 목록(<see cref="FileBrowser"/>) 또는 hoot 목록에서 고른다.
 /// SOP(OPL3, 최대 20트랙 · 4-op · 스테레오)는 곡 안의 악기로 AudioEngine.PlaySop이 재생한다 (뱅크 필요 없음).
 /// 데크: 곡 정보(곡 파일 · 불러온 악기 수/전체, 뱅크 · 악기 수, 가사 파일), 가사(같은 이름 ISS, 조합형 → 유니코드),
 /// 진행 막대(끌어서 이동), 재생 · 정지 · ±5초 · 이전/다음 곡, 속도 · 키(남성/여성) · 볼륨, 채널 믹서(악기 유무 · 연주 표시 · 음량 · 켜기/끄기 · 음높이).
@@ -106,10 +106,9 @@ internal sealed class JukeboxView : UserControl, IShellPage
     private InstrumentBank defaultBank;
     private string defaultBankPath;
 
-    /// <param name="hootLayout">Hoot 페이지: 가사가 없으므로 표시 방식 단추 · 가사 상자를 빼고, 믹서 (Implay)와 작은 악보 (Ocplay)를 좌우로 함께 보인다.</param>
-    public JukeboxView(Workspace ws, Func<AppSettings> settings, Func<bool> openAudio, ISongList browser, bool hootLayout = false)
+    /// <summary>Jukebox · Hoot 페이지가 같은 데크 배치를 쓴다 (왼쪽 목록만 다름).</summary>
+    public JukeboxView(Workspace ws, Func<AppSettings> settings, Func<bool> openAudio, ISongList browser)
     {
-        this.hootLayout = hootLayout;
         this.ws = ws;
         this.browser = browser;
         this.settings = settings;
@@ -153,15 +152,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
 
     private void MarkPlaying()
     {
-        // 표시 방식: 노래방은 새 곡 폴더의 그림 · 가사, Ocplay는 흐름을 비운다
-        karaoke.Lyrics = lyrics.Lyrics;
-        karaoke.State = null;
-        karaoke.Title = display.Title ?? "";
-        cyber.Lyrics = lyrics.Lyrics;
-        cyber.State = null;
-        cyber.Title = display.Title ?? "";
-        if (karaoke.Visible && currentPath != null) karaoke.SetSong(ChipSongs.FilePart(currentPath));
-        ocView.Clear();
+        score.Clear();   // 새 곡: 악보 흐름을 비운다
         browser.MarkCurrent(currentPath);   // "파일::n"이면 파일 목록이 그 파일을 펼쳐 곡 줄을 고른다
     }
 
@@ -190,22 +181,13 @@ internal sealed class JukeboxView : UserControl, IShellPage
 
     private bool cueOnly;
 
+    /// <summary>데크 왼쪽 위: 흐르는 작은 악보 + 채널마다 세로 음량 막대.</summary>
+    private readonly ScoreMeterView score = new ScoreMeterView { Dock = DockStyle.Fill };
+    /// <summary>진행 막대 오른쪽: 템포 · 속도 · 키 · 볼륨.</summary>
+    private readonly StatusReadout readout = new StatusReadout();
+    /// <summary>데크 왼쪽 아래 재생 상자 (아이콘 버튼 · 파일 안 곡 · 속도 / 키 / 볼륨, 좁으면 줄을 바꾼다).</summary>
+    private readonly FlowLayoutPanel transport = new FlowLayoutPanel();
     // 파일 안 곡 줄
-    private RowStyle topRowStyle;
-    /// <summary>조작 상자 (재생 버튼 · 속도/키/볼륨 · 파일 안 곡 · 진행 막대)와 그 안 흰 상자들.</summary>
-    private readonly Panel controlBox = new Panel();
-    private FlowLayoutPanel[] controlBoxes;
-    /// <summary>표시 묶음: 표시 방식(Implay · Ocplay · 노래방)에 따라 가사 + 믹서 / 가사 + 작은 악보 / 그림 + 가사.</summary>
-    private readonly Panel stage = new Panel();
-    private readonly Panel lyricGap = new Panel { Dock = DockStyle.Top, Height = 8, BackColor = DeckTheme.Back };
-    private readonly OcplayView ocView = new OcplayView { Dock = DockStyle.Fill, Visible = false };
-    private readonly KaraokeView karaoke = new KaraokeView { Dock = DockStyle.Fill, Visible = false };
-    private readonly CyberView cyber = new CyberView { Dock = DockStyle.Fill, Visible = false };
-    private JukeboxViewMode viewMode = JukeboxViewMode.Implay;
-    /// <summary>Hoot 페이지 배치 (생성자 hootLayout): 믹서 | 작은 악보 좌우, 가사 · 표시 방식 없음.</summary>
-    private readonly bool hootLayout;
-    /// <summary>Hoot 배치에서 믹서와 작은 악보 사이 틈.</summary>
-    private readonly Panel sideGap = new Panel { Dock = DockStyle.Left, Width = 8, BackColor = DeckTheme.Back, Visible = false };
     private readonly FlowLayoutPanel trackRow = new FlowLayoutPanel();
     private readonly Label trackLabel = new Label();
     /// <summary>지금 곡이 든 파일의 곡 목록 (곡이 하나뿐인 파일이면 null).</summary>
@@ -241,13 +223,13 @@ internal sealed class JukeboxView : UserControl, IShellPage
         if (trackRow.Visible != show)
         {
             trackRow.Visible = show;
-            trackRow.Height = show ? 38 : 0;
-            FitTopRow();
+            FitTransport();
         }
         if (!show) return;
         int i = TrackIndex(t);
         string title = t[i].title;
         trackLabel.Text = "파일 안 곡 " + (i + 1) + " / " + t.Count + (string.IsNullOrEmpty(title) ? "" : "  ·  " + title);
+        FitTransport();   // 제목이 길어지면 줄이 바뀔 수 있다
     }
 
     /// <summary>곡이 여럿 든 파일에서 이전(-1) / 다음(+1) 곡 (다음 곡 목록은 그대로).</summary>
@@ -280,122 +262,61 @@ internal sealed class JukeboxView : UserControl, IShellPage
     // ================================================================ 오른쪽: 데크
 
     /// <summary>
-    /// 배치 (UUI, 위 → 아래):
-    ///   [곡 정보 (상태 줄 · 제목 · 파일 · 악기 · 가사) | 조작 상자: 재생 버튼 + 다음 곡 자동 · 반복 / 속도 · 키 · 볼륨 · 초기화 / (파일 안 곡) / 진행 막대]
-    ///   [표시 묶음 (stage): 가사 176px + 채널 믹서 (가로 전체, 채널마다 한 줄, 넘치면 스크롤) — 표시 방식을 바꿔 넣을 자리]
-    ///   [건반: 채널마다 울리는 음을 채널 색으로]
+    /// 배치 (v4.0.2, 위 → 아래, Jukebox · Hoot 같음 — 돋움 · 오목 상자는 옛 DOS 플레이어 그대로):
+    ///   [1. 곡 정보: 제목 · 곡 파일 + 악기 수 · 뱅크 | 상태 + 시간 / 곡 전체 · 모드 · 가사 파일]
+    ///   [2. 흐르는 작은 악보 + 채널 음량 막대 / 4. 재생 상자 (아이콘 버튼 · 파일 안 곡 · 속도 · 키 · 볼륨) | 3. 채널 믹서]
+    ///   [5. 지금 시간 · 진행 막대 · 곡 전체 | 6. 템포 · 속도 · 키 · 볼륨]
+    ///   [7. 가사]
+    ///   [8. 건반: 채널마다 울리는 음을 채널 색으로]
     /// 음색 · 스피커 · 소리 스타일은 메뉴 아래 막대 (ControlBar).
     /// </summary>
     private void BuildDeck(Control host)
     {
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(12, 10, 12, 0), BackColor = DeckTheme.Back, Margin = new Padding(0) };
-        topRowStyle = new RowStyle(SizeType.Absolute, 200);             // 곡 정보 | 조작 (조작 상자 높이에 맞춤)
-        root.RowStyles.Add(topRowStyle);
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));       // 가사 + 믹서
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));       // 건반 (넓이에 맞춰 SizeChanged에서)
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Padding = new Padding(12, 10, 12, 0), BackColor = DeckTheme.Back, Margin = new Padding(0) };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, PlayerDisplay.PreferredHeightPx + 8));   // 곡 정보
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));                                     // 악보 · 재생 | 믹서
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, TimeRowHeight + 8));                      // 진행 막대 + 상태
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, LyricsHeight + 8));                       // 가사
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));                                     // 건반 (넓이에 맞춰 SizeChanged에서)
         host.Controls.Add(root);
 
-        // ---------------------------------------------------------------- 위: 곡 정보 | 조작
-        var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(0), BackColor = DeckTheme.Back };
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        top.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.Controls.Add(top, 0, 0);
+        // ---------------------------------------------------------------- 1. 곡 정보
         display.Dock = DockStyle.Fill;
-        display.Margin = new Padding(0, 0, 5, 0);
-        top.Controls.Add(display, 0, 0);
+        display.Margin = new Padding(0, 0, 0, 8);
+        display.BankPickRequested += PickBank;
+        display.BankForceToggled += ToggleForceBank;
+        root.Controls.Add(display, 0, 0);
 
-        controlBox.Dock = DockStyle.Fill;
-        controlBox.Margin = new Padding(5, 0, 0, 0);
-        controlBox.Padding = new Padding(9);
-        controlBox.BackColor = DeckTheme.Panel;
-        controlBox.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, controlBox.Width, controlBox.Height), true, DeckTheme.Panel, 2); };
-        top.Controls.Add(controlBox, 1, 0);
+        // ---------------------------------------------------------------- 2 · 4. 악보 + 재생 상자 (왼쪽) | 3. 믹서 (오른쪽)
+        var stage = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(0), BackColor = DeckTheme.Back };
+        stage.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
+        stage.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
+        stage.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.Controls.Add(stage, 0, 1);
+        var leftCol = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 4, 0), BackColor = DeckTheme.Back };
+        stage.Controls.Add(leftCol, 0, 0);
+        mixer.Dock = DockStyle.Fill;
+        mixer.Margin = new Padding(4, 0, 0, 0);
+        mixer.MuteToggled += v => SetMute(v, !options.VoiceMute[v]);
+        mixer.SoloRequested += Solo;
+        mixer.PitchStep += (v, d) => SetVoicePitch(v, options.VoiceTranspose[v] + d);
+        stage.Controls.Add(mixer, 1, 0);
+        tips.SetToolTip(score, "채널 색 막대가 흐르는 작은 악보 (오른쪽 끝 = 지금) · 아래 = 채널마다 음량 (색 = 믹서의 채널 색)");
 
-        // 재생 버튼 + 다음 곡 자동 · 반복 (흰 상자, 좁으면 다음 줄로)
-        var transport = WhiteBox();
-        foreach (var b in new[]
-        {
-            DeckButton('', "", "이전 곡 (PageUp)", delegate { PlayNeighbor(-1); }),
-            DeckButton('', "5초", "뒤로 5초 (←)", delegate { SeekSeconds(-5); }),
-            playButton = DeckButton('', "재생", "재생 / 일시정지 (Space)", delegate { TogglePlay(); }, true),
-            DeckButton('', "정지", "정지 (Esc)", delegate { StopPlay(); }),
-            DeckButton('', "5초", "앞으로 5초 (→)", delegate { SeekSeconds(5); }),
-            DeckButton('', "", "다음 곡 (PageDown)", delegate { PlayNeighbor(1); }),
-        })
-        {
-            b.Height = 32;
-            b.Margin = new Padding(0, 0, 4, 2);
-            transport.Controls.Add(b);
-        }
-        autoNext.Text = "다음 곡 자동 재생";
-        autoNext.Checked = true;
-        repeat.Text = "반복 재생";
-        tips.SetToolTip(repeat, "곡이 끝나면 같은 곡을 처음부터 다시 (다음 곡 자동 재생보다 먼저)");
-        foreach (var cb in new[] { autoNext, repeat })
-        {
-            cb.ForeColor = DeckTheme.TextDark;
-            cb.BackColor = DeckTheme.Inset;
-            cb.Font = ShellTheme.Ui;
-            cb.AutoSize = true;
-            cb.Margin = new Padding(cb == autoNext ? 10 : 6, 7, 0, 2);
-            transport.Controls.Add(cb);
-        }
+        BuildTransport();
+        // 독은 나중에 넣은 것부터 자리를 잡는다: 재생 상자 (맨 아래) · 틈 · 악보 (나머지)
+        leftCol.Controls.Add(score);
+        leftCol.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 8, BackColor = DeckTheme.Back });
+        leftCol.Controls.Add(transport);
+        leftCol.SizeChanged += delegate { FitTransport(); };
 
-        // 속도 / 키 / 볼륨 / 초기화 (흰 상자)
-        var adjust = WhiteBox();
-        speedStep.Caption = "속도";
-        speedStep.MinusText = "느리게";
-        speedStep.PlusText = "빠르게";
-        speedStep.Width = 210;
-        speedStep.ValueText = () => Math.Round(options.Speed * 100) + "%";
-        speedStep.Step += d => SetSpeed(Math.Round(options.Speed * 100) + d * 5);
-        keyStep.Caption = "키";
-        keyStep.MinusText = "♂ 남성";
-        keyStep.PlusText = "여성 ♀";
-        keyStep.Width = 172;
-        keyStep.ValueText = () => DeckTheme.KeyText(options.Transpose);
-        keyStep.Step += d => SetKey(options.Transpose + d);
-        volStep.Caption = "볼륨";
-        volStep.Width = 144;
-        volStep.ValueText = () => volumePercent + "%";
-        volStep.Step += d => SetVolume(volumePercent + d * 10);
-        tips.SetToolTip(speedStep, "재생 속도 50% ~ 200% (휠로도 조절) · 초기화 = 오른쪽 '초기화'");
-        tips.SetToolTip(keyStep, "키(피치): 남성(낮게) / 여성(높게), 반음 단위 · 드럼은 그대로");
-        tips.SetToolTip(volStep, "볼륨 0% ~ 150%");
-        foreach (var st in new[] { speedStep, keyStep, volStep }) { st.BackColor = DeckTheme.Inset; st.Margin = new Padding(0, 0, 8, 2); adjust.Controls.Add(st); }
-        var reset = DeckButton('', "초기화", "속도 · 키 · 채널 켜기/음높이를 처음 상태로 (볼륨은 그대로)", delegate { ResetAdjustments(); });
-        reset.Height = 30;
-        reset.Width = 84;
-        reset.Margin = new Padding(0, 2, 0, 2);
-        adjust.Controls.Add(reset);
-
-        // 파일 안 곡: 곡이 여럿 든 파일(NSF · KSS · HES · GBS · hoot · XMI …)의 이전 / 다음 곡 (그런 파일일 때만)
-        trackRow.Dock = DockStyle.Top;
-        trackRow.Height = 0;
-        trackRow.Margin = new Padding(0);
-        trackRow.BackColor = DeckTheme.Panel;
-        trackRow.WrapContents = false;
-        trackRow.Padding = new Padding(0, 6, 0, 0);
-        trackRow.Visible = false;
-        foreach (var b in new[] { DeckButton('', "이전", "파일 안 이전 곡 (Shift+PageUp)", delegate { PlayTrackInFile(-1); }),
-                                  DeckButton('', "다음", "파일 안 다음 곡 (Shift+PageDown)", delegate { PlayTrackInFile(1); }) })
-        {
-            b.Height = 28;
-            trackRow.Controls.Add(b);
-        }
-        trackLabel.AutoSize = true;
-        trackLabel.Font = DeckTheme.Info;
-        trackLabel.ForeColor = DeckTheme.TextDark;
-        trackLabel.Margin = new Padding(6, 6, 0, 0);
-        trackRow.Controls.Add(trackLabel);
-
-        // 진행 막대 + 시간 (지금 / 곡 전체)
-        var seekRow = new Panel { Dock = DockStyle.Top, Height = SeekRowHeight, Margin = new Padding(0), Padding = new Padding(0, 6, 0, 0), BackColor = DeckTheme.Panel };
+        // ---------------------------------------------------------------- 5 · 6. 진행 막대 + 지금 상태
+        var timeRow = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(9, 7, 9, 7), BackColor = DeckTheme.Panel };
+        timeRow.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, timeRow.Width, timeRow.Height), true, DeckTheme.Panel, 2); };
         foreach (var l in new[] { posLabel, lenLabel })
         {
             l.Dock = l == posLabel ? DockStyle.Left : DockStyle.Right;
-            l.Width = 54;
+            l.Width = 62;
             l.Font = DeckTheme.Mono;
             l.ForeColor = DeckTheme.Lcd;
             l.BackColor = DeckTheme.Inset;
@@ -407,20 +328,18 @@ internal sealed class JukeboxView : UserControl, IShellPage
         seek.Enabled = false;
         seek.SeekRequested += f => SeekToFraction(f);
         seek.Scrubbing += f => posLabel.Text = DeckTheme.Clock(f * totalSeconds);
-        seekRow.Controls.Add(seek);
-        seekRow.Controls.Add(posLabel);
-        seekRow.Controls.Add(lenLabel);
+        readout.Dock = DockStyle.Right;
+        readout.Width = readout.PreferredWidthPx;
+        // 독은 나중에 넣은 것부터: 상태 (맨 오른쪽) · 틈 · 곡 전체 · 지금 (왼쪽) · 막대 (나머지)
+        timeRow.Controls.Add(seek);
+        timeRow.Controls.Add(posLabel);
+        timeRow.Controls.Add(lenLabel);
+        timeRow.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 12, BackColor = DeckTheme.Panel });
+        timeRow.Controls.Add(readout);
+        tips.SetToolTip(posLabel, "지금 시간");
         tips.SetToolTip(lenLabel, "곡 전체 시간");
-
-        // Dock Top은 나중에 넣은 것이 위: 아래 것부터
-        controlBox.Controls.Add(seekRow);
-        controlBox.Controls.Add(trackRow);
-        controlBox.Controls.Add(Spacer());
-        controlBox.Controls.Add(adjust);
-        controlBox.Controls.Add(Spacer());
-        controlBox.Controls.Add(transport);
-        controlBoxes = new[] { transport, adjust };
-        controlBox.SizeChanged += delegate { FitTopRow(); };
+        tips.SetToolTip(readout, "템포 (♩ = 분당 박) · 재생 속도 · 키 (반음) · 볼륨");
+        root.Controls.Add(timeRow, 0, 2);
 
         // 메뉴 아래 막대 (ControlBar): 음색 · 스피커 · 소리 스타일 · 설정
         ControlBar.Dock = DockStyle.Top;
@@ -502,47 +421,12 @@ internal sealed class JukeboxView : UserControl, IShellPage
         ControlBar.Controls.Add(midi);
         SyncSoundBoxes();
 
-        // ---------------------------------------------------------------- 가운데: 표시 묶음 (가사 + 믹서)
-        // 표시 방식(배리에이션)을 바꿔 넣을 자리: 지금은 위 가사 176px, 아래 채널 믹서 (가로 전체)
-        stage.Dock = DockStyle.Fill;
-        stage.Margin = new Padding(0, 0, 0, 8);
-        stage.BackColor = DeckTheme.Back;
-        lyrics.Dock = DockStyle.Top;
-        lyrics.Height = 88;
-        mixer.Dock = DockStyle.Fill;
-        mixer.MuteToggled += v => SetMute(v, !options.VoiceMute[v]);
-        mixer.SoloRequested += Solo;
-        mixer.PitchStep += (v, d) => SetVoicePitch(v, options.VoiceTranspose[v] + d);
-        stage.Controls.Add(ocView);
-        if (hootLayout) { stage.Controls.Add(sideGap); stage.Controls.Add(mixer); }   // 독은 뒤에 넣은 것부터: 믹서 (왼쪽) · 틈 · 악보 (나머지)
-        else stage.Controls.Add(mixer);
-        stage.Controls.Add(karaoke);
-        stage.Controls.Add(cyber);
-        stage.Controls.Add(lyricGap);
-        stage.Controls.Add(lyrics);
-        root.Controls.Add(stage, 0, 1);
-        display.ViewModeRequested += m => { SetViewMode(m); };
-        display.BankPickRequested += PickBank;
-        display.BankForceToggled += ToggleForceBank;
-        tips.SetToolTip(ocView, "Ocplay: 채널 색 막대가 흐르는 작은 악보 (오른쪽 끝 = 지금) · 아래 = 채널마다 음량");
-        tips.SetToolTip(karaoke, "노래방: 곡 폴더(없으면 설정의 그림 폴더)의 그림을 10초마다 바꿔 보이고 가사를 겹쳐 그린다\n클릭 = 다음 그림 · 그림이 없을 때 두 번 클릭 = 그림 폴더 고르기");
-        karaoke.Click += delegate { if (karaoke.HasImages) karaoke.NextImage(); };
-        karaoke.FallbackFolder = () => settings().KaraokeFolderPath;
-        karaoke.ChooseFolderRequested += ChooseKaraokeFolder;
-        cyber.LayerText = settings().CyberLayers;
-        cyber.LayersChanged += delegate { settings().CyberLayers = cyber.LayerText; SaveSettings(); };
-        string saved = hootLayout ? "implay" : settings().JukeboxView ?? "";
-        display.ShowModes = !hootLayout;
-        ApplyViewMode(saved == "ocplay" ? JukeboxViewMode.Ocplay : saved == "karaoke" ? JukeboxViewMode.Karaoke : saved == "cyber" ? JukeboxViewMode.Cyber : JukeboxViewMode.Implay);
-        // 가사는 176px까지, 자리가 모자라면 믹서(4줄 이상)를 먼저 두고 줄인다
-        stage.SizeChanged += delegate
-        {
-            if (hootLayout) { int mw = Math.Max(120, (stage.ClientSize.Width - sideGap.Width) / 2); if (mixer.Width != mw) mixer.Width = mw; return; }
-            int h = Math.Max(56, Math.Min(88, stage.Height - lyricGap.Height - 4 * 35 - 16));   // 가사는 88px까지 (아래 믹서 · 악보를 크게)
-            if (lyrics.Height != h) lyrics.Height = h;
-        };
+        // ---------------------------------------------------------------- 7. 가사
+        lyrics.Dock = DockStyle.Fill;
+        lyrics.Margin = new Padding(0, 0, 0, 8);
+        root.Controls.Add(lyrics, 0, 3);
 
-        // ---------------------------------------------------------------- 아래: 건반
+        // ---------------------------------------------------------------- 8. 건반
         // 옛 DOS 플레이어처럼: 오목한 상자 안에 회색 흰 건반 · 검은 건반, 울리는 건반은 채널 색으로 꽉 칠한다
         var keyBox = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(8, 6, 8, 6), BackColor = DeckTheme.Panel };
         keyBox.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, keyBox.Width, keyBox.Height), false, keyBox.BackColor, 2); };
@@ -556,96 +440,129 @@ internal sealed class JukeboxView : UserControl, IShellPage
             int w = root.ClientSize.Width - 24 - 16;   // 상자 여백 · 안쪽 여백
             if (w <= 0) return;
             int h = keys.PreferredHeight(w) + 12 + 8;  // + 안쪽 위아래 · 아래 여백
-            if (Math.Abs(root.RowStyles[2].Height - h) > 0.5f) root.RowStyles[2].Height = h;
+            if (Math.Abs(root.RowStyles[4].Height - h) > 0.5f) root.RowStyles[4].Height = h;
         };
-        tips.SetToolTip(keys, "채널마다 지금 울리는 음 (색 = 믹서의 보이스 선택 칸 색, 키 · 채널 음높이 반영)");
+        tips.SetToolTip(keys, "채널마다 지금 울리는 음 (색 = 믹서의 채널 색, 키 · 채널 음높이 반영)");
         keyBox.Controls.Add(keys);
-        root.Controls.Add(keyBox, 0, 2);
+        root.Controls.Add(keyBox, 0, 4);
     }
 
     /// <summary>Jukebox 건반 음역: C0 ~ B8 (9옥타브, OPL · MIDI 곡이 쓰는 음 거의 전부).</summary>
     private const int KeysLow = 12, KeysHigh = 119;
+    private const int TimeRowHeight = 46, LyricsHeight = 84;
 
-    /// <summary>조작 상자 안 흰 상자 (버튼 줄): 좁으면 다음 줄로 넘긴다 (높이는 FitTopRow가 맞춘다).</summary>
-    private static FlowLayoutPanel WhiteBox()
+    /// <summary>
+    /// 재생 상자 (데크 왼쪽 아래, 돋움): 아이콘 버튼 줄 [이전 곡 · 뒤로 5초 · 재생/일시정지 · 정지 · 앞으로 5초 · 다음 곡 | 다음 곡 자동 · 반복],
+    /// 파일 안 곡 줄 [이전 · "파일 안 곡 n / m · 제목" · 다음] (곡이 여럿 든 파일일 때만), 조절 줄 [속도 · 키 · 볼륨 · 초기화]. 좁으면 줄을 더 바꾼다.
+    /// </summary>
+    private void BuildTransport()
     {
-        var b = new FlowLayoutPanel { Dock = DockStyle.Top, WrapContents = true, Margin = new Padding(0), Padding = new Padding(6, 6, 6, 4), BackColor = DeckTheme.Inset };
-        b.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, b.Width, b.Height), false, DeckTheme.Inset, 1); };
-        return b;
-    }
+        transport.Dock = DockStyle.Bottom;
+        transport.WrapContents = true;
+        transport.Margin = new Padding(0);
+        transport.Padding = new Padding(9, 9, 9, 5);
+        transport.BackColor = DeckTheme.Panel;
+        transport.Paint += delegate (object o, PaintEventArgs e) { DeckTheme.Bevel(e.Graphics, new Rectangle(0, 0, transport.Width, transport.Height), true, DeckTheme.Panel, 2); };
 
-    private static Panel Spacer() { return new Panel { Dock = DockStyle.Top, Height = 6, BackColor = DeckTheme.Panel }; }
-
-    private const int SeekRowHeight = 36;
-
-    /// <summary>흰 상자 높이를 넓이에 맞춰 (줄 바꿈) 다시 잡고, 위 줄 높이 = 조작 상자 높이 (곡 정보 상자가 같이 맞춘다).</summary>
-    /// <summary>노래방 그림 폴더를 고르고 설정(KaraokeFolder)에 남긴 뒤 그림을 다시 읽는다.</summary>
-    private void ChooseKaraokeFolder()
-    {
-        using (var dlg = new FolderBrowserDialog { Description = "노래방 그림 폴더 (JPG · PNG · BMP · GIF): 곡 폴더에 그림이 없을 때 쓴다", UseDescriptionForTitle = true, ShowNewFolderButton = false })
+        foreach (var b in new[]
         {
-            string start = settings().KaraokeFolderPath;
-            if (start != null && Directory.Exists(start)) dlg.SelectedPath = start;
-            if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
-            settings().KaraokeFolder = AppSettings.ToStored(dlg.SelectedPath);
-            SaveSettings();
-        }
-        karaoke.Reload(currentPath != null ? ChipSongs.FilePart(currentPath) : null);
-        AppLog.Info("Jukebox", "노래방 그림 폴더: " + settings().KaraokeFolderPath + (karaoke.HasImages ? "" : " (그림 없음)"));
-    }
-
-    /// <summary>곡 정보 상자의 단추로 표시 방식을 바꾸고 설정에 남긴다.</summary>
-    public void SetViewMode(JukeboxViewMode m)
-    {
-        if (m == viewMode || hootLayout) return;
-        ApplyViewMode(m);
-        settings().JukeboxView = m == JukeboxViewMode.Ocplay ? "ocplay" : m == JukeboxViewMode.Karaoke ? "karaoke" : m == JukeboxViewMode.Cyber ? "cyber" : "implay";
-        SaveSettings();
-    }
-
-    private void ApplyViewMode(JukeboxViewMode m)
-    {
-        viewMode = m;
-        stage.SuspendLayout();
-        if (hootLayout)
+            DeckButton('', "", "이전 곡 (PageUp)", delegate { PlayNeighbor(-1); }),
+            DeckButton('', "", "뒤로 5초 (←)", delegate { SeekSeconds(-5); }),
+            playButton = DeckButton('', "", "재생 / 일시정지 (Space)", delegate { TogglePlay(); }, true),
+            DeckButton('', "", "정지 (Esc)", delegate { StopPlay(); }),
+            DeckButton('', "", "앞으로 5초 (→)", delegate { SeekSeconds(5); }),
+            DeckButton('', "", "다음 곡 (PageDown)", delegate { PlayNeighbor(1); }),
+        })
         {
-            // Hoot: 믹서 (왼쪽 절반) | 작은 악보 (오른쪽), 가사 · 노래방 없음
-            mixer.Dock = DockStyle.Left;
-            mixer.Width = Math.Max(120, (stage.ClientSize.Width - sideGap.Width) / 2);
-            mixer.Visible = ocView.Visible = sideGap.Visible = true;
-            karaoke.Visible = cyber.Visible = lyrics.Visible = lyricGap.Visible = false;
-            stage.ResumeLayout();
-            display.ViewMode = m;
-            display.Invalidate();
-            ocView.Clear();
-            RefreshMixer();
-            return;
+            b.Size = new Size(b == playButton ? 58 : 44, 38);
+            b.Margin = new Padding(0, 0, 4, 4);
+            transport.Controls.Add(b);
         }
-        mixer.Visible = m == JukeboxViewMode.Implay;
-        ocView.Visible = m == JukeboxViewMode.Ocplay;
-        karaoke.Visible = m == JukeboxViewMode.Karaoke;
-        cyber.Visible = m == JukeboxViewMode.Cyber;
-        lyrics.Visible = lyricGap.Visible = m != JukeboxViewMode.Karaoke && m != JukeboxViewMode.Cyber;
-        stage.ResumeLayout();
-        display.ViewMode = m;
-        display.Invalidate();
-        if (m == JukeboxViewMode.Karaoke) karaoke.SetSong(currentPath != null ? ChipSongs.FilePart(currentPath) : null);
-        if (m == JukeboxViewMode.Ocplay) ocView.Clear();
-        RefreshMixer();
+        transport.Controls.Add(new Panel { Width = 2, Height = 30, Margin = new Padding(6, 4, 10, 4), BackColor = DeckTheme.PanelDark });
+        IconToggle(autoNext, '', "다음 곡 자동 재생: 곡이 끝나면 목록의 다음 곡");
+        IconToggle(repeat, '', "반복 재생: 곡이 끝나면 같은 곡을 처음부터 다시 (다음 곡 자동 재생보다 먼저)");
+        autoNext.Checked = true;
+        transport.SetFlowBreak(repeat, true);
+
+        // 파일 안 곡: 곡이 여럿 든 파일(NSF · KSS · HES · GBS · hoot · XMI …)의 이전 / 다음 곡 (그런 파일일 때만)
+        trackRow.AutoSize = true;
+        trackRow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        trackRow.WrapContents = false;
+        trackRow.Margin = new Padding(0, 0, 0, 4);
+        trackRow.Padding = new Padding(0);
+        trackRow.BackColor = DeckTheme.Panel;
+        trackRow.Visible = false;
+        var prevTrack = DeckButton('', "", "파일 안 이전 곡 (Shift+PageUp)", delegate { PlayTrackInFile(-1); });
+        var nextTrack = DeckButton('', "", "파일 안 다음 곡 (Shift+PageDown)", delegate { PlayTrackInFile(1); });
+        foreach (var b in new[] { prevTrack, nextTrack }) { b.Size = new Size(36, 30); b.Margin = new Padding(0, 0, 4, 0); }
+        trackLabel.AutoSize = true;
+        trackLabel.Font = DeckTheme.Info;
+        trackLabel.ForeColor = DeckTheme.TextDark;
+        trackLabel.Margin = new Padding(4, 7, 8, 0);
+        trackRow.Controls.Add(prevTrack);
+        trackRow.Controls.Add(trackLabel);
+        trackRow.Controls.Add(nextTrack);
+        transport.Controls.Add(trackRow);
+        transport.SetFlowBreak(trackRow, true);
+
+        // 속도 / 키 / 볼륨 / 초기화
+        speedStep.Caption = "속도";
+        speedStep.Width = 148;
+        speedStep.ValueText = () => Math.Round(options.Speed * 100) + "%";
+        speedStep.Step += d => SetSpeed(Math.Round(options.Speed * 100) + d * 5);
+        keyStep.Caption = "키";
+        keyStep.MinusText = "♭";
+        keyStep.PlusText = "♯";
+        keyStep.Width = 122;
+        keyStep.ValueText = () => DeckTheme.KeyText(options.Transpose);
+        keyStep.Step += d => SetKey(options.Transpose + d);
+        volStep.Caption = "볼륨";
+        volStep.Width = 148;
+        volStep.ValueText = () => volumePercent + "%";
+        volStep.Step += d => SetVolume(volumePercent + d * 10);
+        tips.SetToolTip(speedStep, "재생 속도 50% ~ 200% (휠로도 조절) · 초기화 = 오른쪽 버튼");
+        tips.SetToolTip(keyStep, "키(피치): ♭ 낮게 (남성) / ♯ 높게 (여성), 반음 단위 · 드럼은 그대로");
+        tips.SetToolTip(volStep, "볼륨 0% ~ 150%");
+        foreach (var st in new[] { speedStep, keyStep, volStep }) { st.Margin = new Padding(0, 2, 10, 4); transport.Controls.Add(st); }
+        var reset = DeckButton('', "", "초기화: 속도 · 키 · 채널 켜기/음높이를 처음 상태로 (볼륨은 그대로)", delegate { ResetAdjustments(); });
+        reset.Size = new Size(40, 34);
+        reset.Margin = new Padding(0, 2, 0, 4);
+        transport.Controls.Add(reset);
     }
 
-    private void FitTopRow()
+    /// <summary>체크 상자를 아이콘 토글 버튼으로 (켜짐 = 오목 + 옅은 청록, 꺼짐 = 돋움).</summary>
+    private void IconToggle(CheckBox cb, char glyph, string tip)
     {
-        if (controlBoxes == null || topRowStyle == null) return;
-        int h = controlBox.Padding.Vertical + SeekRowHeight + 6 * 2 + (trackRow.Visible ? trackRow.Height : 0);
-        foreach (var b in controlBoxes)
-        {
-            int ph = b.GetPreferredSize(new Size(Math.Max(1, b.Width), 0)).Height;
-            if (b.Height != ph) b.Height = ph;
-            h += ph;
-        }
-        h = Math.Max(176, h) + 8;   // + 아래 여백
-        if (Math.Abs(topRowStyle.Height - h) > 0.5f) topRowStyle.Height = h;
+        cb.Appearance = Appearance.Button;
+        cb.AutoSize = false;
+        cb.Text = "";
+        cb.FlatStyle = FlatStyle.Flat;
+        cb.FlatAppearance.BorderSize = 0;
+        cb.FlatAppearance.CheckedBackColor = ToggleOn;
+        cb.FlatAppearance.MouseOverBackColor = DeckTheme.Hover;
+        cb.FlatAppearance.MouseDownBackColor = DeckTheme.Hover;
+        cb.BackColor = DeckTheme.Panel;
+        cb.Size = new Size(44, 38);
+        cb.Margin = new Padding(0, 0, 4, 4);
+        cb.ImageAlign = ContentAlignment.MiddleCenter;
+        cb.TabStop = false;
+        cb.Cursor = Cursors.Hand;
+        cb.Image = GlyphImages.Get(glyph, 16, DeckTheme.TextDark);
+        cb.CheckedChanged += delegate { cb.Image = GlyphImages.Get(glyph, 16, cb.Checked ? InstTheme.AccentDark : DeckTheme.TextDark); };
+        cb.Paint += delegate (object o, PaintEventArgs e) { BevelEdge(e.Graphics, cb.ClientRectangle, !cb.Checked, false); };
+        tips.SetToolTip(cb, tip);
+        transport.Controls.Add(cb);
+    }
+
+    private static readonly Color ToggleOn = Color.FromArgb(214, 240, 237);
+
+    /// <summary>재생 상자 높이 = 넓이에 맞춰 줄을 바꾼 높이.</summary>
+    private void FitTransport()
+    {
+        int w = transport.Width;
+        if (w <= 0) return;
+        int h = transport.GetPreferredSize(new Size(w, 0)).Height;
+        if (transport.Height != h) transport.Height = h;
     }
 
     /// <summary>돋움 버튼 (누르면 오목, 선 모양은 옛 DOS 버튼). primary(재생) = 청록 바탕 흰 글자.</summary>
@@ -1177,7 +1094,6 @@ internal sealed class JukeboxView : UserControl, IShellPage
     public bool VintageSpeaker { get { return vintageSpeaker.Checked; } set { vintageSpeaker.Checked = value; } }
     public bool Repeat { get { return repeat.Checked; } set { repeat.Checked = value; } }
     public bool AutoNext { get { return autoNext.Checked; } set { autoNext.Checked = value; } }
-    public JukeboxViewMode ViewMode { get { return viewMode; } }
     public bool IsPlaying { get { return state == PlayState.Playing; } }
 
     /// <summary>설정 → 소리 상자 칸. 옛 설정에 여럿이 켜져 있으면 8-bit → MT-32 → Windows 순으로 하나.</summary>
@@ -1615,16 +1531,16 @@ internal sealed class JukeboxView : UserControl, IShellPage
         speedStep.Invalidate();
         keyStep.Invalidate();
         volStep.Invalidate();
-        display.SpeedPercent = (int)Math.Round(options.Speed * 100);
-        display.Key = options.Transpose;
-        display.VolumePercent = volumePercent;
-        display.Invalidate();
+        readout.SpeedPercent = (int)Math.Round(options.Speed * 100);
+        readout.Key = options.Transpose;
+        readout.VolumePercent = volumePercent;
+        readout.Invalidate();
     }
 
     private void SyncPlayButton()
     {
         bool playing = state == PlayState.Playing;
-        playButton.Text = playing ? " 일시정지" : " 재생";
+        playButton.Text = "";
         playButton.Image = GlyphImages.Get(playing ? '' : '', 16, Color.White);
         display.State = state == PlayState.Playing ? "▶ 재생 중" : state == PlayState.Paused ? "❚❚ 일시정지" : state == PlayState.Stopped ? "■ 정지" : "";
         display.Invalidate();
@@ -1662,7 +1578,8 @@ internal sealed class JukeboxView : UserControl, IShellPage
         double basic = vgmSong != null ? 0 : midiSong != null ? midiSong.InitialBpm : extSong != null ? extSong.Tempo : trackerSong != null ? (trackerSong.Kind == TrackerKind.S3m ? trackerSong.Tempo : 125.0 * 6 / Math.Max(1, trackerSong.Tempo >> 4))
             : sopSong != null ? sopSong.BasicTempo : song.BasicTempo;
         double mult = state == PlayState.Playing ? ws.Audio.TempoMultiplier : midiSong != null ? 1.0 : sopSong != null ? sopSong.TempoAt(tick) / (double)sopSong.BasicTempo : 1.0;
-        display.Bpm = basic * mult * options.Speed;
+        readout.Bpm = basic * mult * options.Speed;
+        readout.Invalidate();
         display.Invalidate();
         if (!seek.IsDragging)
         {
@@ -1677,8 +1594,6 @@ internal sealed class JukeboxView : UserControl, IShellPage
             {
                 lyrics.State = st;
                 lyrics.Invalidate();
-                karaoke.State = st;
-                cyber.State = st;
             }
         }
         RefreshMixer();
@@ -1786,7 +1701,7 @@ internal sealed class JukeboxView : UserControl, IShellPage
             row.Level = levels[v];
         }
         mixer.Invalidate();
-        if (ocView.Visible) ocView.Sample(mixer.Rows, playing);
+        score.Sample(mixer.Rows, playing);
         RefreshKeys(playing);
     }
 
@@ -1908,7 +1823,6 @@ internal sealed class JukeboxView : UserControl, IShellPage
     public void SettingsChanged()
     {
         defaultBank = null;
-        if (karaoke.Visible) karaoke.Reload(currentPath != null ? ChipSongs.FilePart(currentPath) : null);   // 그림 폴더가 바뀌었을 수 있다
         SyncMidiSynthCheck();
     }
 

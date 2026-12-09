@@ -69,7 +69,7 @@ internal sealed partial class MainForm
     }
 
     private bool HasPagePlayMenu { get { return page == AppPage.Jukebox || page == AppPage.Hoot || page == AppPage.Note || page == AppPage.Orgel || page == AppPage.Transcribe || page == AppPage.Tracker; } }
-    private bool HasPageDisplayMenu { get { return page == AppPage.Jukebox || page == AppPage.Hoot || page == AppPage.Note || page == AppPage.Orgel; } }
+    private bool HasPageDisplayMenu { get { return page == AppPage.Note || page == AppPage.Orgel; } }
 
     private void FillPagePlayMenu()
     {
@@ -111,19 +111,7 @@ internal sealed partial class MainForm
     {
         var d = pageDisplayMenu.DropDownItems;
         d.Clear();
-        if (page == AppPage.Jukebox || page == AppPage.Hoot)
-        {
-            var p = player;
-            var modes = new[] { (JukeboxViewMode.Implay, "Implay"), (JukeboxViewMode.Ocplay, "Ocplay"), (JukeboxViewMode.Karaoke, "Karaoke"), (JukeboxViewMode.Cyber, "Karaoke (Cyberfunk)") };
-            foreach (var (m, name) in modes)
-            {
-                var it = Item(name, delegate { p.SetViewMode(m); });
-                it.Checked = p.ViewMode == m;
-                if (m == JukeboxViewMode.Karaoke || m == JukeboxViewMode.Cyber) it.ToolTipText = "가사는 ROL · IMS · MUS · SOP 옆 같은 이름 .ISS 파일이 있을 때만 나옵니다.";
-                d.Add(it);
-            }
-            return;
-        }
+        // Jukebox · Hoot: v4.0.2부터 데크 배치 하나 (표시 방식 Implay · Ocplay 뺌, 노래방 · Cyberfunk는 배치를 정할 때까지 메뉴 없음)
         if (page == AppPage.Orgel)
         {
             d.Add(Item("Transpose Up", delegate { orgel.TransposeStep(1); }));

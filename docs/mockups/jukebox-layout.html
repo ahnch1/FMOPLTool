@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Jukebox 새 화면 목업</title>
+<style>
+  :root{
+    --side:#1e2129; --side2:#282c36; --sideText:#e8eaee; --sideMuted:#828a96;
+    --accent:#26a69a; --accentDark:#1a8076; --blue:#0067c0;
+    --line:#e1e4e8; --muted:#646a73; --bg:#f3f4f6; --card:#fff;
+    --mono: Consolas, "Cascadia Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font:13px "Segoe UI","Malgun Gothic",sans-serif;color:#222}
+  /* 앱 틀 (기존 그대로, 맥락용) */
+  .nav{background:var(--side);color:var(--sideText);display:flex;align-items:center;gap:4px;padding:0 8px;height:40px}
+  .nav .grp{color:var(--sideMuted);font-size:11px;margin:0 6px 0 14px;letter-spacing:.05em}
+  .nav .tab{padding:9px 14px;border-radius:4px}
+  .nav .tab.on{background:#303642;border-bottom:2px solid var(--accent)}
+  .page{padding:10px;display:grid;gap:8px;grid-template-columns:minmax(0,46fr) minmax(0,54fr);max-width:1400px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
+  .tag{position:absolute;top:-9px;left:10px;background:#ff6b3d;color:#fff;font:bold 11px sans-serif;
+       border-radius:10px;padding:1px 7px;z-index:5;box-shadow:0 1px 2px #0003}
+  .rel{position:relative}
+  body.hideTags .tag{display:none}
+
+  /* 1. 곡 정보 */
+  .info{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 16px;
+        background:linear-gradient(90deg,#1f6fd1,#2a8fd8);color:#fff;border:none}
+  .info .title{font-size:22px;font-weight:600}
+  .info .sub{opacity:.92;font-size:13px}
+  .info .file{font:12px var(--mono);opacity:.85}
+  .info .right{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;align-items:flex-end;gap:6px;justify-content:center}
+  .pill{background:#ffffff26;border:1px solid #ffffff40;border-radius:12px;padding:2px 10px;font-size:12px;white-space:nowrap}
+  .pill.play{background:#26a69a;border-color:#26a69a}
+  .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b9ffef;margin-right:5px;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+
+  /* 2. 왼쪽: 악보 + 볼륨 */
+  .left{display:flex;flex-direction:column;gap:8px}
+  .roll{background:#000;border-radius:6px;padding:4px;border:1px solid #222}
+  .roll canvas{display:block;width:100%;height:230px}
+  .meters{padding:8px;display:grid;grid-template-columns:repeat(16,1fr);gap:4px;height:92px}
+  .meter{display:flex;flex-direction:column-reverse;gap:2px}
+  .meter i{flex:1;background:#d5d8dd;border-radius:1px}
+  .meters .lbl{grid-column:1/-1}
+
+  /* 3. 오른쪽: 악기별 */
+  .voices{padding:4px 6px;display:flex;flex-direction:column}
+  .vrow{display:grid;grid-template-columns:14px 26px 130px 30px 1fr 22px 38px 22px;align-items:center;gap:6px;
+        height:30px;border-bottom:1px solid #f0f1f3;font-size:12px}
+  .vrow:last-child{border-bottom:none}
+  .vrow .sw{width:14px;height:20px;border-radius:2px}
+  .vrow .no{font:11px var(--mono);color:var(--muted);text-align:center}
+  .vrow .nm{font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vrow .nt{font:11px var(--mono);color:var(--blue);text-align:right}
+  .bar{height:14px;background:repeating-linear-gradient(90deg,#e6e8eb 0 6px,#fff 6px 8px);position:relative;border-radius:2px;overflow:hidden}
+  .bar b{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 8px);transition:width .08s}
+  .sbtn{width:22px;height:22px;border:1px solid #cfd3d8;background:#fafbfc;border-radius:3px;font-size:12px;line-height:20px;text-align:center;color:#555;cursor:pointer}
+  .vrow .tr{font:11px var(--mono);text-align:center;border:1px solid #cfd3d8;border-radius:3px;height:22px;line-height:20px;color:var(--accentDark)}
+  .vrow.mute{opacity:.35}
+  .vrow .no{cursor:pointer}
+
+  /* 4. 재생 (아이콘) */
+  .transport{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 12px;flex-wrap:wrap}
+  .ib{width:40px;height:36px;border:1px solid #cfd3d8;background:#fafbfc;border-radius:5px;display:grid;place-items:center;cursor:pointer;color:#333;position:relative}
+  .ib:hover{background:#eef6f5;border-color:var(--accent)}
+  .ib.main{width:52px;height:42px;background:var(--accent);border-color:var(--accentDark);color:#fff}
+  .ib.toggle.on{background:#e0f3f1;border-color:var(--accent);color:var(--accentDark)}
+  .ib small{position:absolute;right:3px;bottom:1px;font-size:9px;font-weight:700}
+  .ib svg{width:18px;height:18px}
+  .sep{width:1px;height:30px;background:var(--line);margin:0 2px}
+  .trk{font-size:13px;color:#333;display:flex;align-items:center;gap:6px}
+  .trk b{color:var(--accentDark)}
+  .spacer{flex:1}
+  .adj{display:flex;align-items:center;gap:3px}
+  .adj .ib{width:30px;height:30px}
+  .adj .ib svg{width:15px;height:15px}
+  .adj .val{min-width:50px;text-align:center;font:13px var(--mono);color:var(--accentDark);border:1px solid #cfd3d8;border-radius:4px;height:30px;line-height:28px;background:#fff}
+
+  /* 5 · 6. 시간 + 상태 */
+  .time{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:8px 12px}
+  .clock{font:16px var(--mono);color:var(--accentDark);min-width:60px;text-align:center}
+  .prog{flex:1;height:10px;background:#e6e8eb;border-radius:5px;position:relative;cursor:pointer}
+  .prog b{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:5px}
+  .prog s{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border:2px solid var(--accent);border-radius:50%}
+  .stat{display:flex;gap:16px;padding-left:14px;border-left:1px solid var(--line);font:15px var(--mono);color:#333}
+  .stat span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .stat svg{width:18px;height:18px;color:var(--muted)}
+
+  /* 7. 가사 */
+  .lyrics{grid-column:1/-1;padding:12px;text-align:center;min-height:92px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+  .lyrics .prev,.lyrics .next{color:#9aa0a8;font-size:14px}
+  .lyrics .cur{font-size:22px;color:#333}
+  .lyrics .cur em{font-style:normal;color:var(--accent)}
+  .lyrics .none{font-size:20px;color:#7b8189}
+  .lyrics .none small{display:block;font:12px var(--mono);color:#a2a7ae;letter-spacing:.1em;margin-top:4px}
+
+  /* 8. 건반 */
+  .kbd{grid-column:1/-1;padding:6px}
+  .kbd canvas{display:block;width:100%;height:96px}
+
+  .legend{max-width:1400px;margin:4px auto 16px;padding:0 10px;color:var(--muted);font-size:12px;display:flex;gap:14px;align-items:center}
+  .legend label{cursor:pointer}
+</style>
+</head>
+<body>
+<div class="nav">
+  <span class="grp">PLAY</span><span class="tab on">Jukebox</span><span class="tab">Piano</span><span class="tab">Hoot</span>
+  <span class="grp">CREATE</span><span class="tab">Composer</span><span class="tab">Instrument Maker</span><span class="tab">Tracker</span>
+  <span class="grp">SCORE</span><span class="tab">Note</span><span class="tab">Orgel Note</span><span class="tab">Transcribe</span>
+</div>
+
+<div class="page">
+  <!-- 1. 곡 정보 -->
+  <div class="card info rel">
+    <span class="tag">1 곡 정보</span>
+    <div class="title">MUSD12 : Palace</div>
+    <div class="sub">Ys - Ancient Ys Vanished Omen · PC-8801 (hoot) · YM2203 (OPN)</div>
+    <div class="file">D:\Music\Ys\(2).hoot::6</div>
+    <div class="right">
+      <span class="pill play" id="statePill"><span class="dot"></span>재생 중</span>
+      <span class="pill">악기 6 + 드럼 5 · 채널 6/6</span>
+      <span class="pill">파일 안 곡 7 / 34</span>
+    </div>
+  </div>
+
+  <!-- 2. 왼쪽 -->
+  <div class="left">
+    <div class="roll rel"><span class="tag">2 악보</span><canvas id="roll"></canvas></div>
+    <div class="card meters rel" id="meters"><span class="tag">2 볼륨</span></div>
+  </div>
+
+  <!-- 3. 오른쪽 -->
+  <div class="card voices rel" id="voices"><span class="tag">3 악기별</span></div>
+
+  <!-- 4. 재생 -->
+  <div class="card transport rel">
+    <span class="tag">4 재생 (아이콘)</span>
+    <button class="ib" title="처음 / 이전 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5h2v14H5zM20 5v14L8 12z"/></svg></button>
+    <button class="ib" title="5초 뒤로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg><small>5</small></button>
+    <button class="ib main" id="playBtn" title="재생 / 일시정지 (Space)"></button>
+    <button class="ib" title="정지" id="stopBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
+    <button class="ib" title="5초 앞으로"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5v14l9-7zM3 5v14l9-7z"/></svg><small>5</small></button>
+    <button class="ib" title="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 5h2v14h-2zM4 5v14l12-7z"/></svg></button>
+    <span class="sep"></span>
+    <button class="ib toggle on" title="다음 곡 자동 재생"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 7l5 5-5 5M20 5v14"/></svg></button>
+    <button class="ib toggle" title="반복 재생"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg></button>
+    <span class="sep"></span>
+    <button class="ib" title="파일 안 이전 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM18 5v14l-9-7z"/><circle cx="19" cy="19" r="0"/></svg></button>
+    <span class="trk"><svg viewBox="0 0 24 24" width="16" fill="none" stroke="#888" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></svg>7 / 34 · <b>♫ MUSD12</b></span>
+    <button class="ib" title="파일 안 다음 곡"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM6 5v14l9-7z"/></svg></button>
+    <span class="spacer"></span>
+    <div class="adj" title="속도"><button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 12h14v2H5z"/></svg></button><span class="val" id="vSpeed">100%</span><button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></div>
+    <div class="adj" title="키 (반음)"><button class="ib">♭</button><span class="val">±0</span><button class="ib">♯</button></div>
+    <div class="adj" title="볼륨"><button class="ib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/></svg></button><span class="val">100%</span><button class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" fill="none"/></svg></button></div>
+    <button class="ib" title="초기화 (속도 · 키 · 볼륨)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
+  </div>
+
+  <!-- 5 · 6. 시간 + 상태 -->
+  <div class="card time rel">
+    <span class="tag">5 시간 · 6 상태</span>
+    <span class="clock" id="tNow">00:00</span>
+    <div class="prog" id="prog"><b id="progBar"></b><s id="progKnob"></s></div>
+    <span class="clock">03:00</span>
+    <div class="stat">
+      <span title="템포">♩=<span id="tempo">150</span></span>
+      <span title="속도"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M12 3v2"/></svg>100%</span>
+      <span title="키"><span style="color:var(--muted)">♭♯</span>±0</span>
+      <span title="피치 (A4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4v12a3 3 0 1 1-2-2.8M9 4l10-2v12"/></svg>440Hz</span>
+      <span title="볼륨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></svg>100%</span>
+    </div>
+  </div>
+
+  <!-- 7. 가사 -->
+  <div class="card lyrics rel" id="lyrics">
+    <span class="tag">7 가사</span>
+  </div>
+
+  <!-- 8. 건반 -->
+  <div class="card kbd rel"><span class="tag">8 건반</span><canvas id="kbd"></canvas></div>
+</div>
+
+<div class="legend">
+  <span>목업 — 소리 없음, 움직임은 가짜 데이터</span>
+  <label><input type="checkbox" id="lyrOn" checked> 가사 있는 곡으로 보기</label>
+  <label><input type="checkbox" id="tagOn" checked> 영역 번호 보기</label>
+  <span>악기 번호를 누르면 음소거</span>
+</div>
+
+<script>
+const COLORS=['#26a69a','#4285f4','#ea584c','#f4b400','#8e6ad8','#f68026','#34a853','#de5494','#0097c7','#8d6e63','#788494'];
+const VOICES=[['1','YM2203 FM 1'],['2','YM2203 FM 2'],['3','YM2203 FM 3'],['4','SSG A'],['5','SSG B'],['6','SSG C'],
+              ['BD','Bass Drum'],['SD','Snare'],['TO','Tom'],['CY','Cymbal'],['HH','Hi-Hat']];
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const isDrum=i=>i>=6;
+
+// 악기 줄
+const vEl=document.getElementById('voices');
+const rows=VOICES.map((v,i)=>{
+  const r=document.createElement('div');r.className='vrow';
+  r.innerHTML=`<span class="sw" style="background:${COLORS[i]}"></span><span class="no" title="눌러서 음소거">${v[0]}</span>
+   <span class="nm">${v[1]}</span><span class="nt"></span><div class="bar" style="--c:${COLORS[i]}"><b></b></div>
+   <span class="sbtn">−</span><span class="tr">+00</span><span class="sbtn">+</span>`;
+  r.querySelector('.no').onclick=()=>r.classList.toggle('mute');
+  vEl.appendChild(r);return r;
+});
+
+// 볼륨 미터 (16칸, 앞 11칸 = 악기)
+const mEl=document.getElementById('meters');
+const meters=[];
+for(let i=0;i<16;i++){const m=document.createElement('div');m.className='meter';
+  for(let k=0;k<10;k++)m.appendChild(document.createElement('i'));mEl.appendChild(m);meters.push(m);}
+
+// 가짜 곡: 악기마다 음 줄
+const LEN=180, BEAT=60/150;
+const tracks=VOICES.map((v,i)=>{
+  const notes=[];let t=0;const base=[48,60,64,72,67,55][i]||0;
+  const scale=[0,2,4,5,7,9,11];
+  while(t<LEN){
+    if(isDrum(i)){const step=[1,2,1,0.5,0.5][i-6]*BEAT;
+      if(!(i===8 && Math.random()<.7)) notes.push({t,d:BEAT*0.25,n:[36,38,45,49,42][i-6]});t+=step;}
+    else{const d=BEAT*[0.5,1,1,2,0.5][(Math.random()*5)|0];
+      if(Math.random()<.85) notes.push({t,d:d*0.9,n:base+scale[(Math.random()*7)|0]+12*((Math.random()*2)|0)-6});t+=d;}
+  }
+  return notes;
+});
+
+// 가사
+const LYR=[[0,'(전주)'],[6,'바람이 지나간 언덕 위에'],[11,'오래된 성이 잠들어 있네'],[16,'빛나는 돌에 새긴 이름'],[21,'누가 다시 불러 줄까'],[26,'(간주)'],[34,'바람이 지나간 언덕 위에']];
+const lyEl=document.getElementById('lyrics');
+function drawLyrics(t){
+  const tag='<span class="tag">7 가사</span>';
+  if(!document.getElementById('lyrOn').checked){
+    lyEl.innerHTML=tag+'<div class="none">가사 파일(.lrc · .iss)이 없습니다<small>NO LYRICS DATA LOADED</small></div>';return;}
+  const tt=t%40;let k=0;for(let i=0;i<LYR.length;i++)if(LYR[i][0]<=tt)k=i;
+  const cur=LYR[k][1], nx=(LYR[k+1]||[0,''])[0]||40, f=Math.min(1,(tt-LYR[k][0])/(nx-LYR[k][0]));
+  const cut=Math.round(cur.length*f);
+  lyEl.innerHTML=tag+`<div class="prev">${k?LYR[k-1][1]:'&nbsp;'}</div><div class="cur"><em>${cur.slice(0,cut)}</em>${cur.slice(cut)}</div><div class="next">${(LYR[k+1]||[0,'&nbsp;'])[1]}</div>`;
+}
+
+// 캔버스
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height];}
+const roll=document.getElementById('roll'), kbd=document.getElementById('kbd');
+
+function drawRoll(t,active){
+  const [g,w,h]=fit(roll);g.fillStyle='#000';g.fillRect(0,0,w,h);
+  const span=8, lo=24, hi=96, nh=h/(hi-lo);
+  g.strokeStyle='#1c1c1c';for(let o=lo;o<=hi;o+=12){const y=h-(o-lo)*nh;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  const x0=w*0.25; // 지금 = 왼쪽 1/4 지점
+  tracks.forEach((tr,i)=>{ if(rows[i].classList.contains('mute'))return;
+    g.fillStyle=COLORS[i];
+    for(const n of tr){const x=x0+(n.t-t)/span*w;if(x>w)break;const xe=x+n.d/span*w;if(xe<0)continue;
+      g.globalAlpha=n.t<=t&&t<n.t+n.d?1:.75;g.fillRect(x,h-(n.n-lo)*nh-2,Math.max(2,xe-x),3);}
+  });
+  g.globalAlpha=1;g.fillStyle='#ffffff55';g.fillRect(x0,0,1,h);
+}
+
+function drawKbd(active){
+  const [g,w,h]=fit(kbd);const lo=12,hi=119; // C0..B8
+  const whites=[];for(let n=lo;n<=hi;n++)if(![1,3,6,8,10].includes(n%12))whites.push(n);
+  const ww=w/whites.length;
+  whites.forEach((n,k)=>{g.fillStyle=active[n]||'#fff';g.fillRect(k*ww,0,ww-1,h);g.strokeStyle='#ccc';g.strokeRect(k*ww+.5,.5,ww-1,h-1);
+    if(n%12===0){g.fillStyle='#888';g.font='10px sans-serif';g.fillText('C'+(n/12-1),k*ww+3,h-5);}});
+  whites.forEach((n,k)=>{const b=n+1;if([1,3,6,8,10].includes(b%12)&&b<=hi){g.fillStyle=active[b]||'#1d1d1d';g.fillRect((k+1)*ww-ww*0.3,0,ww*0.6,h*0.62);}});
+}
+
+// 재생 상태
+let playing=true,t=0,last=performance.now();
+const playBtn=document.getElementById('playBtn'),pill=document.getElementById('statePill');
+const PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg>';
+function setState(p,label){playing=p;playBtn.innerHTML=p?PAUSE:PLAY;pill.innerHTML=(p?'<span class="dot"></span>':'')+label;pill.classList.toggle('play',p);}
+playBtn.onclick=()=>setState(!playing,playing?'일시정지':'재생 중');
+document.getElementById('stopBtn').onclick=()=>{setState(false,'정지');t=0;};
+document.getElementById('prog').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();t=(e.clientX-r.left)/r.width*LEN;};
+document.getElementById('tagOn').onchange=e=>document.body.classList.toggle('hideTags',!e.target.checked);
+setState(true,'재생 중');
+
+const lvl=new Array(16).fill(0);
+const fmt=s=>String((s/60)|0).padStart(2,'0')+':'+String((s%60)|0).padStart(2,'0');
+function frame(now){
+  const dt=(now-last)/1000;last=now;if(playing){t+=dt;if(t>LEN)t=0;}
+  const active={};
+  tracks.forEach((tr,i)=>{
+    let on=null;for(const n of tr){if(n.t>t)break;if(t<n.t+n.d)on=n;}
+    const r=rows[i],muted=r.classList.contains('mute');
+    const target=on&&!muted&&playing?0.55+0.45*Math.random():0;
+    lvl[i]=Math.max(target,lvl[i]*0.88);
+    r.querySelector('b').style.width=(lvl[i]*100)+'%';
+    r.querySelector('.nt').textContent=on&&!muted?(isDrum(i)?'':NAMES[on.n%12]+(((on.n/12)|0)-1)):'';
+    if(on&&!muted)active[on.n]=COLORS[i];
+  });
+  meters.forEach((m,i)=>{const lit=Math.round((lvl[i]||0)*10);[...m.children].forEach((c,k)=>c.style.background=k<lit?(k>=8?'#ea584c':COLORS[i]||'#999'):'#d5d8dd');});
+  drawRoll(t,active);drawKbd(active);drawLyrics(t);
+  document.getElementById('tNow').textContent=fmt(t);
+  const p=t/LEN*100;document.getElementById('progBar').style.width=p+'%';document.getElementById('progKnob').style.left=p+'%';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

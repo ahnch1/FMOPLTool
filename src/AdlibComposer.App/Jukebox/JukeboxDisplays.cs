@@ -9,20 +9,16 @@ using AdlibComposer.Formats;
 
 namespace AdlibComposer.App.Jukebox;
 
-/// <summary>
-/// Jukebox 표시 방식 (곡 정보 상자의 단추로 고른다):
-/// Implay = 가사 + 채널 믹서, Ocplay = 가사 + 작은 악보(피아노롤) · 세로 음량 막대, Karaoke = 곡 폴더의 그림 + 그 위에 가사,
-/// Cyber = 노래방(Cyberfunk): 사이버펑크 화면 보호기 (별 · 워프 · 튕기는 도형) + 가사.
-/// </summary>
-internal enum JukeboxViewMode { Implay, Ocplay, Karaoke, Cyber }
+// v4.0.2: 표시 방식 (Implay · Ocplay)은 새 데크 배치 하나로 합침 (JukeboxView). 노래방 (KaraokeView) · 노래방(Cyberfunk) (CyberView)는
+// 배치를 정할 때까지 코드만 남겨 둔다 (지금은 화면에 붙이지 않음).
 
 /// <summary>
-/// OCPlay 풍 표시: 검은 상자 위쪽 = Composer 악보처럼 채널 색 막대가 흐르는 작은 피아노롤 (오른쪽 끝 = 지금, 최근 몇 초),
+/// 데크 왼쪽 악보 · 음량: 검은 상자 위쪽 = Composer 악보처럼 채널 색 막대가 흐르는 작은 피아노롤 (오른쪽 끝 = 지금, 최근 몇 초),
 /// 아래쪽 = 채널마다 세로 음량 막대 (회색 칸, 켜진 칸은 채널 색, 맨 위 켜진 칸은 빨강).
 /// 곡 형식과 상관없이 엔진의 채널 상태(울리는 음 · 음량)를 받아 그린다 (ROL · MIDI · 트래커 · VGM 모두).
 /// </summary>
 [System.ComponentModel.DesignerCategory("Code")]
-internal sealed class OcplayView : DeckControl
+internal sealed class ScoreMeterView : DeckControl
 {
     private const int History = 360;        // 칸 수 (≈ 12초, 30번/초)
     private const int MeterH = 78, Segments = 10;
@@ -166,7 +162,9 @@ internal sealed class KaraokeView : DeckControl
 
     public string Title = "";
     /// <summary>곡 폴더에 그림이 없을 때 쓸 폴더 (설정 KaraokeFolder, null = 없음).</summary>
+#pragma warning disable CS0649   // 노래방은 배치를 정할 때까지 화면에 붙이지 않는다 (v4.0.2): 붙일 때 Jukebox가 채운다
     public Func<string> FallbackFolder;
+#pragma warning restore CS0649
     /// <summary>그림이 없을 때 칸을 두 번 클릭: 그림 폴더를 고르게 한다 (Jukebox가 설정에 남기고 다시 부른다).</summary>
     public event Action ChooseFolderRequested;
     /// <summary>지금 그림을 가져온 폴더 (곡 폴더 또는 설정 폴더, 없으면 null).</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Linq;
 using System.Windows.Forms;
 using AdlibComposer.App.Shell;
 using AdlibComposer.Formats;
@@ -119,8 +120,10 @@ internal class DeckControl : Control
 }
 
 /// <summary>
-/// 곡 정보 상자 (올리브 돋움): 가로로 긴 검은 칸 줄 — 맨 위 상태 줄 (시간 / 곡 전체 · 템포 · 속도 · 키 · 볼륨 · 상태 · 모드),
-/// 제목, 곡 파일 + 악기 수, 뱅크 + 악기 수, 가사 파일.
+/// 곡 정보 상자 (v4.0.2, 데크 맨 위 가로 전체 · 돋움 상자 안 오목 칸):
+/// 왼쪽 = 제목 (크게) · 곡 파일 + 악기 수 · 뱅크 (ROL · IMS면 [뱅크 선택…] [강제 사용]),
+/// 오른쪽 = 상태 (재생 중 · 일시정지 · 정지) + 시간 / 곡 전체 · 모드 (형식 · 칩 · 채널) · 가사 파일 (또는 InfoLine).
+/// 템포 · 속도 · 키 · 볼륨은 진행 막대 옆 <see cref="StatusReadout"/>.
 /// </summary>
 internal sealed class PlayerDisplay : DeckControl
 {
@@ -140,53 +143,36 @@ internal sealed class PlayerDisplay : DeckControl
     /// <summary>마우스가 올라간 뱅크 단추: 0 = 선택, 1 = 강제, -1 = 없음.</summary>
     private int hoverBank = -1;
     public string LyricFile;
-    public string State = "정지";
+    public string State = "";
     public double Seconds, TotalSeconds;
-    public double Bpm;
-    public int SpeedPercent = 100;
-    public int Key;
-    public int VolumePercent = 100;
     public string Mode = "";
     /// <summary>곡 파일 줄 오른쪽 칸 (null = "악기 불러옴/전체").</summary>
     public string SongTag;
     /// <summary>가사 줄 대신 보일 글 (null = 가사 파일).</summary>
     public string InfoLine;
+    private readonly ToolTip bankTip = new ToolTip();
 
-    /// <summary>아래 표시 방식 (맨 아래 단추 줄: Implay · Ocplay · 노래방). 단추를 누르면 ViewModeRequested.</summary>
-    public JukeboxViewMode ViewMode = JukeboxViewMode.Implay;
-    public event Action<JukeboxViewMode> ViewModeRequested;
-    /// <summary>false = 맨 아래 표시 방식 단추 줄을 그리지 않음 (Hoot 페이지: 가사가 없어 고를 것이 없다).</summary>
-    public bool ShowModes = true;
-    private static readonly string[] ModeNames = { "Implay", "Ocplay", "노래방", "노래방(Cyberfunk)" };
-    private static readonly string[] ModeTips = { "Implay: 가사 + 채널 믹서", "Ocplay: 가사 + 작은 악보 · 세로 음량 막대", "노래방: 곡 폴더의 그림 + 가사",
-        "노래방(Cyberfunk): 흐르는 별 · 우주 유영 · 튕기는 도형 + 가사 (오른쪽 위 체크박스로 켜고 끄기)" };
-    private readonly Rectangle[] modeRects = new Rectangle[4];
-    private int hoverMode = -1;
-    private readonly ToolTip modeTip = new ToolTip();
+    /// <summary>알맞은 높이 (위 · 아래 여백 + 제목 줄 + 두 줄).</summary>
+    public const int PreferredHeightPx = 112;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        int h = Array.FindIndex(modeRects, r => r.Contains(e.Location));
         int hb = !BankButtons ? -1 : bankPickRect.Contains(e.Location) ? 0 : bankForceRect.Contains(e.Location) ? 1 : -1;
-        if (h == hoverMode && hb == hoverBank) return;
-        hoverMode = h;
+        if (hb == hoverBank) return;
         hoverBank = hb;
-        Cursor = h >= 0 || hb >= 0 ? Cursors.Hand : Cursors.Default;
-        modeTip.SetToolTip(this, h >= 0 ? ModeTips[h]
-            : hb == 0 ? "ROL · IMS에 쓸 뱅크 파일 (BNK) 고르기 — 지금 곡에 바로 (재생 중이면 같은 자리부터)"
+        Cursor = hb >= 0 ? Cursors.Hand : Cursors.Default;
+        bankTip.SetToolTip(this, hb == 0 ? "ROL · IMS에 쓸 뱅크 파일 (BNK) 고르기 — 지금 곡에 바로 (재생 중이면 같은 자리부터)"
             : hb == 1 ? "켜면 이 뱅크를 모든 ROL · IMS에 (같은 이름 BNK · 기본 뱅크 대신), 설정에 저장\n끄면 다시 같은 이름 BNK → 기본 뱅크 순서로" : null);
         Invalidate();
     }
 
-    protected override void OnMouseLeave(EventArgs e) { if (hoverMode >= 0 || hoverBank >= 0) { hoverMode = -1; hoverBank = -1; Invalidate(); } }
+    protected override void OnMouseLeave(EventArgs e) { if (hoverBank >= 0) { hoverBank = -1; Invalidate(); } }
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (e.Button != MouseButtons.Left) return;
         if (BankButtons && bankPickRect.Contains(e.Location)) { BankPickRequested?.Invoke(); return; }
         if (BankButtons && bankForceRect.Contains(e.Location)) { BankForceToggled?.Invoke(); return; }
-        int i = Array.FindIndex(modeRects, r => r.Contains(e.Location));
-        if (i >= 0) ViewModeRequested?.Invoke((JukeboxViewMode)i);
     }
 
     /// <summary>뱅크 줄: [뱅크 파일][n개 · 같은 이름][뱅크 선택…][□ 강제 사용].</summary>
@@ -221,23 +207,6 @@ internal sealed class PlayerDisplay : DeckControl
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
 
-    /// <summary>표시 방식 단추 줄 (고른 것 = 청록 바탕).</summary>
-    private void ModeRow(Graphics g, Rectangle r)
-    {
-        int n = ModeNames.Length;
-        int w = (r.Width - 4 * (n - 1)) / n;
-        for (int i = 0; i < n; i++)
-        {
-            var b = new Rectangle(r.X + i * (w + 4), r.Y, i == n - 1 ? r.Right - (r.X + i * (w + 4)) : w, r.Height);
-            modeRects[i] = b;
-            bool on = (int)ViewMode == i;
-            DeckTheme.Bevel(g, b, !on, on ? DeckTheme.Lit : hoverMode == i ? DeckTheme.Hover : DeckTheme.Panel, 1);
-            // 넓이가 모자라면 작은 글자로
-            var font = TextRenderer.MeasureText(g, ModeNames[i], DeckTheme.Info).Width + 6 > b.Width ? DeckTheme.Button : DeckTheme.Info;
-            TextRenderer.DrawText(g, ModeNames[i], font, b, on ? Color.White : DeckTheme.TextDark, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
-        }
-    }
-
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
@@ -246,57 +215,48 @@ internal sealed class PlayerDisplay : DeckControl
         DeckTheme.Bevel(g, new Rectangle(0, 0, Width, Height), true, DeckTheme.Panel, 2);
 
         const int pad = 9, gap = 5;
-        int rowH = Math.Max(18, Math.Min(28, (Height - pad * 2 - gap * 5) * 10 / 64));   // 제목 줄은 1.4배, 맨 아래 표시 방식 단추 줄
-        int lw = Math.Max(60, Width - pad * 2);
+        int rowH = Math.Max(18, Math.Min(26, (int)((Height - pad * 2 - gap * 2) / 3.5)));   // 제목 줄 = 나머지 (≈ 1.5배)
+        int titleH = Math.Max(rowH, Height - pad * 2 - gap * 2 - rowH * 2);
+        int all = Math.Max(120, Width - pad * 2);
+        int rw = Math.Max(190, Math.Min(440, all * 34 / 100));   // 오른쪽 칸 (상태 · 모드 · 가사)
+        int lw = all - rw - gap;
+        int rx = pad + lw + gap;
         var left = TextFormatFlags.Left;
         var center = TextFormatFlags.HorizontalCenter;
+        int y1 = pad + titleH + gap, y2 = y1 + rowH + gap;
 
-        // 맨 위: 상태 줄 [시간 / 전체 | 템포 · 속도 · 키 · 볼륨 | 상태 · 모드]
-        int y = pad;
-        StatusRow(g, new Rectangle(pad, y, lw, rowH));
-        y += rowH + gap;
-
-        // 제목 (초록) · 곡 · 뱅크 · 가사
-        int titleH = rowH * 14 / 10;
-        DeckTheme.InsetText(g, new Rectangle(pad, y, lw, titleH), Title, DeckTheme.Title, DeckTheme.Lit, center);
-        y += titleH + gap;
+        // 왼쪽: 제목 (크게, 청록) · 곡 파일 + 악기 수 · 뱅크
+        DeckTheme.InsetText(g, new Rectangle(pad, pad, lw, titleH), Title, DeckTheme.Title, DeckTheme.Lit, center);
         if (!string.IsNullOrEmpty(SongFile))
         {
-            TagRow(g, new Rectangle(pad, y, lw, rowH), SongFile, SongTag ?? "악기 " + Loaded + "/" + Total, Loaded >= Total ? DeckTheme.Lcd : DeckTheme.Warn);
-            y += rowH + gap;
-            BankRow(g, new Rectangle(pad, y, lw, rowH));
-            y += rowH + gap;
-            if (InfoLine != null) DeckTheme.InsetText(g, new Rectangle(pad, y, lw, rowH), InfoLine, DeckTheme.Mono, DeckTheme.Text, left | TextFormatFlags.EndEllipsis);
-            else DeckTheme.InsetText(g, new Rectangle(pad, y, lw, rowH), "가사  " + (LyricFile ?? "없음"), DeckTheme.Mono, LyricFile != null ? DeckTheme.Text : DeckTheme.Muted, left);
+            TagRow(g, new Rectangle(pad, y1, lw, rowH), SongFile, SongTag ?? "악기 " + Loaded + "/" + Total, Loaded >= Total ? DeckTheme.Lcd : DeckTheme.Warn);
+            BankRow(g, new Rectangle(pad, y2, lw, rowH));
         }
         else
-            DeckTheme.InsetText(g, new Rectangle(pad, y, lw, rowH), "왼쪽 목록에서 곡을 두 번 클릭하면 재생합니다", DeckTheme.Mono, DeckTheme.Muted, left);
-        if (ShowModes) ModeRow(g, new Rectangle(pad, Height - pad - rowH, lw, rowH));
-        else for (int i = 0; i < modeRects.Length; i++) modeRects[i] = Rectangle.Empty;
+        {
+            bankPickRect = bankForceRect = Rectangle.Empty;
+            DeckTheme.InsetText(g, new Rectangle(pad, y1, lw, rowH * 2 + gap), "왼쪽 목록에서 곡을 두 번 클릭하면 재생합니다", DeckTheme.Mono, DeckTheme.Muted, center);
+        }
+
+        // 오른쪽: 상태 + 시간 / 전체 · 모드 · 가사 (또는 InfoLine)
+        StateCell(g, new Rectangle(rx, pad, rw, titleH));
+        DeckTheme.InsetText(g, new Rectangle(rx, y1, rw, rowH), string.IsNullOrEmpty(Mode) ? "—" : Mode, DeckTheme.Mono, DeckTheme.Text, left);
+        if (InfoLine != null) DeckTheme.InsetText(g, new Rectangle(rx, y2, rw, rowH), InfoLine, DeckTheme.Mono, DeckTheme.Text, left);
+        else DeckTheme.InsetText(g, new Rectangle(rx, y2, rw, rowH), "가사  " + (LyricFile ?? "없음"), DeckTheme.Mono, LyricFile != null ? DeckTheme.Text : DeckTheme.Muted, left);
     }
 
-    /// <summary>상태 줄: 한 칸 안에 왼쪽 시간 (초록 LCD), 가운데 템포 · 속도 · 키 · 볼륨, 오른쪽 상태 · 모드.</summary>
-    private void StatusRow(Graphics g, Rectangle r)
+    /// <summary>상태 칸: 왼쪽 상태 (재생 중 = 청록), 오른쪽 시간 / 곡 전체 (LCD 숫자).</summary>
+    private void StateCell(Graphics g, Rectangle r)
     {
-        DeckTheme.InsetText(g, r, "", DeckTheme.Mono, DeckTheme.Text, TextFormatFlags.Left);
+        DeckTheme.Bevel(g, r, false, DeckTheme.Inset, 1);
         var inner = Rectangle.Inflate(r, -8, 0);
-        var vc = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
+        var vc = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
         string time = DeckTheme.Clock(Seconds) + " / " + DeckTheme.Clock(TotalSeconds);
-        int tw = TextRenderer.MeasureText(g, time, DeckTheme.Mono).Width + 4;
-        TextRenderer.DrawText(g, time, DeckTheme.Mono, new Rectangle(inner.X, inner.Y, tw, inner.Height), DeckTheme.Lcd, DeckTheme.Inset, vc | TextFormatFlags.Left);
-        string adj = (Bpm > 0 ? "♩=" + Math.Round(Bpm) + "  " : "") + "속도 " + SpeedPercent + "%  키 " + DeckTheme.KeyText(Key) + "  볼륨 " + VolumePercent + "%";
-        int aw = TextRenderer.MeasureText(g, adj, DeckTheme.Mono).Width + 4;
-        string st = State + (string.IsNullOrEmpty(Mode) ? "" : "  " + Mode);
-        int restX = inner.X + tw + 14;
-        int restW = Math.Max(0, inner.Right - restX);
-        if (aw + 60 <= restW)
-        {
-            TextRenderer.DrawText(g, adj, DeckTheme.Mono, new Rectangle(restX, inner.Y, aw, inner.Height), DeckTheme.Text, DeckTheme.Inset, vc | TextFormatFlags.Left);
-            TextRenderer.DrawText(g, st, DeckTheme.Small, new Rectangle(restX + aw + 14, inner.Y, Math.Max(0, inner.Right - restX - aw - 14), inner.Height), DeckTheme.Muted, DeckTheme.Inset,
-                vc | TextFormatFlags.Right | TextFormatFlags.EndEllipsis);
-        }
-        else
-            TextRenderer.DrawText(g, adj + "  " + st, DeckTheme.Mono, new Rectangle(restX, inner.Y, restW, inner.Height), DeckTheme.Text, DeckTheme.Inset, vc | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        int tw = TextRenderer.MeasureText(g, time, DeckTheme.Mono).Width + 2;
+        TextRenderer.DrawText(g, time, DeckTheme.Mono, new Rectangle(inner.Right - tw, inner.Y, tw, inner.Height), DeckTheme.Lcd, DeckTheme.Inset, vc | TextFormatFlags.Right);
+        bool on = State != null && State.StartsWith("▶");
+        TextRenderer.DrawText(g, string.IsNullOrEmpty(State) ? "—" : State, DeckTheme.Info, new Rectangle(inner.X, inner.Y, Math.Max(0, inner.Width - tw - 8), inner.Height),
+            on ? DeckTheme.Lit : DeckTheme.TextDark, DeckTheme.Inset, vc | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
     }
 
     /// <summary>[값            ][태그] 두 칸.</summary>
@@ -305,6 +265,45 @@ internal sealed class PlayerDisplay : DeckControl
         int tw = Math.Min(r.Width / 2, TextRenderer.MeasureText(tag, DeckTheme.Mono).Width + 14);
         DeckTheme.InsetText(g, new Rectangle(r.X, r.Y, r.Width - tw - 4, r.Height), value, DeckTheme.Mono, DeckTheme.Text, TextFormatFlags.HorizontalCenter);
         DeckTheme.InsetText(g, new Rectangle(r.Right - tw, r.Y, tw, r.Height), tag, DeckTheme.Mono, tagColor, TextFormatFlags.HorizontalCenter);
+    }
+}
+
+/// <summary>
+/// 지금 상태 (진행 막대 오른쪽, 오목 칸 하나): ♩ 템포 · 속도 · 키 · 볼륨. 이름은 회색, 값은 LCD 숫자.
+/// </summary>
+internal sealed class StatusReadout : DeckControl
+{
+    public double Bpm;
+    public int SpeedPercent = 100;
+    public int Key;
+    public int VolumePercent = 100;
+    private static readonly Font ValueFont = new Font("Consolas", 12f, FontStyle.Bold);
+
+    /// <summary>글자에 맞는 넓이 (값이 가장 길 때).</summary>
+    public int PreferredWidthPx { get { return Parts("♩=000", "200%", "+12", "150%").Sum(p => TextRenderer.MeasureText(p.text, p.value ? ValueFont : DeckTheme.Info).Width) + 16; } }
+
+    private static List<(string text, bool value)> Parts(string bpm, string speed, string key, string vol)
+    {
+        return new List<(string, bool)> { (bpm, true), ("   속도 ", false), (speed, true), ("   키 ", false), (key, true), ("   볼륨 ", false), (vol, true) };
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        Prepare(g);
+        g.Clear(DeckTheme.Back);
+        var r = new Rectangle(0, 0, Width, Height);
+        DeckTheme.Bevel(g, r, false, DeckTheme.Inset, 2);
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+        int x = 8;
+        foreach (var p in Parts(Bpm > 0 ? "♩=" + Math.Round(Bpm) : "♩=—", SpeedPercent + "%", DeckTheme.KeyText(Key), VolumePercent + "%"))
+        {
+            var f = p.value ? ValueFont : DeckTheme.Info;
+            int w = TextRenderer.MeasureText(g, p.text, f, Size.Empty, flags).Width;
+            if (x + w > Width - 4) break;
+            TextRenderer.DrawText(g, p.text, f, new Rectangle(x, 0, w + 2, Height), p.value ? DeckTheme.Lcd : DeckTheme.Muted, DeckTheme.Inset, flags | TextFormatFlags.Left);
+            x += w;
+        }
     }
 }
 

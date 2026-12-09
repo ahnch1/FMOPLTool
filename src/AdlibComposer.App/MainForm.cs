@@ -120,7 +120,7 @@ internal sealed partial class MainForm : Form
         player = jukebox;
         pianoView = new PianoView(ws, delegate { return settings; }, TryOpenAudio, jukebox.MidiGmBank) { Dock = DockStyle.Fill, Visible = false };
         hootBrowser = new HootBrowser(delegate { return settings; }) { Dock = DockStyle.Fill, Visible = false };
-        hootJukebox = new JukeboxView(ws, delegate { return settings; }, TryOpenAudio, hootBrowser, hootLayout: true) { Dock = DockStyle.Fill, Visible = false };
+        hootJukebox = new JukeboxView(ws, delegate { return settings; }, TryOpenAudio, hootBrowser) { Dock = DockStyle.Fill, Visible = false };
         hootJukebox.PreferencesRequested += ShowPreferences;
         hootBrowser.PreferencesRequested += ShowPreferences;
         hootBrowser.SongActivated += p => { if (page == AppPage.Hoot) hootJukebox.Play(p); };

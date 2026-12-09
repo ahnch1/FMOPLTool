@@ -71,8 +71,6 @@ internal sealed class AppSettings
     public bool JukeboxMono { get; set; }
     /// <summary>Jukebox 강제 뱅크: 비어 있지 않으면 ROL · IMS를 같은 이름 BNK · 기본 뱅크 대신 이 뱅크로 (저장 값, 상대/절대).</summary>
     public string JukeboxForcedBank { get; set; } = "";
-    /// <summary>Jukebox 표시 방식: implay (가사 + 믹서) | ocplay (가사 + 작은 악보 · 세로 막대) | karaoke (곡 폴더 그림 + 가사) | cyber (노래방 Cyberfunk).</summary>
-    public string JukeboxView { get; set; } = "implay";
     /// <summary>노래방 그림 폴더: 곡 폴더에 그림이 없을 때 쓴다. 저장 값(상대/절대), 비면 없음 (기본 그림은 없다).</summary>
     public string KaraokeFolder { get; set; } = "";
     /// <summary>노래방(Cyberfunk) 켜진 층 "1111": 좌우 별 · 우주 유영 · 삼각형 · 사각형.</summary>
@@ -167,7 +165,6 @@ internal sealed class AppSettings
                         case "jukeboxforcedbank": s.JukeboxForcedBank = value; break;
                         case "jukeboxchannels": s.JukeboxMono = value.Equals("mono", StringComparison.OrdinalIgnoreCase); break;
                         case "jukeboxspeaker": s.JukeboxVintageSpeaker = value.Equals("vintage", StringComparison.OrdinalIgnoreCase); break;
-                        case "jukeboxview": s.JukeboxView = value.Trim().ToLowerInvariant(); break;
                         case "karaokefolder": s.KaraokeFolder = value; break;
                         case "cyberlayers": s.CyberLayers = value.Trim(); break;
                         case "voicecolors": s.VoiceColors = Shell.VoiceColors.Parse(value); break;
@@ -227,8 +224,6 @@ internal sealed class AppSettings
         sb.AppendLine("JukeboxForcedBank=" + JukeboxForcedBank);
         sb.AppendLine("JukeboxChannels=" + (JukeboxMono ? "mono" : "stereo"));
         sb.AppendLine("JukeboxSpeaker=" + (JukeboxVintageSpeaker ? "vintage" : "default"));
-        sb.AppendLine("; JukeboxView = implay (lyrics + mixer) | ocplay (lyrics + mini piano roll + meters) | karaoke (folder images + lyrics) | cyber (cyberfunk karaoke)");
-        sb.AppendLine("JukeboxView=" + JukeboxView);
         sb.AppendLine("; KaraokeFolder = images for karaoke view when the song folder has none (empty = none)");
         sb.AppendLine("KaraokeFolder=" + KaraokeFolder);
         sb.AppendLine("; CyberLayers = karaoke (Cyberfunk) layers on/off: side stars, starfield, triangle, square (1 = on)");

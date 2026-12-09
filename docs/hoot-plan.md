@@ -14,12 +14,12 @@
 
 ## 2. 지금 상태 — hoot_all 재생 형식 (2026-12-08, v2.5.50)
 
-`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,635 재생 가능 · 283 안 됨** (v3.0.17).
+`_incoming/Hootarchive/hoot_all.xml` (`build_hoot_all.py`가 데이터 폴더의 zip 기준으로 만든 xml_all/) 8,918항목 중 **8,642 재생 가능 · 276 안 됨** (v3.0.18).
 다시 세기: `py -3 -I docs/hoot-unplayable.py` (HootArchive.Playable 규칙을 C# 소스에서 읽음). "재생 가능" = 형식이 있다는 것뿐 — 소리가 나는지는 조사 명령 (6절)으로.
 
 | 폴더 | 안 됨 / 전체 | 안 되는 것 |
 |---|---|---|
-| roms (아케이드) | **173 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨, v2.5.50: 타이토 Z bshark 1 됨, v3.0.15: 남코 System 11 · 22 · NB-1 C352 39 됨, v3.0.16: 남코 System 12 · 23 · ND-1 H8/3002 + C352 35 됨, v3.0.17: 아이렘 M92 V35 + GA20 16 됨) |
+| roms (아케이드) | **166 / 1,329** | 3절 U1 · U4 · U5 (v2.5.40: 세가 Model 2A · 3 SCSP 33 됨, v2.5.41: 코나미 Hornet · GTI Club RF5C400 12 됨, v2.5.42: 세가 Model 1 보드 · System Multi 32 MultiPCM 8 됨, v2.5.43: 케이브 · Battle Bakraid YMZ280B 7 됨, v2.5.44: 세타 계열 X1-010 9 됨, v2.5.45: 아케이드 YM2608 3 됨, v2.5.46: 코나미 VLM5030 2 됨, v2.5.47: 코나미 gx400 K005289 5 됨, v2.5.48: 풍기 fg3 YMF278B 1 됨, v2.5.50: 타이토 Z bshark 1 됨, v3.0.15: 남코 System 11 · 22 · NB-1 C352 39 됨, v3.0.16: 남코 System 12 · 23 · ND-1 H8/3002 + C352 35 됨, v3.0.17: 아이렘 M92 V35 + GA20 16 됨, v3.0.18: 타이토 ZN · G-Net ZOOM MN10200 + ZSG-2 7 됨) |
 | smd (메가드라이브) | **100 / 250** | 게임별 형식 100가지 (sonic1 · ps4 · gunstar …) — 3절 U3 |
 | pc98 | 7 / 3,258 | rashin 5 · burai 1 · pc98dos amd98 Dome 1 (v2.5.26: pc98vx amd98 · soundorchestra 됨) |
 | fm7 | 0 / 38 | (v2.5.27: fm7 · fm77av xanadu · xanadu2, mucomfm ys · ysav 됨) |

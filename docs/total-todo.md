@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v3.0.17** (`Directory.Build.props`).
-- hoot 재생 안 됨: **283** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 마지막 버전: **v3.0.18** (`Directory.Build.props`).
+- hoot 재생 안 됨: **276** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
 - 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
-- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) · p4-c 아이렘 M92 (v3.0.17) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-d ZSG2, WSR (원더스완 형식, M5-2 — hoot 아님).
+- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) · p4-c 아이렘 M92 (v3.0.17) · p4-d 타이토 ZOOM (v3.0.18) 끝. 남은 것: NA-1 (C219, 68000 자료), TMS57002 효과 (리버브 · 코러스, 선택), WSR (원더스완 형식, M5-2 — hoot 아님).
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p4-d — MN10200 + ZSG-2 · 타이토 ZN · G-Net ZOOM 보드 (v3.0.18) 끝
+- CPU `Cpu/Mn10200.cs` (MAME mn10200.cpp: 레지스터 · 더하기/빼기 플래그 · 인터럽트 그룹 1~10 ICRL/ICRH · 바깥 IRQ0~3 엣지/레벨 · 8비트 타이머 10 + 분주기 2 · 포트 · 내부 입출력 00FC00h~). 명령 몸통 `Cpu/Mn10200.Ops.cs`는 `docs/genmn102.py`가 MAME execute_run을 그대로 옮긴 것 (형변환 → S8/S16/U16, 정수 조건 → B()). 사이클 = 25MHz ÷ 4. 바깥 IRQ 핀은 높음에서 시작 (0이면 첫 IRQ0 떨어짐 엣지가 안 먹힘).
+- 새 칩 `Chips/Zsg2.cs` (MAME zsg2.cpp: 48채널, 4바이트 → 4표본, 강조 필터 · 저역 필터 · 램프, 출력 4개). TMS57002 (리버브 · 코러스)는 안 옮김: 바로 출력 (2 왼 · 3 오른)만 내고, 계수 갱신 큐만 흉내 (안 빔 → IRQ1).
+- 기판 `HootTaitoZoom.cs` (MAME taito_zm.cpp): ROM 080000h, RAM 400000h, ZSG-2 800000h, TMS57002 C00000h, 공유 RAM E00000h, 포트 1 = PLOAD · CLOAD. G-Net (taitogn.cpp)은 롬이 16비트 플래시 덤프라 워드마다 바이트를 바꿈 (pgmflash 첫 워드 · sndflash 머리말 항목 3Ch로 확인).
+- 곡 요청 (raystorm 085130h 폴링 루틴을 추적해 찾음): IRQ0 → 깃발, 주 루프가 공유 RAM [80h + n + 3] == 55h를 보고 [80h + n] 명령 · [81h + n] 곡 코드를 읽고 55h를 지움, n += 4. 명령 01h = 곡 재생.
+- SelfTest `hootzoom` (MN10200 · ZSG-2 자체 검사 + raystorm · raycris, HOOT_SONGS · HOOT_TRACE · HOOT_SET 칸=값 · HOOT_BOOT · HOOT_SEC). 7항목 133곡 중 무음은 "Stop" 5개와 raystorm 0x00 (타이틀, 드라이버가 곡 0을 멈춤으로 봄 — hoot 쪽 다른 경로 모름, 남김)뿐. xiistag은 hoot 목록이 Stop 하나. 넘침 없음, 꼭대기 0.1~0.83. 283 → 276. `HootArchive.Mark` → `93`.
 
 ### p4-c — 암호 V35 + YM2151 + GA20 · 아이렘 M92 · M107 (v3.0.17) 끝
 - CPU: 새 코어 대신 있는 `Cpu/X86.cs` (286 리얼 모드)에 NEC 모드 `Cpu/X86.Nec.cs`: 명령 바이트 (접두어 포함, 피연산자 · 0F 둘째 바이트는 아님)를 표로 풂 (`OpcodeTable`), 0F 10h~1Fh TEST1 · CLR1 · SET1 · NOT1, ROL4 · ROR4, FINT (`Fint`), BTCLR (`SfrRead` · `SfrWrite`), BRKN · BRKS, AAM · AAD 즉치 무시. 명령 읽기는 `CodeRead` (V25는 명령을 늘 프로그램 공간에서 — FFFF0h 리셋 벡터가 SFR 창과 겹침). 레지스터 뱅크 명령 · 인터럽트는 세기만 (M92 15항목 모두 0). `Fetch16`은 이제 `Fetch8` 둘.

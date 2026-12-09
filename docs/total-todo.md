@@ -6,10 +6,10 @@
 ## 0. 지금 위치 (맨 먼저 읽기)
 
 - 브랜치: `main` (P1은 `p1-u1a`에서 했고 v2.5.33까지 main에 합친 뒤 지움, 2026-12-07). 단계마다 커밋 하나, push는 요청이 있을 때만.
-- 마지막 버전: **v3.0.15** (`Directory.Build.props`).
-- hoot 재생 안 됨: **334** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
+- 마지막 버전: **v3.0.16** (`Directory.Build.props`).
+- hoot 재생 안 됨: **299** (`py -3 -I docs/hoot-unplayable.py` 맨 끝 "합계" 줄).
 - 끝난 단계: U1-a (v2.5.15), U1-b (v2.5.16), U1-c (v2.5.17), U1-d (v2.5.18), U1-e1 (v2.5.19), U1-e2 (v2.5.20), U1-e3 (v2.5.21), U1-f (v2.5.22), U1-g (v2.5.23) — **U1 끝**, U2-a (v2.5.24), U2-b (v2.5.25, dq1 · dq2 남김), U2-c (v2.5.26, rashin · burai · Dome · Laptick 남김), U2-d (v2.5.27), U2-e (v2.5.28) — **U2 끝**, m-1 ORG (v2.5.29), m-2a MBM (v2.5.30), m-2b YM5/6 효과 (v2.5.31), m-2c SAP TYPE R (v2.5.32), m-2d LZH -lh1- (v2.5.33) — **P1 끝**, U4-a 옛 tnzs 서브 CPU (v2.5.34), U4-b mexico86 · kage · halleys (v2.5.35), U4-c cybertnk · galastrm (v2.5.36) — **U4 끝**, m-3a MTM · 669 · ULT · FAR · PTM (v2.5.37), m-3b OKT · AMF · DBM · GDM (v2.5.38), m-3c MED MMD0~3 (v2.5.39) — **P2 끝**, p3-a SCSP · 세가 Model 2A · 3 (v2.5.40), p3-b RF5C400 · 코나미 Hornet · GTI Club (v2.5.41), p3-c MultiPCM · 세가 Model 1 보드 · System Multi 32 (v2.5.42), p3-d1 YMZ280B · 케이브 · Battle Bakraid (v2.5.43), p3-d2 X1-010 · 세타 계열 (v2.5.44), p3-e1 아케이드 YM2608 (v2.5.45), p3-e2 VLM5030 · 코나미 음성 (v2.5.46), p3-e3 K005289 · 코나미 gx400 (v2.5.47), p3-e4 YMF278B · 풍기 fg3 (v2.5.48), p3-f VGM 새 칩 (v2.5.49) — **P3 끝**, P2에서 넘어온 bshark · 같은 판 spacegun (v2.5.50).
-- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-b H8/3002 + C352 (System 12 · ND-1, C352 재사용), p4-c V30/V35 + GA20, p4-d ZSG2.
+- **다음 할 일: P4 이어서** — p4-a1 System 11 · 22 · NB-1 (v3.0.15) · p4-b System 12 · 23 · ND-1 (v3.0.16) 끝. 남은 것: NA-1 (C219, 68000 자료), p4-c V30/V35 + GA20, p4-d ZSG2.
 - 짬이 나면: msx dq1 · dq2 (U2-b 남김), pc98 rashin · burai · pc98dos amd98 Dome · pc88 Laptick (U2-c 남김), f1gp2 · tharrier · spbactn · aso 무음 (3절 남김), U1-a2.
 
 ## 1. 단계마다 하는 일 (total-plan 4절 규칙 요약)
@@ -51,6 +51,13 @@
 | **`modizer-master/libs/`** (2026-12-03 추가) | modizer 단독 형식 엔진: libxmp (모듈 로더 = m-3), libpixel (ORG = m-1), libkss (MBM = m-2), STSound (YM5/6), asap (SAP TYPE R), libvgm · libGME · libnsfplay · libnez · libfurnace · libsidplayfp · sc68 · uade · v2mplayer (V2M) · libopenmpt · highlyexperimental/theoritical (PSF/SSF) · libxsf · vio2sf · libwonderswan (WSR) · libgsf · libLazyusf · mdxplay · libpmdmini · libfmpmini · libeupmini · libpt3 · libzxtune · AHX · Adplug · gbsplay · libatariaudio · websid · libtim · libchpconv |
 
 ## 3. 다음 단계 체크리스트
+
+### p4-b — H8/3002 + C352 · 남코 System 12 · System 23 · Super 23 · Gorgon · ND-1 (v3.0.16) 끝
+- 새 CPU `Cpu/H8300H.cs` (손으로: 레지스터 · 깃발 산술 · 해독 (첫 낱말 표 + 둘째 · 셋째 낱말 맞춤) · H8/3002 내부 RAM FFFD10h~FFFF0Fh · 인터럽트 제어기 (h8h_intc: ISCR · IER · ISR · ICR 우선도, IRQ0~5 = 벡터 12~17) · 16비트 타이머 ITU 5채널 (GRA · GRB · 넘침 인터럽트, 맞으면 지움) · 포트 · SCI는 늘 보낼 수 있음 (SSR 84h)) + `Cpu/H8300H.Ops.cs` (MAME h8.lst에서 `docs/genh8.py`로 만든 명령 몸통 264개 — 손으로 고치지 말고 다시 만들 것). 역어셈블 `docs/h8dis.py` (h8make.py d h 표 + 바이트 뒤바꾼 롬).
+- 기판 `HootNamcoH8.cs` (MAME namcos12.cpp sub_program_map · namcos23.cpp s23h8rwmap · namcond1.cpp h8rwmap): System 12 · 23 = ROM 000000h~ (16비트 바이트 뒤바꿈), 공유 RAM 080000h~, C352 280000h (25.4016MHz ÷ 288), IRQ1 = 수직 귀선 동안; ND-1 = 공유 200000h, C352 A00000h (24.576MHz), IRQ5 펄스. hoot type system12에는 System 23 · Super 23 · Gorgon도 들어 있음 (같은 사운드 지도).
+- 곡 요청 (tekken3 4030h 프레임 순회 · 4184h 처리를 역어셈블해 찾음): 공유 0100h + 2 × 트랙 낱말 (빅 엔디언)에 4000h | 번호 (11비트) → 드라이버가 8000h | 번호로 바꾸고 088000h 표의 3바이트 포인터로 시작. S22 BIOS와 같은 남코 드라이버 계열. 트랙 0만 씀.
+- SelfTest `hooth8` (CPU 자체 검사 + finlflng · abcheck, 진단은 hootc352와 같음 + HOOT_TRACE 한 명령씩). "===== … =====" 머리줄 곡은 건넘.
+- 35항목 (33 zip) 첫 곡 모두 소리. 334 → 299. `HootArchive.Mark` → `91`.
 
 ### p4-a1 — M37702 + C352 · 남코 System 11 · System 22 · NB-1 (v3.0.15) 끝
 - 새 CPU `Cpu/M37710.cs` (MAME m37710 그대로: M · X 깃발을 실행 중에 보는 한 분기표, B 누산기 42h 앞붙이, 89h 곱셈 · 나눗셈 · LDT · RLA, 블록 옮김, 내부 레지스터 포트 · 타이머 A/B (타이머 모드) · A-D · 인터럽트 우선도, 내부 RAM 80h~27Fh) + `Cpu/M37710Dis.cs` (진단 역어셈블러, MAME m37710op.h 표에서 뽑음). 새 칩 `Chips/C352.cs` (MAME c352.cpp v2.0), `Chips/C219.cs` (MAME c219_device — NA-1용으로 미리 만듦, 아직 안 씀).

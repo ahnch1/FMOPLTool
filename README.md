@@ -7,7 +7,7 @@ BNK 악기를 보이스(채널)에 할당하고, 건반 악보에 노트를 배�
 - 화면: 원본 스크린샷(640x400 흑백 DOS 화면) 레이아웃을 따른 WinForms GUI
 - 확장: 곡 포맷, 악보(스코어) 변환, OPL 칩 교체를 위한 인터페이스 제공
 
-버전: `Directory.Build.props`의 `<Version>` (현재 4.0.8). 주·부 번호(1.1, 1.2 ...)는 직접 정하고, 작업마다 마지막 번호를 올린다. hoot 재생(PC-98 · PC/AT DOS 흉내 · MIDI 판 · 트리) 다음 할 일은 [docs/total-plan.md](docs/total-plan.md), 끝난 작업 기록은 [docs/legacy.md](docs/legacy.md). v3.0부터 칩 MIDI 신디를 hoot 기종 소리로 넓히는 작업은 [docs/PlayerRework.md](docs/PlayerRework.md) (진행한 것 · 할 것), 단계 표는 [docs/chipmidi-plan.md](docs/chipmidi-plan.md).
+버전: `Directory.Build.props`의 `<Version>` (현재 4.0.9). 주·부 번호(1.1, 1.2 ...)는 직접 정하고, 작업마다 마지막 번호를 올린다. hoot 재생(PC-98 · PC/AT DOS 흉내 · MIDI 판 · 트리) 다음 할 일은 [docs/total-plan.md](docs/total-plan.md), 끝난 작업 기록은 [docs/legacy.md](docs/legacy.md). v3.0부터 칩 MIDI 신디를 hoot 기종 소리로 넓히는 작업은 [docs/PlayerRework.md](docs/PlayerRework.md) (진행한 것 · 할 것), 단계 표는 [docs/chipmidi-plan.md](docs/chipmidi-plan.md).
 
 ## 빌드 / 실행
 

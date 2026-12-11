@@ -496,15 +496,28 @@ public partial class MainActivity : Activity
         hootRow.AddView(addHoot);
         box.AddView(hootRow);
 
-        Head("노래방 그림 폴더");
+        Head("노래방 그림 폴더 · zip");
         var karText = Note("");
-        Action showKar = () => karText.Text = "곡 폴더에 그림(JPG · PNG · BMP · GIF)이 없을 때 쓸 폴더: " + (JukeboxPrefs.KaraokeFolder == null ? "없음" : ShortPath(JukeboxPrefs.KaraokeFolder));
+        Action showKar = () => karText.Text = "곡 폴더에 그림(JPG · PNG · BMP · GIF)이 없을 때 쓸 폴더 또는 그림 zip (zip 안 하위 폴더까지): " + (JukeboxPrefs.KaraokeFolder == null ? "없음" : ShortPath(JukeboxPrefs.KaraokeFolder));
         showKar();
+        Action<string> setKarTo = dir => { JukeboxPrefs.SetKaraokeFolder(dir); showKar(); wide.ReloadKaraoke(); stageP.ReloadKaraoke(); };
         var karRow = new FlowRow(this, P(8), 0);
-        var setKar = SmallButton("지금 목록 폴더로", delegate { if (CurrentFolder() != null) { JukeboxPrefs.SetKaraokeFolder(CurrentFolder()); showKar(); wide.ReloadKaraoke(); stageP.ReloadKaraoke(); } });
+        var setKar = SmallButton("지금 목록 폴더로", delegate { if (CurrentFolder() != null) setKarTo(CurrentFolder()); });
         setKar.Enabled = here != null;
         karRow.AddView(setKar);
-        karRow.AddView(SmallButton("없음", delegate { JukeboxPrefs.SetKaraokeFolder(null); showKar(); wide.ReloadKaraoke(); stageP.ReloadKaraoke(); }));
+        // 지금 목록 폴더의 zip 중 하나를 그림 zip으로
+        string[] karZips = new string[0];
+        try { if (here != null) karZips = Directory.GetFiles(here, "*.zip").OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray(); } catch (Exception) { }
+        var setKarZip = SmallButton("지금 목록 폴더의 zip...", delegate
+        {
+            if (karZips.Length == 0) return;
+            new AlertDialog.Builder(this).SetTitle("노래방 그림 zip")
+                .SetItems(karZips.Select(System.IO.Path.GetFileName).ToArray(), (s2, e2) => setKarTo(karZips[e2.Which]))
+                .SetNegativeButton("취소", (EventHandler<DialogClickEventArgs>)null).Show();
+        });
+        setKarZip.Enabled = karZips.Length > 0;
+        karRow.AddView(setKarZip);
+        karRow.AddView(SmallButton("없음", delegate { setKarTo(null); }));
         box.AddView(karRow);
         Note(hereText);
 

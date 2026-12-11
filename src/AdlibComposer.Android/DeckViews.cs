@@ -213,7 +213,7 @@ internal sealed class OcplayView : View
 }
 
 /// <summary>
-/// 노래방: 곡 폴더(zip을 푼 폴더 포함)의 그림 (JPG · PNG · BMP · GIF)을 칸에 꽉 차게 보이고 10초마다 바꾼다. 곡 폴더에 그림이 없으면 설정의 그림 폴더.
+/// 노래방: 곡 폴더(zip을 푼 폴더 포함)의 그림 (JPG · PNG · BMP · GIF)을 칸에 꽉 차게 보이고 10초마다 바꾼다. 곡 폴더에 그림이 없으면 설정의 그림 폴더 또는 그림 zip.
 /// 아래쪽 반투명 띠에 가사 (부른 글자 = 노랑), 가사가 없으면 곡 제목. 누르면 다음 그림.
 /// </summary>
 internal sealed class KaraokeView : View
@@ -257,17 +257,32 @@ internal sealed class KaraokeView : View
     /// <summary>그림 폴더 설정이 바뀐 뒤.</summary>
     public void Reload(string songPath) { folderKey = null; SetSong(songPath); }
 
+    /// <summary>폴더의 그림. 그림 zip 파일 (설정에서 고른 것)이면 풀지 않고 zip 안 하위 폴더까지 모두 (v4.0.9).</summary>
     private static List<string> ImagesIn(string dir)
     {
+        var list = new List<string>();
         try
         {
-            if (dir != null && Directory.Exists(dir))
-                return Directory.GetFiles(dir).Where(f => ImageExt.Any(x => string.Equals(System.IO.Path.GetExtension(f), x, StringComparison.OrdinalIgnoreCase)))
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            if (dir == null) return list;
+            bool zipFile = IsZipFile(dir);
+            if (!zipFile && !Directory.Exists(dir)) return list;
+            var todo = new Stack<string>();
+            todo.Push(dir);
+            while (todo.Count > 0 && list.Count < 10000)
+            {
+                string d = todo.Pop();
+                list.AddRange(ZipPath.GetFiles(d).Where(f => ImageExt.Any(x => string.Equals(System.IO.Path.GetExtension(f), x, StringComparison.OrdinalIgnoreCase))));
+                if (zipFile) foreach (var sub in ZipPath.GetDirectories(d)) todo.Push(sub);
+            }
         }
         catch (Exception) { }
-        return new List<string>();
+        list.Sort(StringComparer.OrdinalIgnoreCase);
+        return list;
     }
+
+    /// <summary>zip 파일 자체인가 (zip 안 경로 · 폴더는 아님).</summary>
+    public static bool IsZipFile(string path) =>
+        path != null && string.Equals(System.IO.Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
 
     /// <summary>10초가 지났으면 다른 그림으로 (화면 갱신마다 부른다).</summary>
     public void Tick()
@@ -288,10 +303,12 @@ internal sealed class KaraokeView : View
         {
             // 크게 줄여 읽는다 (긴 변 2048 이하)
             var o = new BitmapFactory.Options { InJustDecodeBounds = true };
-            BitmapFactory.DecodeFile(images[current], o);
+            byte[] data = ZipPath.IsInZip(images[current]) ? ZipPath.ReadAllBytes(images[current]) : null;   // zip 안 그림은 바이트로
+            if (data != null) BitmapFactory.DecodeByteArray(data, 0, data.Length, o); else BitmapFactory.DecodeFile(images[current], o);
             int sample = 1;
             while (Math.Max(o.OutWidth, o.OutHeight) / sample > MaxImageSide) sample *= 2;
-            bmp = BitmapFactory.DecodeFile(images[current], new BitmapFactory.Options { InSampleSize = sample });
+            var opt = new BitmapFactory.Options { InSampleSize = sample };
+            bmp = data != null ? BitmapFactory.DecodeByteArray(data, 0, data.Length, opt) : BitmapFactory.DecodeFile(images[current], opt);
         }
         catch (Exception) { }
         SetImage(bmp);

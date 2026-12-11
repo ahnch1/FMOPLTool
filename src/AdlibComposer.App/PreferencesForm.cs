@@ -117,7 +117,7 @@ internal sealed class PreferencesForm : Form
         });
 
         root.Controls.Add(Section("Jukebox karaoke"));
-        root.Controls.Add(PathRow("Karaoke image folder", karaokeBox, settings.KaraokeFolderPath ?? "", delegate { BrowseFolder(karaokeBox, "Karaoke image folder (JPG / PNG / BMP / GIF)"); }));
+        root.Controls.Add(PathRow("Karaoke images (folder / zip)", karaokeBox, settings.KaraokeFolderPath ?? "", (o, e) => BrowseKaraoke((Control)o)));
         root.Controls.Add(new Label
         {
             Text = "Karaoke view shows images from the song folder; if it has none, images from this folder. Empty = none (no built-in images).\nDouble-click the karaoke picture area when it has no images to choose this folder.",
@@ -330,6 +330,16 @@ internal sealed class PreferencesForm : Form
             if (Directory.Exists(box.Text)) dlg.SelectedPath = box.Text;
             if (dlg.ShowDialog(this) == DialogResult.OK) box.Text = dlg.SelectedPath;
         }
+    }
+
+    /// <summary>노래방 그림: 폴더 또는 그림 zip 파일 (zip 안 하위 폴더까지).</summary>
+    private void BrowseKaraoke(Control at)
+    {
+        var menu = new ContextMenuStrip();
+        string now = karaokeBox.Text.Trim().Length == 0 ? null : SafeResolve(karaokeBox.Text);
+        menu.Items.Add("Folder...", null, delegate { string p = Views.JukeboxView.PickKaraokeFolder(this, now); if (p != null) karaokeBox.Text = p; });
+        menu.Items.Add("Zip file...", null, delegate { string p = Views.JukeboxView.PickKaraokeZip(this, now); if (p != null) karaokeBox.Text = p; });
+        menu.Show(at, new Point(0, at.Height));
     }
 
     private void BrowseBank()

@@ -161,7 +161,7 @@ internal sealed class KaraokeView : DeckControl
     private int fontFor = -1;
 
     public string Title = "";
-    /// <summary>곡 폴더에 그림이 없을 때 쓸 폴더 (설정 KaraokeFolder, null = 없음).</summary>
+    /// <summary>곡 폴더에 그림이 없을 때 쓸 폴더 또는 그림 zip 파일 (설정 KaraokeFolder, null = 없음).</summary>
     public Func<string> FallbackFolder;
     /// <summary>그림이 없을 때 칸을 두 번 클릭: 그림 폴더를 고르게 한다 (Jukebox가 설정에 남기고 다시 부른다).</summary>
     public event Action ChooseFolderRequested;
@@ -210,17 +210,33 @@ internal sealed class KaraokeView : DeckControl
     /// <summary>설정의 그림 폴더가 바뀐 뒤: 목록을 다시 읽는다.</summary>
     public void Reload(string songPath) { folder = null; SetSong(songPath); }
 
+    /// <summary>폴더의 그림. 그림 zip 파일 (설정 폴더 대신 고른 것)이면 zip 안 하위 폴더까지 모두.</summary>
     private static List<string> ImagesIn(string dir)
     {
+        var list = new List<string>();
         try
         {
-            if (dir != null)
-                return ZipPath.GetFiles(dir).Where(f => ImageExt.Any(x => string.Equals(Path.GetExtension(f), x, StringComparison.OrdinalIgnoreCase)))
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            if (dir == null) return list;
+            bool zipFile = IsZipFile(dir);
+            var todo = new Stack<string>();
+            todo.Push(dir);
+            while (todo.Count > 0 && list.Count < 10000)
+            {
+                string d = todo.Pop();
+                list.AddRange(ZipPath.GetFiles(d).Where(IsImage));
+                if (zipFile) foreach (var sub in ZipPath.GetDirectories(d)) todo.Push(sub);
+            }
         }
         catch (Exception) { }
-        return new List<string>();
+        list.Sort(StringComparer.OrdinalIgnoreCase);
+        return list;
     }
+
+    private static bool IsImage(string f) => ImageExt.Any(x => string.Equals(Path.GetExtension(f), x, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>zip 파일 자체인가 (zip 안 경로 · 폴더는 아님).</summary>
+    public static bool IsZipFile(string path) =>
+        path != null && string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(path);
 
     /// <summary>다른 그림으로 (하나뿐이면 그대로).</summary>
     public void NextImage()
@@ -301,7 +317,7 @@ internal sealed class KaraokeView : DeckControl
         else
         {
             using (var b = new LinearGradientBrush(r, Color.FromArgb(24, 40, 52), Color.FromArgb(10, 96, 92), 60f)) g.FillRectangle(b, r);
-            TextRenderer.DrawText(g, "그림이 없습니다 (JPG · PNG · BMP · GIF) — 두 번 클릭해서 그림 폴더 고르기", DeckTheme.Info, new Rectangle(r.X, r.Y + 10, r.Width, 24), Color.FromArgb(170, 200, 200), TextFormatFlags.HorizontalCenter);
+            TextRenderer.DrawText(g, "그림이 없습니다 (JPG · PNG · BMP · GIF) — 두 번 클릭해서 그림 폴더 · 그림 zip 고르기", DeckTheme.Info, new Rectangle(r.X, r.Y + 10, r.Width, 24), Color.FromArgb(170, 200, 200), TextFormatFlags.HorizontalCenter);
         }
 
         // 아래쪽 가사 띠 (반투명)

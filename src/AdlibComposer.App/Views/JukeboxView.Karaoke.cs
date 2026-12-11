@@ -20,7 +20,7 @@ internal sealed partial class JukeboxView
     private readonly Panel stagePanel = new Panel { Dock = DockStyle.Fill, BackColor = DeckTheme.Back, Visible = false, Padding = new Padding(12, 0, 12, 0) };
     private readonly Panel stageBottom = new Panel { Dock = DockStyle.Bottom, BackColor = DeckTheme.Back, Padding = new Padding(0, 8, 0, 0) };
     private readonly ListTabs stageTabs = new ListTabs(new[] { "노래방", "노래방 (Cyberpunk)" },
-        new[] { "곡 폴더의 그림 위에 가사 (그림이 없으면 Preferences의 노래방 그림 폴더)", "네온 픽셀 화면 (별 · 우주 유영 · 튕기는 도형) 위에 가사 — 오른쪽 위 체크박스로 층을 켜고 끈다" });
+        new[] { "곡 폴더의 그림 위에 가사 (그림이 없으면 Preferences의 노래방 그림 폴더 또는 그림 zip)", "네온 픽셀 화면 (별 · 우주 유영 · 튕기는 도형) 위에 가사 — 오른쪽 위 체크박스로 층을 켜고 끈다" });
     private readonly KaraokeView karaoke = new KaraokeView { Dock = DockStyle.Fill };
     private readonly CyberView cyber = new CyberView { Dock = DockStyle.Fill, Visible = false };
     private readonly Timer stageTimer = new Timer { Interval = 250 };
@@ -113,16 +113,44 @@ internal sealed partial class JukeboxView
         }
     }
 
-    /// <summary>그림이 없을 때 노래방 칸을 두 번 클릭: 그림 폴더를 골라 설정에 남긴다.</summary>
+    /// <summary>그림이 없을 때 노래방 칸을 두 번 클릭: 그림 폴더 또는 그림 zip 파일을 골라 설정에 남긴다.</summary>
     private void ChooseKaraokeFolder()
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("그림 폴더 고르기...", null, delegate { ChooseKaraokeSource(false); });
+        menu.Items.Add("그림 zip 파일 고르기...", null, delegate { ChooseKaraokeSource(true); });
+        menu.Show(Cursor.Position);
+    }
+
+    private void ChooseKaraokeSource(bool zip)
+    {
+        string now = settings().KaraokeFolderPath;
+        string picked = zip ? PickKaraokeZip(FindForm(), now) : PickKaraokeFolder(FindForm(), now);
+        if (picked == null) return;
+        settings().KaraokeFolder = AppSettings.ToStored(picked);
+        SaveSettings();
+        karaoke.Reload(currentPath);
+    }
+
+    /// <summary>노래방 그림 폴더 고르기 (취소 = null). Preferences도 쓴다.</summary>
+    internal static string PickKaraokeFolder(IWin32Window owner, string now)
     {
         using (var dlg = new FolderBrowserDialog { Description = "노래방 그림 폴더 (JPG · PNG · BMP · GIF)", UseDescriptionForTitle = true, ShowNewFolderButton = false })
         {
-            if (settings().KaraokeFolderPath != null) dlg.SelectedPath = settings().KaraokeFolderPath;
-            if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
-            settings().KaraokeFolder = AppSettings.ToStored(dlg.SelectedPath);
-            SaveSettings();
-            karaoke.Reload(currentPath);
+            if (now != null && System.IO.Directory.Exists(now)) dlg.SelectedPath = now;
+            else if (now != null && KaraokeView.IsZipFile(now)) dlg.SelectedPath = System.IO.Path.GetDirectoryName(now);
+            return dlg.ShowDialog(owner) == DialogResult.OK ? dlg.SelectedPath : null;
+        }
+    }
+
+    /// <summary>노래방 그림 zip 파일 고르기 (zip 안 하위 폴더의 그림까지 씀, 취소 = null).</summary>
+    internal static string PickKaraokeZip(IWin32Window owner, string now)
+    {
+        using (var dlg = new OpenFileDialog { Filter = "그림 zip (*.zip)|*.zip|All files (*.*)|*.*", Title = "노래방 그림 zip (JPG · PNG · BMP · GIF)" })
+        {
+            if (now != null && KaraokeView.IsZipFile(now)) { dlg.InitialDirectory = System.IO.Path.GetDirectoryName(now); dlg.FileName = System.IO.Path.GetFileName(now); }
+            else if (now != null && System.IO.Directory.Exists(now)) dlg.InitialDirectory = now;
+            return dlg.ShowDialog(owner) == DialogResult.OK ? dlg.FileName : null;
         }
     }
 }

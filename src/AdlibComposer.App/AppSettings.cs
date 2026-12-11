@@ -224,7 +224,7 @@ internal sealed class AppSettings
         sb.AppendLine("JukeboxForcedBank=" + JukeboxForcedBank);
         sb.AppendLine("JukeboxChannels=" + (JukeboxMono ? "mono" : "stereo"));
         sb.AppendLine("JukeboxSpeaker=" + (JukeboxVintageSpeaker ? "vintage" : "default"));
-        sb.AppendLine("; KaraokeFolder = images for karaoke view when the song folder has none (empty = none)");
+        sb.AppendLine("; KaraokeFolder = image folder or image zip (subfolders included) for karaoke view when the song folder has none (empty = none)");
         sb.AppendLine("KaraokeFolder=" + KaraokeFolder);
         sb.AppendLine("; CyberLayers = karaoke (Cyberfunk) layers on/off: side stars, starfield, triangle, square (1 = on)");
         sb.AppendLine("CyberLayers=" + CyberLayers);

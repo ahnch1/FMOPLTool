@@ -377,6 +377,8 @@ public sealed class AudioEngine : IDisposable
     public MidiSynth MidiSynth { get { return Query(() => midi.Synth); } set { Post(() => midi.Synth = value); } }
     /// <summary>8-bit 신디의 칩 (다음 재생부터): PSG + SCC / PSG만.</summary>
     public ChipSound MidiChipSound { get { return Query(() => midi.ChipSound); } set { Post(() => midi.ChipSound = value); } }
+    /// <summary>C12 (v4.0.11): 8-bit FM 풍 (메가드라이브 · X68000 · PC-98 · 네오지오 · OPM 아케이드)의 갈래 음색을 게임 음색으로 (null = 기본). 재생 중에도 다음 노트부터.</summary>
+    public FmVoiceBank MidiGameVoices { get { return Query(() => midi.GameVoices); } set { Post(() => midi.GameVoices = value); } }
     /// <summary>지금 MIDI 재생이 실제로 쓰는 신디사이저 (Windows 장치를 못 열면 FM).</summary>
     public MidiSynth ActiveMidiSynth { get { return Query(() => midi.ActiveSynth); } }
 

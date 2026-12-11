@@ -750,7 +750,7 @@ public sealed partial class ChipMidiSynth
 
         public override void NoteOn(int v, int wave, int family)
         {
-            if (v < fm) OpmNoteOn(opm, v, ref Tones[v], family);
+            if (v < fm) S.OpmNoteOn(opm, v, ref Tones[v], family);
         }
 
         public override void WriteTone(int v, bool force)

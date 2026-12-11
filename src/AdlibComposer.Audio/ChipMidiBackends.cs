@@ -640,7 +640,7 @@ public sealed partial class ChipMidiSynth
         public override void NoteOn(int v, int wave, int family)
         {
             Chip(v, out var chip, out int port, out int ch, out int keyCh);
-            OpnNoteOn(chip, port, ch, keyCh, ref Tones[v], family);
+            S.OpnNoteOn(chip, port, ch, keyCh, ref Tones[v], family);
         }
 
         public override void WriteTone(int v, bool force)

@@ -99,6 +99,7 @@ internal sealed partial class MainForm : Form
     public MainForm()
     {
         ApplyOplCore();
+        ApplyGameVoices(false);
         VoiceColors.Set(settings.VoiceColors);
         Text = AppTitle;
         AppIcon.Apply(this);
@@ -481,6 +482,7 @@ internal sealed partial class MainForm : Form
             if (f.ShowDialog(this) != DialogResult.OK || f.Result == null) return;
             settings = f.Result;
             ApplyOplCore();
+            ApplyGameVoices(false);
             VoiceColors.Set(settings.VoiceColors);   // Composer · Note · Jukebox가 Changed로 다시 그린다
             jukebox.SettingsChanged();
             hootJukebox.SettingsChanged();

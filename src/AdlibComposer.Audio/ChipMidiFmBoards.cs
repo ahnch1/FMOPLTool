@@ -51,11 +51,11 @@ public sealed partial class ChipMidiSynth
     }
 
     /// <summary>OPM 음 노트온: 키를 놓고, 갈래가 바뀌었으면 음색을 넣는다.</summary>
-    private static void OpmNoteOn(Ym2151 opm, int ch, ref Tone t, int family)
+    private void OpmNoteOn(Ym2151 opm, int ch, ref Tone t, int family)
     {
         opm.Write(0, 0x08, ch);
         if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
-        if (t.WaveId != family) { OpmLoadVoice(opm, ch, MdVoices[family]); t.WaveId = family; }
+        if (t.WaveId != family) { OpmLoadVoice(opm, ch, Voice(family)); t.WaveId = family; }
     }
 
     /// <summary>OPM FM 음 하나: 크기 = 캐리어 TL (0.75dB 칸), 엔벨로프는 칩이. LastDiv = KC &lt;&lt; 6 | KF (13비트) | 0x4000 키 눌림.</summary>
@@ -71,7 +71,7 @@ public sealed partial class ChipMidiSynth
         int att = FmAtt(Math.Pow(t.Velocity / 127.0, 1.5) * gain[t.Channel]);
         if (force || att != t.LastVol)
         {
-            var fv = MdVoices[Math.Max(0, t.WaveId)];
+            var fv = Voice(Math.Max(0, t.WaveId));
             for (int o = 0; o < 4; o++)
                 if (Carrier(fv.Alg, o)) opm.Write(0, 0x60 + OpmSlotOffset[o] + ch, Math.Min(127, fv.Ops[o].Tl + att));
             t.LastVol = att;
@@ -106,11 +106,11 @@ public sealed partial class ChipMidiSynth
     // ================================================================ OPN (YM2612 · YM2608 · YM2610) FM 음 — 메가드라이브 · PC-98 · 네오지오 공용
 
     /// <summary>OPN 음 노트온: 키를 놓고, 갈래가 바뀌었으면 음색을 넣는다.</summary>
-    private static void OpnNoteOn(OpnChip chip, int port, int ch, int keyCh, ref Tone t, int family)
+    private void OpnNoteOn(OpnChip chip, int port, int ch, int keyCh, ref Tone t, int family)
     {
         chip.Write(0, 0x28, keyCh);
         if (t.LastDiv >= 0) t.LastDiv &= 0x3FFF;
-        if (t.WaveId != family) { OpnLoadVoice(chip, port, ch, MdVoices[family]); t.WaveId = family; }
+        if (t.WaveId != family) { OpnLoadVoice(chip, port, ch, Voice(family)); t.WaveId = family; }
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public sealed partial class ChipMidiSynth
         int att = FmAtt(Math.Pow(t.Velocity / 127.0, 1.5) * gain[t.Channel]);
         if (force || att != t.LastVol)
         {
-            var fv = MdVoices[Math.Max(0, t.WaveId)];
+            var fv = Voice(Math.Max(0, t.WaveId));
             for (int o = 0; o < 4; o++)
                 if (Carrier(fv.Alg, o)) chip.Write(port, 0x40 + SlotOffset[o] + ch, Math.Min(127, fv.Ops[o].Tl + att));
             t.LastVol = att;
@@ -224,7 +224,7 @@ public sealed partial class ChipMidiSynth
         {
             if (v >= 6) return;
             Fm(v, out int port, out int ch, out int keyCh);
-            OpnNoteOn(opna, port, ch, keyCh, ref Tones[v], family);
+            S.OpnNoteOn(opna, port, ch, keyCh, ref Tones[v], family);
         }
 
         public override void WriteTone(int v, bool force)
@@ -478,7 +478,7 @@ public sealed partial class ChipMidiSynth
         {
             if (v >= 4) return;
             Fm(v, out int port, out int ch, out int keyCh);
-            OpnNoteOn(opnb, port, ch, keyCh, ref Tones[v], family);
+            S.OpnNoteOn(opnb, port, ch, keyCh, ref Tones[v], family);
         }
 
         public override void WriteTone(int v, bool force)
@@ -558,7 +558,7 @@ public sealed partial class ChipMidiSynth
             pcm8.Reset();
         }
 
-        public override void NoteOn(int v, int wave, int family) { OpmNoteOn(opm, v, ref Tones[v], family); }
+        public override void NoteOn(int v, int wave, int family) { S.OpmNoteOn(opm, v, ref Tones[v], family); }
 
         public override void WriteTone(int v, bool force) { S.OpmWriteTone(opm, v, X68000OpmClock, ref Tones[v], force); }
 

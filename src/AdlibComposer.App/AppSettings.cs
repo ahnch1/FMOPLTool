@@ -76,6 +76,11 @@ internal sealed class AppSettings
     /// <summary>노래방(Cyberfunk) 켜진 층 "1111": 좌우 별 · 우주 유영 · 삼각형 · 사각형.</summary>
     public string CyberLayers { get; set; } = "1111";
     public string KaraokeFolderPath { get { return string.IsNullOrWhiteSpace(KaraokeFolder) ? null : Resolve(KaraokeFolder); } }
+    /// <summary>chipmidi C12 (v4.0.11): 8-bit FM 풍에 쓸 게임 음색 파일 (.fmv, 저장 값 상대/절대, 비면 기본 음색).</summary>
+    public string GameVoices { get; set; } = "";
+    public string GameVoicesPath { get { return string.IsNullOrWhiteSpace(GameVoices) ? null : Resolve(GameVoices); } }
+    /// <summary>뽑은 게임 음색을 두는 폴더 (프로그램 옆 gamevoices).</summary>
+    public static string GameVoicesFolder { get { return Path.Combine(BaseDirectory, "gamevoices"); } }
     /// <summary>보이스별 색 (Composer 노트 막대 · Note 음표 · Jukebox 채널). Shell.VoiceColors.Count개.</summary>
     public System.Drawing.Color[] VoiceColors { get; set; } = (System.Drawing.Color[])Shell.VoiceColors.Defaults.Clone();
 
@@ -166,6 +171,7 @@ internal sealed class AppSettings
                         case "jukeboxchannels": s.JukeboxMono = value.Equals("mono", StringComparison.OrdinalIgnoreCase); break;
                         case "jukeboxspeaker": s.JukeboxVintageSpeaker = value.Equals("vintage", StringComparison.OrdinalIgnoreCase); break;
                         case "karaokefolder": s.KaraokeFolder = value; break;
+                        case "gamevoices": s.GameVoices = value; break;
                         case "cyberlayers": s.CyberLayers = value.Trim(); break;
                         case "voicecolors": s.VoiceColors = Shell.VoiceColors.Parse(value); break;
                     }
@@ -226,6 +232,8 @@ internal sealed class AppSettings
         sb.AppendLine("JukeboxSpeaker=" + (JukeboxVintageSpeaker ? "vintage" : "default"));
         sb.AppendLine("; KaraokeFolder = image folder or image zip (subfolders included) for karaoke view when the song folder has none (empty = none)");
         sb.AppendLine("KaraokeFolder=" + KaraokeFolder);
+        sb.AppendLine("; GameVoices = game FM voice file (.fmv, Sound > Game FM Voices) for 8-bit FM styles (empty = built-in voices)");
+        sb.AppendLine("GameVoices=" + GameVoices);
         sb.AppendLine("; CyberLayers = karaoke (Cyberfunk) layers on/off: side stars, starfield, triangle, square (1 = on)");
         sb.AppendLine("CyberLayers=" + CyberLayers);
         sb.AppendLine("; OrganizerPreferredFolder = Organizer keeps duplicates in this folder (and subfolders) first (empty = none)");

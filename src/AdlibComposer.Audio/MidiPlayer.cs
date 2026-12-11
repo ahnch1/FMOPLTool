@@ -101,6 +101,8 @@ public sealed class MidiPlayer : IDisposable
     public MidiSynth Synth { get; set; } = MidiSynth.Fm;
     /// <summary>8-bit일 때 쓰는 칩 (다음 Start부터): PSG + SCC / PSG만.</summary>
     public ChipSound ChipSound { get; set; } = ChipSound.PsgScc;
+    /// <summary>C12: FM 풍에 쓸 게임 음색 (null = 기본). 바로 (다음 노트온부터).</summary>
+    public FmVoiceBank GameVoices { get { return chipSynth.GameVoices; } set { chipSynth.SetGameVoices(value); } }
     /// <summary>다음 Start부터의 MIDI 모듈 규격.</summary>
     public MidiModule Module { get; set; } = MidiModule.Gm;
     /// <summary>열린 MT-32 에뮬레이터 (MT-32 모듈일 때 엔진이 넣는다). null이면 GM 대응.</summary>

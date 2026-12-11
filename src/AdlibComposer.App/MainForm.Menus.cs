@@ -171,6 +171,7 @@ internal sealed partial class MainForm
         if (!anyChip) chips.ToolTipText = FileCapabilities.SoundNote(song, SoundKind.Chip);
         chips.ForeColor = anyChip ? SystemColors.ControlText : SystemColors.GrayText;   // 하위 메뉴는 열어서 보이도록 켜 두고 글자만 회색
         d.Add(chips);
+        d.Add(GameVoicesMenu(song));   // C12: 게임 FM 음색
         d.Add(new ToolStripSeparator());
         var mono = Item("Mono", delegate { p.Mono = !p.Mono; });
         mono.Checked = p.Mono;

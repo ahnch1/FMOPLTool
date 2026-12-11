@@ -130,6 +130,101 @@ public static class ChipMidiTests
         Brr(check);
         Encoders(check);
         RealLoudness(check);
+        GameVoices(check);
+    }
+
+    /// <summary>
+    /// C12 (v4.0.11): 칩 기록 곡의 FM 음색을 뽑아 GM 16갈래로 (<see cref="FmVoiceHarvest"/>), 파일 왕복, FM 풍이 그 음색을 쓰는지.
+    /// 만든 VGM: YM2151 채널 0 = 낮은 음 (베이스, 사라지는 음색), 채널 1 = 오르간 (알고리즘 7, 머무는 음색), 둘 다 여러 번 누름.
+    /// </summary>
+    private static void GameVoices(Action<string, bool, string> check)
+    {
+        var w = new VgmWriter();
+        w.SetClock(VgmWriter.ClockYm2151, 3579545);
+        void Voice(int ch, int con, int mul, int tl0, int ar, int d1r, int d2r, int sl)
+        {
+            w.Write(0x54, 0x20 + ch, 0xC0 | con);
+            for (int sl8 = 0; sl8 < 4; sl8++)
+            {
+                int r = sl8 * 8 + ch;
+                w.Write(0x54, 0x40 + r, mul);
+                w.Write(0x54, 0x60 + r, sl8 == 3 || con == 7 ? tl0 : 30);
+                w.Write(0x54, 0x80 + r, ar);
+                w.Write(0x54, 0xA0 + r, d1r);
+                w.Write(0x54, 0xC0 + r, d2r);
+                w.Write(0x54, 0xE0 + r, sl << 4 | 7);
+            }
+        }
+        Voice(0, 0x28 | 4, 1, 10, 31, 12, 6, 5);   // FB 5 · 알고리즘 4: 사라지는 베이스
+        Voice(1, 7, 2, 12, 31, 0, 0, 0);           // 알고리즘 7: 오르간
+        for (int i = 0; i < 8; i++)
+        {
+            w.Write(0x54, 0x28, 0x1A); w.Write(0x54, 0x28 + 1, 0x4A);   // ch0 KC 1A (낮음), ch1 KC 4A (A4)
+            w.Write(0x54, 0x08, 0x78); w.Write(0x54, 0x08, 0x79);
+            w.Wait(VgmSong.Rate / 4);
+            w.Write(0x54, 0x08, 0x00); w.Write(0x54, 0x08, 0x01);
+            w.Wait(VgmSong.Rate / 20);
+        }
+        var v = VgmFormat.Read(w.ToArray());
+        var found = FmVoiceHarvest.Collect(v);
+        var bank = FmVoiceHarvest.FromVgm(v, "test");
+        check("C12: harvest finds the 2 distinct YM2151 voices, 8 notes each", found != null && found.Count == 2 && found.All(f => f.Notes == 8),
+            found == null ? "null" : string.Join(", ", found.Select(f => f.Patch.Alg + ":" + f.Notes + "@" + f.MeanNote.ToString("0"))));
+        bool bassOk = bank != null && bank.Patches[4] != null && bank.Patches[4].Alg == 4 && bank.Patches[4].MeanNote < 50;
+        bool organOk = bank != null && bank.Patches[2] != null && bank.Patches[2].Alg == 7;
+        check("C12: all 16 GM families filled, bass = low decaying voice, organ = algorithm 7", bank != null && bank.Count == 16 && bassOk && organOk,
+            bank == null ? "null" : "count " + bank.Count + " bass alg " + bank.Patches[4]?.Alg + " note " + bank.Patches[4]?.MeanNote.ToString("0") + " organ alg " + bank.Patches[2]?.Alg);
+        check("C12: carrier TL normalized (loudest carrier = 0)", bank != null && bank.Patches[2].Ops.All(o => o.Tl == 0), bank == null ? "" : string.Join(",", bank.Patches[2].Ops.Select(o => o.Tl)));
+
+        // 파일 왕복
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "fmopl-c12-" + Guid.NewGuid().ToString("N") + FmVoiceBank.Extension);
+        try
+        {
+            bank.Save(path);
+            var back = FmVoiceBank.Load(path);
+            bool same = back.Name == "test" && Enumerable.Range(0, 16).All(f => back.Patches[f].Key() == bank.Patches[f].Key()) && back.Distinct == 2;
+            check("C12: .fmv save → load keeps every family voice", same, back.Name + " " + back.Count);
+        }
+        finally { try { System.IO.File.Delete(path); } catch (Exception) { } }
+
+        // 음색 없는 곡 (PSG만) → null
+        var w2 = new VgmWriter();
+        w2.SetClock(VgmWriter.ClockSn76489, 3579545);
+        w2.Write(0x50, 0x90); w2.Wait(1000);
+        check("C12: song without FM voices → no bank", FmVoiceHarvest.FromVgm(VgmFormat.Read(w2.ToArray())) == null, "");
+
+        // FM 풍이 게임 음색을 쓰는가: 메가드라이브 · X68000 · PC-98에서 피아노 (갈래 0) 소리가 달라지고, null이면 기본과 같아진다
+        var one = Song(Ev(0, 0xC0, 0), Ev(0, 0x90, 60, 110), Ev(96 * 2, 0x80, 60));
+        var organBank = new FmVoiceBank { Name = "organ" };
+        for (int f = 0; f < 16; f++) organBank.Patches[f] = bank.Patches[2].Clone();   // 모든 갈래 = 오르간
+        var diffs = new System.Collections.Generic.List<string>();
+        foreach (var cs in new[] { ChipSound.MegaDrive, ChipSound.X68000, ChipSound.Pc98, ChipSound.Cps1 })
+        {
+            double[] Run(FmVoiceBank b)
+            {
+                var pl = new MidiPlayer(new OplChip(true)) { Synth = MidiSynth.Chip, ChipSound = cs, GameVoices = b };
+                pl.Start(one, 0, null);
+                var outp = new double[Rate / 4];
+                for (int i = 0; i < Rate / 10; i++) { pl.Step(); pl.GenerateChip(out _, out _); }
+                for (int i = 0; i < outp.Length; i++) { pl.Step(); pl.GenerateChip(out outp[i], out _); }
+                return outp;
+            }
+            var def = Run(null); var game = Run(organBank); var again = Run(null);
+            double diff = 0, rmsG = 0; bool same = true;
+            for (int i = 0; i < def.Length; i++) { diff += Math.Abs(def[i] - game[i]); rmsG += game[i] * game[i]; same &= def[i] == again[i]; }
+            rmsG = Math.Sqrt(rmsG / def.Length);
+            if (!(diff / def.Length > 50 && rmsG > 300 && same)) diffs.Add(ChipMidiSynth.Key(cs) + " diff " + (diff / def.Length).ToString("0") + " rms " + rmsG.ToString("0") + " sameNull " + same);
+        }
+        check("C12: FM styles play the game voices (md · x68k · pc98 · cps1), null = default again", diffs.Count == 0, string.Join("; ", diffs));
+
+        // 실제 곡 (있으면): Golden Axe GYM (YM2612)
+        string inc = null;
+        for (var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory()); dir != null && inc == null; dir = dir.Parent)
+            if (System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "_incoming"))) inc = System.IO.Path.Combine(dir.FullName, "_incoming");
+        string gym = System.IO.Path.Combine(inc ?? "", "VGM", "Golden Axe - 1", "01 - Golden Axe 1 - Wilderness.gym");
+        if (!System.IO.File.Exists(gym)) { check("SKIP real game voices (Golden Axe GYM not found)", true, ""); return; }
+        var real = FmVoiceHarvest.FromVgm(ChipSongs.Load(gym), "Golden Axe");
+        check("C12: real YM2612 song (Golden Axe GYM) yields a full bank", real != null && real.Count == 16 && real.Distinct >= 3, real == null ? "null" : "distinct " + real.Distinct);
     }
 
     /// <summary>8-bit PSG (PSG만): 사각파 6음, 드럼은 같은 PSG 방식, 볼륨은 dB 단계.</summary>

@@ -503,8 +503,58 @@ public sealed partial class ChipMidiSynth
         new FmVoice(4, 7, O(0, 1, 20, 0, 31, 4, 0, 1, 6), O(0, 1, 0, 0, 31, 4, 0, 1, 6), O(0, 3, 24, 0, 31, 4, 0, 1, 6), O(0, 1, 4, 0, 31, 4, 0, 1, 6)),          // 효과음
     };
 
+    // ------------------------------------------------------------ C12 (v4.0.11): 게임 음색 (hoot · VGM 곡에서 뽑은 FM 음색으로 갈래 바꾸기)
+
+    private FmVoice[] gameVoices;
+
+    /// <summary>지금 쓰는 게임 음색 뱅크 (null = 기본 메가드라이브 음색 <see cref="MdVoices"/>).</summary>
+    public FmVoiceBank GameVoices { get; private set; }
+
+    /// <summary>
+    /// FM 풍 (메가드라이브 · X68000 · PC-98 · 네오지오 · CPS-1 · System 16 · 코나미 · 남코)의 GM 16갈래 음색을 게임 음색으로 (null = 기본).
+    /// 뱅크에 비어 있는 갈래는 기본 음색. 다음 노트온부터 (울리는 음은 그대로).
+    /// </summary>
+    public void SetGameVoices(FmVoiceBank bank)
+    {
+        GameVoices = bank;
+        if (bank == null) gameVoices = null;
+        else
+        {
+            gameVoices = new FmVoice[MdVoices.Length];
+            for (int f = 0; f < gameVoices.Length && f < FmVoiceBank.Families; f++)
+            {
+                var p = bank.Patches[f];
+                if (p == null) continue;
+                var ops = new FmOp[4];
+                for (int o = 0; o < 4; o++)
+                {
+                    var q = p.Ops[o];
+                    ops[o] = new FmOp(q.Dt & 7, q.Mul & 15, Math.Min(127, Math.Max(0, q.Tl)), q.Ks & 3, q.Ar & 31, q.D1r & 31, q.D2r & 31, q.Sl & 15, q.Rr & 15);
+                }
+                gameVoices[f] = new FmVoice(p.Alg & 7, p.Fb & 7, ops);
+            }
+        }
+        for (int v = 0; v < MaxTones; v++) tones[v].WaveId = -1;   // 다음 노트온에 음색을 다시 넣는다
+    }
+
+    /// <summary>갈래 하나의 FM 음색: 게임 음색이 있으면 그것, 없으면 기본.</summary>
+    private FmVoice Voice(int family)
+    {
+        var g = gameVoices;
+        return g != null && family < g.Length && g[family] != null ? g[family] : MdVoices[family];
+    }
+
+    /// <summary>기본 음색 (시험 · 비교용, 갈래 0~15): 알고리즘 · 되먹임 · 연산자 9칸씩 (DT MUL TL KS AR D1R D2R SL RR).</summary>
+    public static FmVoiceBank.Patch DefaultVoice(int family)
+    {
+        var v = MdVoices[family];
+        var p = new FmVoiceBank.Patch { Alg = v.Alg, Fb = v.Fb };
+        for (int o = 0; o < 4; o++) { var q = v.Ops[o]; p.Ops[o] = new FmVoiceBank.Op { Dt = q.Dt, Mul = q.Mul, Tl = q.Tl, Ks = q.Ks, Ar = q.Ar, D1r = q.D1r, D2r = q.D2r, Sl = q.Sl, Rr = q.Rr }; }
+        return p;
+    }
+
     /// <summary>알고리즘마다 캐리어 (논리 연산자 0~3).</summary>
-    private static bool Carrier(int alg, int op)
+    internal static bool Carrier(int alg, int op)
     {
         switch (alg)
         {

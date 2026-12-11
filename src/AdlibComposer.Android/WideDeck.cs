@@ -666,7 +666,7 @@ internal static class SoundControls
         var raw = new CheckBox(c) { Text = "거친 음색" };
         var vintage = new CheckBox(c) { Text = "그 시절 스피커" };
         var style = new Spinner(c);
-        var styleItems = new StyleAdapter(c, JukeboxPrefs.StyleNames.ToList());
+        var styleItems = new StyleAdapter(c, JukeboxPrefs.StyleMenu.Select(m => m.Text).ToList());   // C11: 묶음 머리글 줄 포함
         styleItems.SetDropDownViewResource(Android.Resource.Layout.SimpleSpinnerDropDownItem);
         style.Adapter = styleItems;
 
@@ -686,14 +686,19 @@ internal static class SoundControls
             if (channels.SelectedItemPosition != ch) channels.SetSelection(ch);
             if (raw.Checked != JukeboxPrefs.RawTone) raw.Checked = JukeboxPrefs.RawTone;
             if (vintage.Checked != JukeboxPrefs.VintageSpeaker) vintage.Checked = JukeboxPrefs.VintageSpeaker;
-            if (style.SelectedItemPosition != JukeboxPrefs.Style) style.SetSelection(JukeboxPrefs.Style);
+            int at = Array.FindIndex(JukeboxPrefs.StyleMenu, m => m.Style == JukeboxPrefs.Style);
+            if (at >= 0 && style.SelectedItemPosition != at) style.SetSelection(at);
         };
         sync();
         // 설정과 같은 값이면 아무것도 안 함 (SetSelection이 뒤늦게 일으키는 이벤트도 걸러짐)
         channels.ItemSelected += (s, e) => { if ((e.Position == 1) != JukeboxPrefs.Mono) JukeboxPrefs.SetMono(e.Position == 1); };
         raw.CheckedChange += (s, e) => { if (e.IsChecked != JukeboxPrefs.RawTone) JukeboxPrefs.SetRawTone(e.IsChecked); };
         vintage.CheckedChange += (s, e) => { if (e.IsChecked != JukeboxPrefs.VintageSpeaker) JukeboxPrefs.SetVintageSpeaker(e.IsChecked); };
-        style.ItemSelected += (s, e) => { if (e.Position != JukeboxPrefs.Style) JukeboxPrefs.SetStyle(e.Position); };
+        style.ItemSelected += (s, e) =>
+        {
+            int v = e.Position >= 0 && e.Position < JukeboxPrefs.StyleMenu.Length ? JukeboxPrefs.StyleMenu[e.Position].Style : -1;
+            if (v >= 0 && v != JukeboxPrefs.Style) JukeboxPrefs.SetStyle(v);
+        };
         return sync;
     }
 
@@ -711,7 +716,16 @@ internal static class SoundControls
     {
         public StyleAdapter(Context c, List<string> items) : base(c, Android.Resource.Layout.SimpleSpinnerItem, items) { }
 
-        private static bool Usable(int position) { return FileCapabilities.SupportsSound(AppEnv.Session.Path, KindOf(position)); }
+        private static bool Header(int position) { return position < 0 || position >= JukeboxPrefs.StyleMenu.Length || JukeboxPrefs.StyleMenu[position].Style < 0; }
+
+        private static bool Usable(int position) { return !Header(position) && FileCapabilities.SupportsSound(AppEnv.Session.Path, KindOf(JukeboxPrefs.StyleMenu[position].Style)); }
+
+        public override View GetView(int position, View convertView, ViewGroup parent)
+        {
+            var v = base.GetView(position, convertView, parent);
+            if (v is TextView t) t.Text = (GetItem(position) ?? "").Trim();   // 닫힌 상자에는 들여 쓰기 없이
+            return v;
+        }
 
         public override bool AreAllItemsEnabled() { return false; }
 
@@ -720,7 +734,12 @@ internal static class SoundControls
         public override View GetDropDownView(int position, View convertView, ViewGroup parent)
         {
             var v = base.GetDropDownView(position, convertView, parent);
-            if (v is TextView t) t.SetTextColor(Usable(position) ? WideDeck.Text : Color.ParseColor("#B0B0B0"));
+            if (v is TextView t)
+            {
+                bool head = Header(position);
+                t.SetTextColor(head ? WideDeck.Muted : Usable(position) ? WideDeck.Text : Color.ParseColor("#B0B0B0"));
+                t.SetTypeface(null, head ? TypefaceStyle.Bold : TypefaceStyle.Normal);
+            }
             return v;
         }
     }

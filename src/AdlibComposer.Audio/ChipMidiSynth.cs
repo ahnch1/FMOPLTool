@@ -286,6 +286,31 @@ public sealed partial class ChipMidiSynth
     /// <summary>Jukebox · 설정에 보일 이름.</summary>
     public static string Label(ChipSound s) { return Info(s).Label; }
 
+    /// <summary>풍 묶음 (C11, v4.0.10): 목록이 20칸을 넘어 "기종 갈래"로 나눠 보인다.</summary>
+    public const int GroupHome = 0, GroupComputer = 1, GroupArcade = 2, GroupCount = 3;
+
+    /// <summary>풍 → 묶음 (가정용 게임기 · MSX / 컴퓨터 · 사운드 카드 / 아케이드 보드).</summary>
+    public static int GroupOf(ChipSound s)
+    {
+        switch (s)
+        {
+            case ChipSound.X68000: case ChipSound.Pc98: case ChipSound.Saa: case ChipSound.Pokey: case ChipSound.Opl4: return GroupComputer;
+            case ChipSound.NeoGeo: case ChipSound.Cps1: case ChipSound.Cps2: case ChipSound.Sys16: case ChipSound.Konami: case ChipSound.Namco: case ChipSound.Taito: return GroupArcade;
+            default: return GroupHome;
+        }
+    }
+
+    /// <summary>묶음 이름 (english = 설정 창 · Windows 소리 상자).</summary>
+    public static string GroupName(int group, bool english)
+    {
+        switch (group)
+        {
+            case GroupComputer: return english ? "Computers · sound cards" : "컴퓨터 · 사운드 카드";
+            case GroupArcade: return english ? "Arcade boards" : "아케이드 보드";
+            default: return english ? "Game consoles · MSX" : "가정용 게임기 · MSX";
+        }
+    }
+
     /// <summary>설정 창 (영어)에 보일 이름.</summary>
     public static string EnglishLabel(ChipSound s) { return Info(s).English; }
 

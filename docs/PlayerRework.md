@@ -34,6 +34,7 @@
 | C8 | v3.0.8 `c5ee17a` | **남코 System 1 · 2**: YM2151 3.58MHz FM 8음 + CUS30 파형 메모리 8음 (갈래 파형을 32칸 4비트로, 20비트 주파수) + C140 드럼 6음 (21.3kHz 8비트, 64KB 뱅크). 두 칩을 한 줄 음 칸으로 묶는 `SplitVoices`. `MaxTones` 15 → 24 (기존 출력 그대로) |
 | C9 | v3.0.9 `e4778cb` | **PSG 갈래 셋** (`ChipMidiPsgFamily.cs`): 게임 블래스터 (SAA1099 둘: 사각파 9 + 드럼 3), 아타리 POKEY 둘 (16비트로 묶은 순음 3 + 8비트 드럼 2), 타이토 (MSM5232 8음 16' 발 + AY 드럼 3). 한쪽으로만 흔들리는 칩 출력은 직류 막기 (`DcBlock`, 보드의 결합 축전기처럼). AY × 3 (타이토 SJ)은 `psg` 풍이 이미 같은 짜임, 남코 WSG · K005289는 파형 메모리 방식이라 `namco` (CUS30) · `chip` (SCC) 풍이 대신함 |
 | C10 | v3.0.10 | **PCM 웨이브테이블 둘** (FM 없는 보드, `OpmPcmBackend`에 OPM 클럭 0): 캡콤 CPS-2 (QSound 16채널 8비트 HLE: 멜로디 12 + 드럼 4) · 야마하 OPL4 (YMF278B PCM 24채널 16비트: 멜로디 18 + 드럼 6, 파형 머리 12바이트를 메모리 앞에). OPL4는 같은 채널을 다시 칠 때 키 놓음을 칩이 한 샘플 본 뒤 키를 누름. 드럼 크기 배율 `drumLevel` (CPS-2 0.6). 음 수 시험을 24음으로 |
+| C11 | v4.0.10 | **풍 목록 묶기 · Piano 시험**: 8-bit 칸 20개를 묶음 셋 (`ChipMidiSynth.GroupOf` · `GroupName`: 가정용 게임기 · MSX / 컴퓨터 · 사운드 카드 / 아케이드 보드)으로, 화면 순서 `JukeboxSession.ChipStylesGrouped` (저장 순서 `ChipStyles`는 그대로 — 안드로이드 저장 번호 유지). Windows 소리 상자 · Preferences = 묶음 첫 칸 위에 머리글 줄 (`SoundStyle.AttachGroupedDraw`), Sound 메뉴 8-bit Style = 머리글 + 구분선, 안드로이드 = 고를 수 없는 머리글 줄 (`JukeboxPrefs.StyleMenu`). SelfTest: Piano 페이지에서 20풍 모두 건반 · 드럼 소리 · 떼면 조용, 묶음 목록 = 같은 풍 · 묶음 셋 차례 |
 
 ### 2.1 구조 (C1~)
 
@@ -87,7 +88,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 - 탐 음높이는 샘플 셋 (낮음 · 가운데 · 높음)으로만 (PCM8 · ADPCM-A는 음높이를 못 바꿈).
 - SSG는 FM이 다 찼을 때만 쓴다 (뺏을 때도 FM 칸만) — 갈래 (신스 리드 등)에 따라 SSG를 먼저 쓰게 바꿀 수 있음.
 - `MaxTones` 24 (v3.0.8~), `MaxDrums` 8: 넘는 풍은 백엔드를 만들 때 예외.
-- Piano 페이지도 같은 칩 풍을 쓰지만 새 풍으로 따로 시험하지 않았다.
+- ~~Piano 페이지도 같은 칩 풍을 쓰지만 새 풍으로 따로 시험하지 않았다.~~ → C11 (v4.0.10)에 Piano 시험 (20풍).
 
 ## 3. 앞으로 할 것 (C5~)
 
@@ -101,7 +102,7 @@ FM 음색은 세 기종 모두 메가드라이브와 같은 GM 16갈래 4연산�
 | C8 **끝 v3.0.8** | 남코 System 1 · 2 (`namco`) | YM2151 + CUS30 (파형 RAM 8음) / C140 (PCM 24) | FM 8 + 파형 8음 (CUS30) + C140 드럼 | `Waves` · 드럼 키트 |
 | C9 **끝 v3.0.9** | PSG 갈래 묶음 (`saa` · `pokey` · `taito`) | SAA1099 (Game Blaster) · POKEY (아타리) · MSM5232 (타이토) — AY × 3 · 남코 WSG · K005289는 기존 풍이 대신 | 칩마다 작은 백엔드 (PSG + SCC · PC엔진 방식) | `PsgDrumBackend` · `Waves` |
 | C10 **끝 v3.0.10** | PCM 웨이브테이블 (`cps2` · `opl4`) | QSound (CPS-2) · YMF278B (OPL4) — MultiPCM · SCSP는 아직 (같은 `SampleBank` 방식으로 더할 수 있음) | 지금은 갈래 파형 한 주기 되풀이 (멀티샘플 · 사운드폰트는 H 뒤에), `MaxTones` 24 (C8) | 인코더 · 드럼 키트 |
-| C11 | UI | — | 풍이 20개를 넘으면 목록을 "제조사 · 기종"으로 묶기 (Jukebox 상자 · 설정 창 · 안드로이드), Piano 페이지 새 풍 시험 | `StyleInfo` |
+| C11 **끝 v4.0.10** | UI | — | 풍이 20개를 넘으면 목록을 "제조사 · 기종"으로 묶기 (Jukebox 상자 · 설정 창 · 안드로이드), Piano 페이지 새 풍 시험 | `StyleInfo` |
 | C12 | 게임 음색 뽑기 | OPM · OPN | hoot 곡 재생 중 FM 레지스터 쓰기를 모아 그 게임의 음색을 GM 갈래로 → "이 게임 음색으로 MIDI 재생" 뱅크 (`VgmToSong`이 칩 기록을 이미 읽음) | VGM 렌더 · `MdVoices` 형식 |
 | H | 듣고 다듬기 | — | 실제 MIDI · ROL 곡으로 풍마다 음색 · 드럼 크기 · 끊김 (2.4절) 손보기 | — |
 

@@ -1,4 +1,6 @@
 using System;
+using System.Drawing;
+using System.Windows.Forms;
 using AdlibComposer.Audio;
 
 namespace AdlibComposer.App;
@@ -12,7 +14,52 @@ namespace AdlibComposer.App;
 internal static class SoundStyle
 {
     public const int Original = 0, Windows = 1, Mt32 = 2, Chip0 = 3;
-    public static readonly ChipSound[] Chips = AdlibComposer.Player.JukeboxSession.ChipStyles;
+    /// <summary>8-bit 칸 (C11 v4.0.10: 묶음 순서 — 설정은 칸 번호가 아니라 풍 이름으로 남으므로 순서를 바꿔도 된다).</summary>
+    public static readonly ChipSound[] Chips = AdlibComposer.Player.JukeboxSession.ChipStylesGrouped;
+
+    /// <summary>칸 i 위에 그릴 묶음 머리글 (8-bit 묶음의 첫 칸만, 아니면 null).</summary>
+    public static string GroupHeader(int i)
+    {
+        int g = AdlibComposer.Player.JukeboxSession.GroupStartAt(i - Chip0);
+        return g < 0 ? null : ChipMidiSynth.GroupName(g, true);
+    }
+
+    /// <summary>
+    /// 소리 상자 (Jukebox · Preferences) 칸 그리기 (C11): 8-bit 묶음의 첫 칸 위에 머리글 줄 (펼친 목록에서만), 쓸 수 없는 칸은 회색.
+    /// <paramref name="name"/> = 칸 이름, <paramref name="usable"/> = 고를 수 있는가 (null = 모두).
+    /// </summary>
+    public static void AttachGroupedDraw(ComboBox box, Func<int, string> name, Func<int, bool> usable)
+    {
+        box.DrawMode = DrawMode.OwnerDrawVariable;
+        box.MaxDropDownItems = 30;
+        box.MeasureItem += (s, e) =>
+        {
+            int h = box.ItemHeight;
+            e.ItemHeight = GroupHeader(e.Index) != null ? h * 2 : h;
+        };
+        box.DrawItem += (s, e) =>
+        {
+            if (e.Index < 0) { e.DrawBackground(); return; }
+            bool edit = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            string head = edit ? null : GroupHeader(e.Index);
+            var r = e.Bounds;
+            if (head != null)
+            {
+                int hh = r.Height / 2;
+                var hr = new Rectangle(r.X, r.Y, r.Width, hh);
+                using (var b = new SolidBrush(SystemColors.Control)) e.Graphics.FillRectangle(b, hr);
+                using (var f = new Font(e.Font, FontStyle.Bold))
+                    TextRenderer.DrawText(e.Graphics, head, f, new Rectangle(hr.X + 2, hr.Y, hr.Width - 2, hr.Height), SystemColors.GrayText, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                r = new Rectangle(r.X, r.Y + hh, r.Width, r.Height - hh);
+            }
+            bool ok = usable == null || usable(e.Index);
+            bool selected = (e.State & DrawItemState.Selected) != 0 && !edit;
+            using (var b = new SolidBrush(selected ? SystemColors.Highlight : box.BackColor)) e.Graphics.FillRectangle(b, r);
+            var color = !ok ? SystemColors.GrayText : selected ? SystemColors.HighlightText : box.ForeColor;
+            int indent = !edit && e.Index >= Chip0 ? 12 : 0;   // 묶음 안 칸은 조금 들여 씀
+            TextRenderer.DrawText(e.Graphics, name(e.Index), e.Font, new Rectangle(r.X + indent, r.Y, r.Width - indent, r.Height), color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        };
+    }
 
     /// <summary>칸 이름 (영어, v4.0: 소리 상자 · Sound 메뉴 공용).</summary>
     public static string Name(int i)

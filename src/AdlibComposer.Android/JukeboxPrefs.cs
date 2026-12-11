@@ -34,6 +34,25 @@ internal static class JukeboxPrefs
     public const int StyleOriginal = 0, StyleMt32 = 1, StyleChip0 = 2;
     /// <summary>소리 상자 칸 이름 (<see cref="Style"/> 순서).</summary>
     public static readonly string[] StyleNames = new[] { "원래 소리", "Roland MT-32" }.Concat(Player.JukeboxSession.ChipStyles.Select(ChipMidiSynth.Label)).ToArray();
+    /// <summary>
+    /// C11 (v4.0.10): 소리 상자에 보일 줄 — 원래 소리 · MT-32, 그다음 8-bit를 묶음 (가정용 게임기 · MSX / 컴퓨터 / 아케이드)별 머리글 줄과 함께.
+    /// Style = 그 줄의 <see cref="Style"/> 값, 머리글 줄은 -1 (고를 수 없음). 저장 값 (<see cref="Style"/>)은 그대로 <see cref="Player.JukeboxSession.ChipStyles"/> 번호.
+    /// </summary>
+    public static readonly (string Text, int Style)[] StyleMenu = BuildStyleMenu();
+
+    private static (string, int)[] BuildStyleMenu()
+    {
+        var list = new List<(string, int)> { (StyleNames[StyleOriginal], StyleOriginal), (StyleNames[StyleMt32], StyleMt32) };
+        var grouped = Player.JukeboxSession.ChipStylesGrouped;
+        for (int i = 0; i < grouped.Length; i++)
+        {
+            int g = Player.JukeboxSession.GroupStartAt(i);
+            if (g >= 0) list.Add(("— " + ChipMidiSynth.GroupName(g, false) + " —", -1));
+            list.Add(("   " + ChipMidiSynth.Label(grouped[i]), StyleChip0 + Array.IndexOf(Player.JukeboxSession.ChipStyles, grouped[i])));
+        }
+        return list.ToArray();
+    }
+
     /// <summary>-1 = 8-bit 아님, 0~ = <see cref="Player.JukeboxSession.ChipStyles"/> 번호.</summary>
     public static int Chip { get { return Style >= StyleChip0 ? Style - StyleChip0 : -1; } }
     /// <summary>소리 스타일 "Roland MT-32": MIDI를 모두 MT-32 에뮬레이터로.</summary>

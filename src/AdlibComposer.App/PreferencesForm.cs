@@ -96,6 +96,7 @@ internal sealed class PreferencesForm : Form
         midiSynthBox.DropDownStyle = ComboBoxStyle.DropDownList;
         midiSynthBox.Items.AddRange(new object[] { "Original sound", "Windows synthesizer", "Roland MT-32" });
         foreach (var cs in SoundStyle.Chips) midiSynthBox.Items.Add(AdlibComposer.Audio.ChipMidiSynth.EnglishLabel(cs));
+        SoundStyle.AttachGroupedDraw(midiSynthBox, i => (string)midiSynthBox.Items[i], null);   // C11: 8-bit 묶음 머리글
         midiSynthBox.SelectedIndex = SoundStyle.Index(settings);
         midiSynthBox.Width = 260;
         synthRow.Controls.Add(midiSynthBox);

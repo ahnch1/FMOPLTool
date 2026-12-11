@@ -13,7 +13,27 @@ namespace AdlibComposer.Player;
 public sealed partial class JukeboxSession
 {
     /// <summary>8-bit 칩 소리 풍 (Windows와 같은 순서).</summary>
+    /// 새 풍은 끝에 붙인다 (안드로이드는 이 번호를 저장한다). 화면 목록 순서는 <see cref="ChipStylesGrouped"/>.
     public static readonly ChipSound[] ChipStyles = { ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Pce, ChipSound.Nes, ChipSound.MegaDrive, ChipSound.GameBoy, ChipSound.Snes, ChipSound.X68000, ChipSound.Pc98, ChipSound.NeoGeo, ChipSound.Cps1, ChipSound.Sys16, ChipSound.Konami, ChipSound.Namco, ChipSound.Saa, ChipSound.Pokey, ChipSound.Taito, ChipSound.Cps2, ChipSound.Opl4 };
+
+    /// <summary>
+    /// C11 (v4.0.10): 화면에 보일 순서 — 묶음 (<see cref="ChipMidiSynth.GroupOf"/>: 가정용 게임기 · MSX → 컴퓨터 → 아케이드)별로,
+    /// 묶음 안은 제조사끼리 붙게. <see cref="ChipStyles"/>의 풍을 모두 한 번씩 담는다 (SelfTest가 확인).
+    /// </summary>
+    public static readonly ChipSound[] ChipStylesGrouped =
+    {
+        ChipSound.Psg, ChipSound.PsgScc, ChipSound.FmPac, ChipSound.Nes, ChipSound.GameBoy, ChipSound.Snes, ChipSound.Pce, ChipSound.MegaDrive,
+        ChipSound.X68000, ChipSound.Pc98, ChipSound.Saa, ChipSound.Pokey, ChipSound.Opl4,
+        ChipSound.Cps1, ChipSound.Cps2, ChipSound.Sys16, ChipSound.NeoGeo, ChipSound.Konami, ChipSound.Namco, ChipSound.Taito,
+    };
+
+    /// <summary>화면 목록의 i번째가 묶음의 첫 칸이면 그 묶음 번호, 아니면 -1 (머리글을 그 위에 그린다).</summary>
+    public static int GroupStartAt(int i)
+    {
+        if (i < 0 || i >= ChipStylesGrouped.Length) return -1;
+        int g = ChipMidiSynth.GroupOf(ChipStylesGrouped[i]);
+        return i == 0 || ChipMidiSynth.GroupOf(ChipStylesGrouped[i - 1]) != g ? g : -1;
+    }
 
     private MidiSong chipSong;
     private Song chipSongSource;

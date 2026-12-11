@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AdlibComposer.Audio;
 using AdlibComposer.Formats;
 
@@ -228,6 +229,19 @@ public static class ChipMidiTests
         bool allKeys = true;
         foreach (ChipSound s in Enum.GetValues(typeof(ChipSound))) allKeys &= ChipMidiSynth.TryParse(ChipMidiSynth.Key(s), out var back) && back == s && Array.IndexOf(AdlibComposer.Player.JukeboxSession.ChipStyles, s) >= 0;
         check("every chip style: key round-trips and is in the style list", allKeys, "");
+        // C11 (v4.0.10): 묶음 순서 목록 = 같은 풍들 (빠짐 · 겹침 없음), 묶음끼리 붙어 있고 (머리글 셋), 가정용 → 컴퓨터 → 아케이드
+        var grouped = AdlibComposer.Player.JukeboxSession.ChipStylesGrouped;
+        var plain = AdlibComposer.Player.JukeboxSession.ChipStyles;
+        bool sameSet = grouped.Length == plain.Length && grouped.Distinct().Count() == grouped.Length && plain.All(x => Array.IndexOf(grouped, x) >= 0);
+        int heads = 0, lastGroup = -1; bool ordered = true;
+        for (int i = 0; i < grouped.Length; i++)
+        {
+            int g = AdlibComposer.Player.JukeboxSession.GroupStartAt(i);
+            if (g >= 0) { heads++; ordered &= g > lastGroup; lastGroup = g; }
+            ordered &= ChipMidiSynth.GroupOf(grouped[i]) == lastGroup;
+        }
+        check("C11: grouped style list = same styles, 3 contiguous groups (consoles → computers → arcade)", sameSet && heads == ChipMidiSynth.GroupCount && ordered,
+            "same " + sameSet + " heads " + heads + " ordered " + ordered);
         check("FM-PAC instruments: piano 3, e.guitar 15, synth bass 13, flute 4", ChipMidiSynth.OpllInstrument(0) == 3 && ChipMidiSynth.OpllInstrument(29) == 15 && ChipMidiSynth.OpllInstrument(38) == 13 && ChipMidiSynth.OpllInstrument(73) == 4, "");
     }
 

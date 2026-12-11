@@ -89,6 +89,30 @@ public static class PianoTests
         piano.Stop();
         check("Stop ends the live song", !engine.IsPlaying);
 
+        // C11 (v4.0.10): Piano 페이지에서 8-bit 풍 모두 (C2~C10 새 풍 포함) — 건반 하나 · 드럼 하나가 소리 나고, 떼면 조용해짐
+        var silentStyles = new System.Collections.Generic.List<string>();
+        foreach (var cs in JukeboxSession.ChipStylesGrouped)
+        {
+            var e2 = new AudioEngine();
+            var p2 = new PianoSession(e2) { GmBank = gm, Bank = bank, Synth = MidiSynth.Chip, ChipSound = cs };
+            p2.Start();
+            p2.KeyDown(90, 'Z');
+            e2.Render(buf, buf.Length);
+            double on = Rms(buf);
+            p2.KeyUp(90);
+            for (int k = 0; k < 20; k++) e2.Render(buf, buf.Length);   // 2초: 놓은 음이 다 줄도록
+            double off = Rms(buf);
+            p2.SetDrums(true);
+            p2.KeyDown(71, 'G');   // 닫힌 하이햇
+            e2.Render(buf, buf.Length);
+            double drum = Rms(buf);
+            p2.KeyUp(71);
+            p2.Stop();
+            if (!(on > 30 && off < on * 0.2 && drum > 10 && p2.SoundText.Contains(ChipMidiSynth.Label(cs))))
+                silentStyles.Add(ChipMidiSynth.Key(cs) + " on " + on.ToString("0") + " off " + off.ToString("0") + " drum " + drum.ToString("0") + " (" + p2.SoundText + ")");
+        }
+        check("Piano page: every 8-bit style sounds a key and a drum, release goes quiet (" + JukeboxSession.ChipStylesGrouped.Length + " styles)", silentStyles.Count == 0, string.Join("; ", silentStyles));
+
         // 오선 자리
         bool sh;
         check("Staff step: C4 = 0, E4 = 2, F5 = 10, G2 = -10, C#4 = 0 + sharp",

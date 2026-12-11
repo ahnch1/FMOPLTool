@@ -157,6 +157,12 @@ internal sealed partial class MainForm
         bool anyChip = false;
         for (int i = SoundStyle.Chip0; i < SoundStyle.Count; i++)
         {
+            string head = SoundStyle.GroupHeader(i);   // C11: 묶음 머리글 (가정용 게임기 · 컴퓨터 · 아케이드)
+            if (head != null)
+            {
+                if (chips.DropDownItems.Count > 0) chips.DropDownItems.Add(new ToolStripSeparator());
+                chips.DropDownItems.Add(GroupLabel(head));
+            }
             var it = SoundItem(i, song, cur);
             anyChip |= it.Enabled;
             if (it.Checked) chips.Checked = true;

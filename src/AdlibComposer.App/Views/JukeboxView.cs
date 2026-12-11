@@ -383,8 +383,7 @@ internal sealed partial class JukeboxView : UserControl, IShellPage
         chipBox.DropDownStyle = ComboBoxStyle.DropDownList;
         // v4.0: 칸 이름은 영어 (Sound 메뉴와 같다). 지금 곡에 쓸 수 없는 칸은 회색 (FileCapabilities 표)
         for (int i = 0; i < SoundStyle.Count; i++) chipBox.Items.Add(SoundStyle.Name(i));
-        chipBox.DrawMode = DrawMode.OwnerDrawFixed;
-        chipBox.DrawItem += DrawStyleItem;
+        SoundStyle.AttachGroupedDraw(chipBox, SoundStyle.Name, i => SoundStyle.Supports(currentPath, i));   // C11: 8-bit 묶음 머리글
         chipBox.Font = ShellTheme.Ui;
         chipBox.Width = 230;
         chipBox.Margin = new Padding(4, 10, 0, 0);
@@ -395,7 +394,7 @@ internal sealed partial class JukeboxView : UserControl, IShellPage
             + "Original Sound = 곡이 만들어진 소리: ROL · IMS · SOP는 OPL, MIDI는 OPL FM (GM 뱅크) — MT-32용 MIDI (SysEx로 알아봄)는 MT-32 에뮬레이터 (ROM이 없으면 음색 번호를 GM에 맞춰 FM)\n"
             + "Windows Synthesizer = MIDI를 Windows MIDI 장치로 (MT-32 곡은 GM 번호로)\n"
             + "Roland MT-32 = MIDI를 모두 MT-32 에뮬레이터로 (그 시절 MT-32에 꽂아 듣듯 — GM 곡은 악기가 달라짐, 설정의 MT-32 ROM 폴더)\n"
-            + "아래는 GXSCC처럼 옛 게임기 칩 소리 (MT-32 곡은 음색 번호를 GM에 맞춤):\n8-bit PSG = PSG만: 사각파 6음 + PSG 드럼\n8-bit PSG + SCC = SCC+ 파형 15음 + PSG 드럼\nMSX FM-PAC = YM2413 내장 악기 15음 + 리듬 모드\nPC엔진 (HES) = HuC6280 파형 12음 + 톤 · 노이즈 드럼\nNES (패미컴) = 사각파 4 + 삼각파 2 (베이스) + 노이즈 드럼\n메가드라이브 = YM2612 FM 12음 + SN76489 드럼\n게임보이 = 사각파 4 + 파형 2 (베이스) + 노이즈 드럼\n슈퍼패미컴 = S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼\nROL · IMS는 BNK 악기 이름으로 GM 악기 갈래를 골라 엔벨로프 · 파형을 정한다 · 바꾸면 그 자리에서 새 소리로");
+            + "아래는 GXSCC처럼 옛 게임기 칩 소리 (MT-32 곡은 음색 번호를 GM에 맞춤) — 목록은 가정용 게임기 · MSX / 컴퓨터 · 사운드 카드 / 아케이드 보드로 묶음:\n8-bit PSG = PSG만: 사각파 6음 + PSG 드럼\n8-bit PSG + SCC = SCC+ 파형 15음 + PSG 드럼\nMSX FM-PAC = YM2413 내장 악기 15음 + 리듬 모드\nPC엔진 (HES) = HuC6280 파형 12음 + 톤 · 노이즈 드럼\nNES (패미컴) = 사각파 4 + 삼각파 2 (베이스) + 노이즈 드럼\n메가드라이브 = YM2612 FM 12음 + SN76489 드럼\n게임보이 = 사각파 4 + 파형 2 (베이스) + 노이즈 드럼\n슈퍼패미컴 = S-DSP BRR 샘플 13음 + 에코 + 샘플 · 노이즈 드럼\nROL · IMS는 BNK 악기 이름으로 GM 악기 갈래를 골라 엔벨로프 · 파형을 정한다 · 바꾸면 그 자리에서 새 소리로");
         chipBox.SelectedIndexChanged += delegate
         {
             if (syncingChip) return;
@@ -1060,17 +1059,6 @@ internal sealed partial class JukeboxView : UserControl, IShellPage
         syncingChip = true;
         try { if (chipBox.Items.Count > 0 && chipBox.SelectedIndex != StyleIndex()) chipBox.SelectedIndex = StyleIndex(); }
         finally { syncingChip = false; }
-    }
-
-    /// <summary>소리 상자 칸 그리기: 지금 곡에 쓸 수 없는 칸은 회색 (고르면 되돌린다).</summary>
-    private void DrawStyleItem(object sender, DrawItemEventArgs e)
-    {
-        e.DrawBackground();
-        if (e.Index < 0) return;
-        bool ok = SoundStyle.Supports(currentPath, e.Index);
-        bool selected = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
-        var color = !ok ? SystemColors.GrayText : selected ? SystemColors.HighlightText : chipBox.ForeColor;
-        TextRenderer.DrawText(e.Graphics, SoundStyle.Name(e.Index), e.Font, e.Bounds, color, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
     }
 
     /// <summary>소리 상자 칸을 지금 곡에 맞춰 다시 그린다 (곡이 바뀌면).</summary>

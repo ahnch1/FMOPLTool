@@ -29,4 +29,5 @@
 | C8 | 3.0.8 끝 | 남코 System 1 · 2 (YM2151 + CUS30 파형 8 + C140 드럼 6, `SplitVoices`), `MaxTones` 24 |
 | C9 | 3.0.9 끝 | PSG 갈래: 게임 블래스터 (SAA1099 × 2) · 아타리 POKEY × 2 · 타이토 MSM5232 + AY (`ChipMidiPsgFamily.cs`) |
 | C10 | 3.0.10 끝 | PCM 웨이브테이블: 캡콤 CPS-2 (QSound) · 야마하 OPL4 (YMF278B PCM), FM 없는 보드 (`OpmPcmBackend` OPM 클럭 0) |
-| C11~ | — | UI 묶기 · 게임 음색 뽑기 · 듣고 다듬기 — [PlayerRework.md](PlayerRework.md) 3절 |
+| C11 | 4.0.10 끝 | 풍 목록을 묶음 셋 (가정용 게임기 · MSX / 컴퓨터 · 사운드 카드 / 아케이드)으로 — Jukebox 소리 상자 · Preferences · Sound 메뉴 · 안드로이드, Piano 페이지 20풍 시험 |
+| C12~ | — | 게임 음색 뽑기 · 듣고 다듬기 — [PlayerRework.md](PlayerRework.md) 3절 |

@@ -1,7 +1,7 @@
 # FMOPLTool 할 일 (2026-11-21, v2.2.0 기준)
 
-- 이 파일 = **해야 할 일**과 **남겨 둔 일**(보류)을 체크박스로. 끝난 일의 자세한 내용 · 진단 명령 · 원인 분석은 [`hoot-status.md`](hoot-status.md), 사용법 · 구조는 [`../README.md`](../README.md).
-- hoot 재생 계획 (다음 단계 H1~ · 남은 무음 원인 · 규칙 · 진단 도구 · v2.3.0~v2.3.28 원본 소스 대조 기록): [`hoot-plan.md`](hoot-plan.md)
+- 이 파일 = **해야 할 일**과 **남겨 둔 일**(보류)을 체크박스로. 끝난 일의 자세한 내용 · 진단 명령 · 원인 분석은 [`legacy.md`](legacy.md) (옛 hoot-status), 사용법 · 구조는 [`../README.md`](../README.md).
+- hoot 재생 계획 (다음 단계 H1~ · 남은 무음 원인 · 규칙 · 진단 도구 · v2.3.0~v2.3.28 원본 소스 대조 기록): [`legacy.md`](legacy.md) (옛 hoot-plan)
 - 옛 할 일 기록(v1.x ~ v2.0 진행 일지)은 `_incoming/Todo.md`(git에 안 들어감)에 그대로 둔다.
 - 두 PC에서 푸시한다 → 작업 시작 전에 `git fetch` 후 `main..origin/main` 확인.
 
@@ -168,7 +168,7 @@
 - [ ] PC-98 MIDI 무음: DOFMDX98 50 · FUGA 50 · ARTDI 32 · FMX 16 · MINT/NLP 16 · MFD 12 · valky 11, RS-MIDI (내장 8251)
 - [ ] pc98vx 무음 40: writes-no-keyon 19 · no-chip-writes 13 · unknown-op 2 · vector 2 · hoot 끔 2
 - [ ] PC/AT 무음 6 (rakuen · kurodan · eshoutei · darksun · globaleffect · nestory2), SB16 PCM (DSP DMA)
-- [ ] MSX 무음 3 / 530 (Rona PSG · OPLL = 시작 코드 스택 어긋남, fukujin1 PSG = 첫 곡들이 FM 자료; Illusion City는 v2.3.22 시스템 타이머 E6h; Ryu Kyu · Yoshida Konzern은 v2.3.21 FM-PAC 부팅 상태로 해결; kgc3는 v2.3.9 SCC+ 카트리지로 해결) · PC-88 무음 13 / 535 (v2.3.23 RTC · VRTC는 옵션으로만 → Kami no Machi × 2 · Blassty · Hard Rank · 100Yen 2) (v2.3.3 hoot 타이머 · SINTM · 보드 II, v2.3.5 baseclock 8MHz, v2.3.10 레지스터 0 시작, v2.3.15 곡 덩어리 위치로 40 → 18) · X1 무음 2 (Super Laydock × 2 = use_psgpcm; 維新の嵐 · 水滸伝은 v2.3.10 레지스터 0 시작으로 해결) · 네오지오 무음 9 (암호화 V ROM · m1_decrypt) · 메가드라이브 무음 38 (generic_z80 요청 주소) · X68000 무음 43 (v2.3.2: ZMSC.X · 24비트 버스로 54 → 43, 남은 것 cos68snd + tank.x 묶음 약 13 = xml ↔ zip TANK.X 차이) · X68000 MIDI 무음 25 — 원인 목록은 `hoot-status.md`
+- [ ] MSX 무음 3 / 530 (Rona PSG · OPLL = 시작 코드 스택 어긋남, fukujin1 PSG = 첫 곡들이 FM 자료; Illusion City는 v2.3.22 시스템 타이머 E6h; Ryu Kyu · Yoshida Konzern은 v2.3.21 FM-PAC 부팅 상태로 해결; kgc3는 v2.3.9 SCC+ 카트리지로 해결) · PC-88 무음 13 / 535 (v2.3.23 RTC · VRTC는 옵션으로만 → Kami no Machi × 2 · Blassty · Hard Rank · 100Yen 2) (v2.3.3 hoot 타이머 · SINTM · 보드 II, v2.3.5 baseclock 8MHz, v2.3.10 레지스터 0 시작, v2.3.15 곡 덩어리 위치로 40 → 18) · X1 무음 2 (Super Laydock × 2 = use_psgpcm; 維新の嵐 · 水滸伝은 v2.3.10 레지스터 0 시작으로 해결) · 네오지오 무음 9 (암호화 V ROM · m1_decrypt) · 메가드라이브 무음 38 (generic_z80 요청 주소) · X68000 무음 43 (v2.3.2: ZMSC.X · 24비트 버스로 54 → 43, 남은 것 cos68snd + tank.x 묶음 약 13 = xml ↔ zip TANK.X 차이) · X68000 MIDI 무음 25 — 원인 목록은 `legacy.md` (옛 hoot-status)
 - [ ] 아케이드 무음: deco wizdfire (zip에 사운드 ROM 없음) · hangzo, System 16 eswat (ROM 없음), 세가 PCM endurob2 × 2 · outrunb · smgp
 - [ ] 86 PCM · OPNA ADPCM RAM · fm_mix / ssg_mix · pcm_mix 옵션 반영 (지금 무시)
 - [x] POKEY 칩 + VGM BBh — v2.1.31 (아타리 System 1 효과음 · 칩 시험 49곡 더 소리)
@@ -195,7 +195,7 @@
 - [ ] 곡 길이 자동 (KSS · NSF · HES는 m3u 없으면 2분): 무음 · 되풀이 감지
 - [ ] 칩 음량 맞추기 (N163 · FDS · 아케이드 칩 사이 비율)
 - [ ] VRC7 내장 악기 표를 emu2413 원본과 대조
-- [ ] modizer 대조 형식 추가 — 계획 · 진행은 [`modizer-plan.md`](modizer-plan.md) (M1-1 GYM v2.4.0 · M1-2 NSFE v2.4.1 · M1-3 SAP v2.4.2 · M1-4 MGS · BGM · MPK · OPX v2.4.3 · M1-5 SGC v2.4.4 · M1-6 LHA · YM · VTX · PSG v2.4.5 · M1-7 PSF · QSF v2.4.6 · M2-1 RAD v2.4.7 · M2-2 D00 v2.4.8 · M2-4 작은 AdPlug 형식 12가지 v2.4.9 · M2-5 LDS · RIX · CFF · DMO · SNG 둘 v2.4.14 · M2-6 XAD 묶음 v2.4.15 · M2-7 Westwood ADL v2.4.16 · M2-3a A2M 옛 판 v2.4.17 · M2-3b A2M 판 9~14 · A2T v2.4.18 · M3-1 FMP v2.4.19 · M3-2 PMD v2.4.20 · M3-3 PPZ8 v2.4.21)
+- [ ] modizer 대조 형식 추가 — 계획 · 진행은 [`legacy.md`](legacy.md) (옛 modizer-plan) (M1-1 GYM v2.4.0 · M1-2 NSFE v2.4.1 · M1-3 SAP v2.4.2 · M1-4 MGS · BGM · MPK · OPX v2.4.3 · M1-5 SGC v2.4.4 · M1-6 LHA · YM · VTX · PSG v2.4.5 · M1-7 PSF · QSF v2.4.6 · M2-1 RAD v2.4.7 · M2-2 D00 v2.4.8 · M2-4 작은 AdPlug 형식 12가지 v2.4.9 · M2-5 LDS · RIX · CFF · DMO · SNG 둘 v2.4.14 · M2-6 XAD 묶음 v2.4.15 · M2-7 Westwood ADL v2.4.16 · M2-3a A2M 옛 판 v2.4.17 · M2-3b A2M 판 9~14 · A2T v2.4.18 · M3-1 FMP v2.4.19 · M3-2 PMD v2.4.20 · M3-3 PPZ8 v2.4.21)
 - [ ] 형식: .ay (ZX · CPC) · ~~.ym (아타리 ST, LHA 풀기 필요)~~ (v2.4.5, 특수 효과는 아직) · ~~D00~~ (v2.4.8) · ~~RAD~~ (v2.4.7) · ~~A2M · A2T (AdLib 트래커)~~ (v2.4.17~18)
 - [ ] 형식: ~~SAP (6502 + POKEY)~~ (v2.4.2) · SID (6502 + SID)
 - [ ] VGM 듀얼 칩 나머지: YM2151 둘째 칩 (YM2203 v2.1.25 · AY-3-8910 v2.1.38은 됨) (3.1의 robokid · gaiden · taitosj에 필요)

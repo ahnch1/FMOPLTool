@@ -75,7 +75,7 @@ public static class HootArchive
                 || t == "opn2" || t == "rushcrsh" || t == "tigerroad" || t == "commando" || t == "sidearms" || t == "blktiger"
                 || t == "bionicc" || t == "exedexes" || t == "lastduel" || t == "madgear";                                                                         // Z80 + YM2151 (HootOpmBoard.BionicCommando)                                     // Z80 + YM2203 × 2 (HootCapcomOpn)
             case "technos": return t == "ddragon2" || t == "ddragon3" || t == "ctribe";
-            case "tecmo": return t == "tecmo16"   // (spbactn = 배치는 HootOpmBoard에 있으나 무음 — total-todo U1-d 남김)
+            case "tecmo": return t == "tecmo16"   // (spbactn = 배치는 HootOpmBoard에 있으나 무음 — docs/total-plan.md 2절 남김)
                                                                          // Z80 + YM2151 + OKIM6295 (HootOpmBoard.Tecmo16)
                 || t == "gaiden"                                                                           // Z80 + YM2203 × 2 + OKIM6295 (HootGaiden)
                 || t == "wc90"                                                                             // Z80 + YM2608 (HootYm2610Board.Wc90, v2.5.45~)

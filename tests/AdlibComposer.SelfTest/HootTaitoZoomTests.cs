@@ -33,7 +33,7 @@ public static class HootTaitoZoomTests
                     foreach (var t in hoot.Titles) Console.WriteLine("  " + hoot.Archive + " 0x" + t.Code.ToString("X2") + " " + Measure(hoot, dir, t.Code, Environment.GetEnvironmentVariable("HOOT_SEC") is string sec ? double.Parse(sec) : 8).note + " | " + t.Title);
                     continue;
                 }
-                // "Stop" · "[STOP]" = 멈춤 명령 (소리 없음이 맞음). raystorm 0x00 (타이틀)은 드라이버가 곡 0을 멈춤으로 봐 무음 — 알려진 빈틈 (docs/total-todo.md p4-d)
+                // "Stop" · "[STOP]" = 멈춤 명령 (소리 없음이 맞음). raystorm 0x00 (타이틀)은 드라이버가 곡 0을 멈춤으로 봐 무음 — 알려진 빈틈 (docs/total-plan.md 2절)
                 var first = hoot.Titles.First(t => t.Title.IndexOf("stop", StringComparison.OrdinalIgnoreCase) < 0 && !(hoot.Archive == "raystorm" && t.Code == 0));
                 var r = Measure(hoot, dir, first.Code, 8);
                 check("hoot " + hoot.Archive + ": song 0x" + first.Code.ToString("X2") + " makes sound in 8 s", r.sound, r.note);

@@ -222,7 +222,7 @@ public static class Program
         if (args.Length > 0 && args[0] == "--transcribe") return TranscribeTests.Probe(args);
         if (args.Length > 0 && args[0] == "--modizer")
         {
-            // modizer 대조 형식만 (docs/modizer-plan.md)
+            // modizer 대조 형식만 (docs/legacy.md 옛 modizer-plan)
             ModizerFormatTests.Run(Check);
             P86Tests.Run(Check);
             EupTests.Run(Check);

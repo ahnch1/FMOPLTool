@@ -8,7 +8,7 @@ using AdlibComposer.Formats;
 namespace AdlibComposer.SelfTest;
 
 /// <summary>
-/// modizer 대조로 더한 형식 (docs/modizer-plan.md): 만든 파일 + 실제 표본 (D:\Retro\fmopldata\Modizer, 없으면 건너뜀 —
+/// modizer 대조로 더한 형식 (docs/legacy.md 옛 modizer-plan): 만든 파일 + 실제 표본 (D:\Retro\fmopldata\Modizer, 없으면 건너뜀 —
 /// 환경 변수 FMOPL_MODIZER_SAMPLES로 바꿀 수 있음).
 /// </summary>
 public static class ModizerFormatTests

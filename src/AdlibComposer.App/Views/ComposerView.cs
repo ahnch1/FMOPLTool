@@ -795,7 +795,19 @@ internal sealed class ComposerView : UserControl
     {
         var voice = ws.Song.Voices[roll.CurrentVoice];
         var cur = InstrumentAt(roll.CurrentVoice, tick);
-        using (var f = new InstrumentListForm(ws.Bank, cur))
+        // v4.0.12: 창 아래 한 옥타브 건반 = 지금 보이스 자리 (리듬 모드면 그 타악기 칸)에서 고른 악기 소리
+        int pv = PreviewVoice;
+        var preview = new InstrumentListForm.Preview
+        {
+            NoteOn = (ins, note) =>
+            {
+                ws.Audio.PreviewSetMode(!ws.Song.IsMelodic);
+                ws.Audio.PreviewSetInstrument(pv, ins);
+                ws.Audio.PreviewNoteOn(pv, note);
+            },
+            NoteOff = () => ws.Audio.PreviewNoteOff(pv),
+        };
+        using (var f = new InstrumentListForm(ws.Bank, cur, preview))
         {
             var result = f.ShowDialog(FindForm());
             if (f.Modified) ws.BankDirty = true;

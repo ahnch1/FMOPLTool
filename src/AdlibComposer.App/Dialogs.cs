@@ -50,50 +50,116 @@ internal static class Prompt
     }
 }
 
-/// <summary>뱅크 안의 악기 고르기/추가/복제/이름 변경/삭제.</summary>
+/// <summary>
+/// 뱅크 안의 악기 고르기/추가/복제/이름 변경/삭제.
+/// v4.0.12: 맨 위 검색 칸 (악기 이름 · 이름으로 짐작한 GM 악기 이름에 든 낱말, 빈칸으로 여러 낱말 = 모두 든 것),
+/// 아래 한 옥타브 건반 (누르는 동안 고른 악기 소리, ◀ ▶ = 옥타브) — <paramref name="preview"/>가 있을 때.
+/// </summary>
 [System.ComponentModel.DesignerCategory("Code")]   // 코드로 만든 화면: 디자이너 대신 코드로 연다
 internal sealed class InstrumentListForm : Form
 {
+    /// <summary>시음: 악기 · 음 번호로 소리 내기, 끄기.</summary>
+    public sealed class Preview
+    {
+        public Action<AdlibInstrument, int> NoteOn;
+        public Action NoteOff;
+    }
+
     private readonly InstrumentBank bank;
     private readonly ListBox list = new ListBox();
+    private readonly TextBox search = new TextBox();
+    private readonly Label count = new Label();
+    private readonly Preview preview;
+    private readonly OctaveKeys keys;
 
     public AdlibInstrument Selected { get; private set; }
     public bool Modified { get; private set; }
 
-    public InstrumentListForm(InstrumentBank bank, AdlibInstrument current)
+    public InstrumentListForm(InstrumentBank bank, AdlibInstrument current, Preview preview = null)
     {
         this.bank = bank;
-        DialogUtil.Setup(this, "Instruments - " + (string.IsNullOrEmpty(bank.FilePath) ? "(new bank)" : System.IO.Path.GetFileName(bank.FilePath)), 372, 430);
+        this.preview = preview;
+        int kbH = preview != null ? 96 : 0;
+        DialogUtil.Setup(this, "Instruments - " + (string.IsNullOrEmpty(bank.FilePath) ? "(new bank)" : System.IO.Path.GetFileName(bank.FilePath)), 372, 462 + kbH);
 
-        list.Left = 10; list.Top = 10; list.Width = 352; list.Height = 340;
-        list.DisplayMember = "Name";
+        Controls.Add(new Label { Text = "Search", Left = 10, Top = 13, Width = 50 });
+        search.Left = 62; search.Top = 10; search.Width = 220;
+        search.TextChanged += delegate { Refill(Current); };
+        search.KeyDown += (o, e) =>
+        {
+            // 검색 칸에서 ↑ ↓ = 목록 고르기, Enter = 고름
+            if (e.KeyCode == Keys.Down && list.SelectedIndex < list.Items.Count - 1) { list.SelectedIndex++; e.Handled = true; }
+            else if (e.KeyCode == Keys.Up && list.SelectedIndex > 0) { list.SelectedIndex--; e.Handled = true; }
+            else if (e.KeyCode == Keys.Enter) { Choose(); e.Handled = e.SuppressKeyPress = true; }
+        };
+        count.Left = 288; count.Top = 13; count.Width = 74; count.TextAlign = ContentAlignment.TopRight; count.ForeColor = SystemColors.GrayText;
+        Controls.Add(search);
+        Controls.Add(count);
+
+        list.Left = 10; list.Top = 40; list.Width = 352; list.Height = 342;
+        list.FormattingEnabled = true;
+        list.Format += (o, e) => { if (e.ListItem is AdlibInstrument ins) e.Value = ins.Name + "    " + GmName(ins); };
         list.Font = Theme.UiFont;
         list.DoubleClick += delegate { Choose(); };
         Controls.Add(list);
 
-        var select = DialogUtil.MakeButton("Select", 10, 360, 80, DialogResult.None);
+        int y = 392;
+        if (preview != null)
+        {
+            keys = new OctaveKeys { Left = 10, Top = y, Width = 352, Height = 86 };
+            keys.NoteDown += n => { var ins = Current; if (ins != null) preview.NoteOn(ins, n); };
+            keys.NoteUp += delegate { preview.NoteOff(); };
+            Controls.Add(keys);
+            FormClosed += delegate { preview.NoteOff(); };
+            y += kbH;
+        }
+
+        var select = DialogUtil.MakeButton("Select", 10, y, 80, DialogResult.None);
         select.Click += delegate { Choose(); };
-        var add = DialogUtil.MakeButton("New", 96, 360, 60, DialogResult.None);
+        var add = DialogUtil.MakeButton("New", 96, y, 60, DialogResult.None);
         add.Click += delegate { AddNew(); };
-        var dup = DialogUtil.MakeButton("Copy", 160, 360, 60, DialogResult.None);
+        var dup = DialogUtil.MakeButton("Copy", 160, y, 60, DialogResult.None);
         dup.Click += delegate { Duplicate(); };
-        var ren = DialogUtil.MakeButton("Rename", 224, 360, 70, DialogResult.None);
+        var ren = DialogUtil.MakeButton("Rename", 224, y, 70, DialogResult.None);
         ren.Click += delegate { Rename(); };
-        var del = DialogUtil.MakeButton("Delete", 298, 360, 64, DialogResult.None);
+        var del = DialogUtil.MakeButton("Delete", 298, y, 64, DialogResult.None);
         del.Click += delegate { Delete(); };
-        var close = DialogUtil.MakeButton("Close", 282, 394, 80, DialogResult.Cancel);
+        var close = DialogUtil.MakeButton("Close", 282, y + 34, 80, DialogResult.Cancel);
         Controls.AddRange(new Control[] { select, add, dup, ren, del, close });
         CancelButton = close;
 
         Refill(current);
+        Shown += delegate { search.Focus(); };
+    }
+
+    /// <summary>이름으로 짐작한 GM 악기 이름 (검색 · 목록 표시).</summary>
+    private static string GmName(AdlibInstrument ins)
+    {
+        try { return AdlibComposer.Formats.GeneralMidi.ProgramNames[AdlibComposer.Formats.GmBank.GuessProgram(ins.Name, ins)]; }
+        catch (Exception) { return ""; }
+    }
+
+    /// <summary>검색 낱말이 모두 이름 또는 GM 이름에 들어 있는가 (대소문자 무시).</summary>
+    internal static bool Matches(AdlibInstrument ins, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        string hay = ins.Name + " " + GmName(ins);
+        foreach (var w in query.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            if (hay.IndexOf(w, StringComparison.OrdinalIgnoreCase) < 0) return false;
+        return true;
     }
 
     private void Refill(AdlibInstrument pick)
     {
+        list.BeginUpdate();
         list.Items.Clear();
-        foreach (var i in bank.Instruments) if (i.IsUsed) list.Items.Add(i);
+        int total = 0;
+        foreach (var i in bank.Instruments)
+            if (i.IsUsed) { total++; if (Matches(i, search.Text)) list.Items.Add(i); }
         if (pick != null && list.Items.Contains(pick)) list.SelectedItem = pick;
         else if (list.Items.Count > 0) list.SelectedIndex = 0;
+        list.EndUpdate();
+        count.Text = list.Items.Count == total ? total.ToString() : list.Items.Count + " / " + total;
     }
 
     private AdlibInstrument Current { get { return list.SelectedItem as AdlibInstrument; } }
@@ -247,5 +313,118 @@ internal sealed class SongSettingsForm : Form
         n.Minimum = min; n.Maximum = max; n.DecimalPlaces = decimals;
         n.Value = Math.Max(min, Math.Min(max, value));
         Controls.Add(n);
+    }
+}
+
+/// <summary>
+/// 한 옥타브 건반 (흰 건반 7 + 검은 건반 5, C부터 B): 누르는 동안 소리, 끌면 다른 건반으로. ◀ ▶ = 옥타브 (C1 ~ C7, 처음 C4).
+/// v4.0.12 악기 고르기 창의 시음용.
+/// </summary>
+[System.ComponentModel.DesignerCategory("Code")]
+internal sealed class OctaveKeys : Control
+{
+    private static readonly int[] WhiteSemi = { 0, 2, 4, 5, 7, 9, 11 };
+    private static readonly int[] BlackSemi = { 1, 3, -1, 6, 8, 10 };   // 흰 건반 i 오른쪽의 검은 건반
+    private const int ArrowW = 26;
+    private int octave = 4;
+    private int down = -1;
+
+    public event Action<int> NoteDown;
+    public event Action NoteUp;
+
+    /// <summary>C 음 번호 (C4 = 60).</summary>
+    public int BaseNote { get { return 12 * (octave + 1); } }
+
+    public OctaveKeys()
+    {
+        DoubleBuffered = true;
+        SetStyle(ControlStyles.Selectable, false);
+    }
+
+    private Rectangle KeyArea { get { return new Rectangle(ArrowW + 2, 0, Width - 2 * ArrowW - 4, Height - 16); } }
+
+    /// <summary>점 → 음 번호 (건반 밖 = −1, 옥타브 단추 = −2 · −3).</summary>
+    private int HitTest(Point p)
+    {
+        if (p.X < ArrowW) return -2;
+        if (p.X >= Width - ArrowW) return -3;
+        var r = KeyArea;
+        if (!r.Contains(p)) return -1;
+        double ww = r.Width / 7.0;
+        if (p.Y < r.Top + r.Height * 0.6)
+            for (int i = 0; i < 6; i++)
+            {
+                if (BlackSemi[i] < 0) continue;
+                double cx = r.Left + (i + 1) * ww;
+                if (Math.Abs(p.X - cx) < ww * 0.3) return BaseNote + BlackSemi[i];
+            }
+        int w = Math.Min(6, (int)((p.X - r.Left) / ww));
+        return BaseNote + WhiteSemi[w];
+    }
+
+    protected override void OnMouseDown(MouseEventArgs e)
+    {
+        base.OnMouseDown(e);
+        if (e.Button != MouseButtons.Left) return;
+        int n = HitTest(e.Location);
+        if (n == -2) { if (octave > 1) { octave--; Invalidate(); } return; }
+        if (n == -3) { if (octave < 7) { octave++; Invalidate(); } return; }
+        if (n >= 0) Press(n);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (down < 0 || (e.Button & MouseButtons.Left) == 0) return;
+        int n = HitTest(e.Location);
+        if (n >= 0 && n != down) { NoteUp?.Invoke(); Press(n); }
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); Release(); }
+    protected override void OnMouseCaptureChanged(EventArgs e) { base.OnMouseCaptureChanged(e); if (!Capture) Release(); }
+
+    private void Press(int n) { down = n; NoteDown?.Invoke(n); Invalidate(); }
+
+    private void Release()
+    {
+        if (down < 0) return;
+        down = -1;
+        NoteUp?.Invoke();
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(SystemColors.Control);
+        var r = KeyArea;
+        double ww = r.Width / 7.0;
+        using (var dark = new SolidBrush(Color.FromArgb(40, 40, 40)))
+        using (var hit = new SolidBrush(Color.FromArgb(120, 180, 240)))
+        using (var pen = new Pen(Color.FromArgb(90, 90, 90)))
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                var k = new Rectangle(r.Left + (int)(i * ww), r.Top, (int)ww, r.Height - 1);
+                g.FillRectangle(down == BaseNote + WhiteSemi[i] ? hit : Brushes.White, k);
+                g.DrawRectangle(pen, k);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                if (BlackSemi[i] < 0) continue;
+                int bw = (int)(ww * 0.6);
+                var k = new Rectangle(r.Left + (int)((i + 1) * ww) - bw / 2, r.Top, bw, (int)(r.Height * 0.6));
+                g.FillRectangle(down == BaseNote + BlackSemi[i] ? hit : dark, k);
+            }
+            // 옥타브 단추
+            var left = new Rectangle(0, r.Top, ArrowW, r.Height - 1);
+            var right = new Rectangle(Width - ArrowW, r.Top, ArrowW - 1, r.Height - 1);
+            foreach (var (b, t, on) in new[] { (left, "◀", octave > 1), (right, "▶", octave < 7) })
+            {
+                g.DrawRectangle(pen, b);
+                TextRenderer.DrawText(g, t, Font, b, on ? SystemColors.ControlText : SystemColors.GrayText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            }
+        }
+        TextRenderer.DrawText(g, "C" + octave + " – B" + octave + "   (click / drag to play the selected instrument)", Font, new Rectangle(0, Height - 16, Width, 16), SystemColors.GrayText, TextFormatFlags.HorizontalCenter);
     }
 }
